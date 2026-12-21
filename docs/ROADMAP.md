@@ -1,0 +1,506 @@
+# SPORTTV.PRO — Rivojlantirish rejasi
+
+> Tuzilgan: 2026-12-21 · Asos: to'liq kod auditi + jonli API sinovlari
+> Oldingi hujjat: [report.md](../report.md) (2026-05-19)
+
+---
+
+## 0. Boshlang'ich holat — nima ishlamayapti
+
+Audit va jonli sinovlar natijasi:
+
+| Holat | Tafsilot |
+|---|---|
+| ❌ **Match pipeline butunlay o'lik** | `config/match_sources.php:19` dagi TheSportsDB kaliti `3` **butunlay o'chirilgan**. `fetch()` xatoni yutib `[]` qaytaradi (`FetchMatchesCommand.php:199`), shuning uchun log "0 ta match yangilandi" deb xotirjam yozadi. Noma'lum muddatdan beri hech qanday fixture kelmayapti. |
+| ❌ **Turnir jadvali infratuzilmasi yo'q** | `leagues` jadvali yo'q, `teams` jadvali yo'q, `standings` jadvali yo'q. `matches.home_team` — oddiy **matn**, `matches.league` — oddiy **matn**, `matches.score` — `"2-1"` ko'rinishidagi **matn**. Jadval qurish uchun hech qanday poydevor yo'q. |
+| ❌ **Bepul API yetarli emas** | Yangi test kaliti `123` ishlaydi, lekin: jadval → **5 qator** (20 o'rniga), `eventsnextleague` → **1 match**. Production uchun yaroqsiz. Premium $9/oy. |
+| ⚠️ **Tarjima zanjiri repodan tashqarida** | `news_imports` qatorlarini kodda hech kim o'qimaydi — faqat tashqi n8n. Workflow JSON versiya nazoratida yo'q. |
+| ⚠️ **Monitoring nol** | 7 ta cron vazifada bitta ham `onFailure()` yo'q. Sinsa — hech kim bilmaydi (yuqoridagi birinchi qator aynan shuning oqibati). |
+| ⚠️ **Production sozlanmagan** | `.env`: `APP_ENV=local`, `APP_DEBUG=true`, `CACHE_STORE=file` (Redis konteyner bo'sh ishlayapti). |
+
+---
+
+## 1. Ma'lumot manbai strategiyasi — pulsiz yechim
+
+HTML scraping'ni **oxirgi chora** sifatida ishlatamiz. Avval kalitsiz JSON manbalarini tekshirdim — natija:
+
+### ESPN public JSON (asosiy manba) ✅
+
+```
+https://site.api.espn.com/apis/v2/sports/{sport}/{league}/standings
+https://site.api.espn.com/apis/site/v2/sports/{sport}/{league}/scoreboard?dates=YYYYMMDD
+https://site.api.espn.com/apis/site/v2/sports/{sport}/{league}/summary?event={id}
+```
+
+Kalit kerak emas, ro'yxatdan o'tish kerak emas. **Sinovdan o'tkazilgan qamrov (2026-12-21):**
+
+| Liga | Kod | Jadval |
+|---|---|---|
+| Premier League | `soccer/eng.1` | 20 qator ✅ |
+| La Liga | `soccer/esp.1` | 20 ✅ |
+| Bundesliga | `soccer/ger.1` | 18 ✅ |
+| Serie A | `soccer/ita.1` | 20 ✅ |
+| Ligue 1 | `soccer/fra.1` | 18 ✅ |
+| Champions League | `soccer/uefa.champions` | 36 ✅ |
+| AFC Champions League | `soccer/afc.champions` | 32 ✅ |
+| Rossiya Premer Ligasi | `soccer/rus.1` | 16 ✅ |
+| Turkiya Süper Lig | `soccer/tur.1` | 18 ✅ |
+| Saudiya Pro League | `soccer/ksa.1` | 18 ✅ |
+| Yaponiya J1 | `soccer/jpn.1` | 20 ✅ |
+| NBA | `basketball/nba` | 30 (2 konferensiya) ✅ |
+| NFL | `football/nfl` | 32 (2 konferensiya) ✅ |
+| NHL | `hockey/nhl` | 32 (2 konferensiya) ✅ |
+| MLB | `baseball/mlb` | 30 (2 liga) ✅ |
+| **O'zbekiston Superligasi** | `soccer/uzb.1` | **❌ yo'q** |
+
+`summary?event={id}` endpointi quyidagi bloklarni qaytaradi — bular to'g'ridan-to'g'ri match sahifasi funksiyalariga aylanadi:
+
+```
+rosters        → sostavlar
+lastFiveGames  → forma + H2H
+broadcasts     → "qayerda ko'rish mumkin"
+standings      → match sahifasidagi mini-jadval
+news, videos   → bog'liq kontent
+pickcenter     → koeffitsiyent/prognoz
+```
+
+**Muhim ogohlantirish:** bu ESPN'ning o'z sayti ishlatadigan hujjatlashtirilmagan endpoint. Autentifikatsiyani chetlab o'tish yo'q, lekin SLA ham yo'q — istalgan kuni o'zgarishi mumkin. Shuning uchun **driver arxitekturasi** majburiy (§2): manba almashtirilishi 1 ta klass o'zgartirish bo'lishi kerak. Odob qoidalari: `User-Agent` ni to'g'ri ko'rsatish, so'rovlarni cache'lash, daqiqasiga ~20 tadan oshirmaslik.
+
+### Wikipedia (scraper — faqat ESPN qoplamaganiga) ✅
+
+O'zbekiston Superligasi uchun — `uz.wikipedia.org` da maqola bor va API orqali olinadi:
+
+```
+https://uz.wikipedia.org/w/api.php?action=parse&page=...&prop=text&format=json
+```
+Litsenziya **CC-BY-SA** — qonuniy, lekin **atribut talab qiladi** (sahifa pastida "Manba: Vikipediya" + havola).
+
+### openfootball/football.json (tarixiy ma'lumot) ✅
+GitHub'dagi **CC0** (mutlaqo erkin) JSON arxivi — o'tgan mavsumlar uchun backfill.
+
+### Yakuniy arxitektura
+
+```
+1) EspnProvider        — asosiy: jadval + fixture + live hisob + sostav   (16 liga)
+2) WikipediaProvider   — scraper: ESPN qoplamagan ligalar (UZ Superligasi)
+3) ComputedProvider    — o'z finished matchlaridan jadvalni O'ZI hisoblaydi
+4) TheSportsDbProvider — mavjud kod, kalit `123` ga o'tkaziladi, faqat logo/metadata
+```
+
+**№3 eng muhimi.** Ma'lumot modeli normallashgandan keyin (§3) turnir jadvalini tashqi manbasiz, o'z `matches` jadvalingizdan hisoblash mumkin bo'ladi. Bu har qanday API uzilishida **ishlashda davom etadigan** zaxira. Hech bir raqobatchida bu yo'q.
+
+**Huquqiy eslatma:** sport natijalari va turnir jadvallari — *faktlar*, aksariyat yurisdiksiyalarda mualliflik huquqi obyekti emas. Nusxa ko'chirib bo'lmaydigani — **tahririy matn, rasm va video**. Shuning uchun reja faqat raqamlarni oladi; maqola matnini emas.
+
+---
+
+## FAZA 0 — To'xtatuvchi tuzatishlar `1-2 kun` 🔴
+
+Qolgan hammasi shunga bog'liq.
+
+- [ ] **0.1** `config/match_sources.php:19` → kalitni `3` dan `123` ga (vaqtinchalik, Faza 1 da ESPN'ga o'tadi)
+- [ ] **0.2** `FetchMatchesCommand::fetch()` — xatoni yutishni to'xtatish: `[]` o'rniga exception, `return self::FAILURE`
+- [ ] **0.3** `.env` → production:
+      ```
+      APP_ENV=production  APP_DEBUG=false  LOG_LEVEL=warning
+      APP_URL=https://sporttv.pro
+      CACHE_STORE=redis  SESSION_DRIVER=redis  QUEUE_CONNECTION=redis
+      SESSION_SECURE_COOKIE=true
+      ```
+      `chmod 600 .env` · Redis konteyner allaqachon ishlayapti
+- [ ] **0.4** SSRF: `StreamProxyController.php:25,81` → `'allow_redirects' => false`
+- [ ] **0.5** `bootstrap/app.php` → `$middleware->throttleApi()` + `trustProxies(at: '*')`
+- [ ] **0.6** `routes/web.php:141` → login'ga `->middleware('throttle:5,1')`
+- [ ] **0.7** HTML sanitatsiya: `mews/purifier` o'rnatish, `NewsImportController` va `Admin/NewsController` ni unga o'tkazish (`strip_tags` atributlarni saqlaydi — yetarli emas)
+- [ ] **0.8** `SecurityHeaders` ga `Content-Security-Policy` + `Strict-Transport-Security`
+
+---
+
+## FAZA 1 — Provider qatlami + scraper yadrosi `3-4 kun` 🔴
+
+Bitta interfeys, almashtiriladigan driverlar. Keyingi hamma narsa shunga tayanadi.
+
+```
+app/Services/SportsData/
+├── Contracts/SportsDataProvider.php
+├── DTO/
+│   ├── StandingRow.php
+│   ├── FixtureData.php
+│   └── TeamData.php
+├── Providers/
+│   ├── EspnProvider.php
+│   ├── WikipediaProvider.php
+│   ├── ComputedProvider.php
+│   └── TheSportsDbProvider.php
+├── SportsDataManager.php      // Laravel Manager pattern, config'dan driver tanlaydi
+└── Support/
+    ├── PoliteClient.php       // rate limit + retry + backoff + cache + User-Agent
+    └── HtmlTableParser.php    // Wikipedia/HTML jadvallari uchun
+```
+
+```php
+interface SportsDataProvider
+{
+    public function standings(League $league, string $season): Collection;  // StandingRow[]
+    public function fixtures(League $league, CarbonPeriod $period): Collection;
+    public function liveScores(League $league): Collection;
+    public function matchDetail(SportMatch $match): ?MatchDetailData;
+    public function supports(League $league): bool;
+}
+```
+
+- [ ] **1.1** Interfeys + DTO'lar (DTO muhim: provider almashganda controller/view o'zgarmaydi)
+- [ ] **1.2** `PoliteClient` — har bir host uchun alohida rate limiter (`RateLimiter::attempt`), 3 marta retry + eksponensial backoff, javobni 60s cache, `User-Agent: SportTV.pro/1.0 (+https://sporttv.pro)`
+- [ ] **1.3** `EspnProvider` — standings + fixtures + liveScores
+- [ ] **1.4** `HtmlTableParser` + `WikipediaProvider` — UZ Superligasi uchun
+- [ ] **1.5** `SportsDataManager` + `config/sports_data.php`:
+      ```php
+      'leagues' => [
+          'premier-league' => ['driver' => 'espn', 'code' => 'soccer/eng.1'],
+          'uzb-superliga'  => ['driver' => 'wikipedia', 'page' => '...'],
+          'some-cup'       => ['driver' => 'computed'],
+      ],
+      ```
+- [ ] **1.6** Har bir provider uchun test — **HTTP javoblari fixture sifatida saqlanadi** (`tests/Fixtures/espn/*.json`). Bu parser testlarini tarmoqsiz ishlatish imkonini beradi va ESPN formatni o'zgartirsa, test darhol qizaradi.
+
+> **1.6 ni o'tkazib yubormang.** Scraper/parser arxitekturasining butun xavfi — manba formatini jimgina o'zgartirishi. Fixture testlari buning yagona himoyasi.
+
+---
+
+## FAZA 2 — Ma'lumot modelini normallashtirish `3-5 kun` 🔴
+
+**Turnir jadvali uchun majburiy poydevor.** Hozir jamoa — matn, shuning uchun "Arsenal" va "Arsenal FC" ikki xil jamoa.
+
+### 2.1 `leagues` jadvali
+```php
+Schema::create('leagues', function (Blueprint $table) {
+    $table->id();
+    $table->string('external_id')->nullable()->unique();   // espn:soccer/eng.1
+    $table->foreignId('sports_category_id')->constrained()->cascadeOnDelete();
+    $table->string('slug')->unique();
+    $table->string('name');
+    $table->string('short_name', 50)->nullable();
+    $table->char('country_code', 2)->nullable();
+    $table->string('logo')->nullable();
+    $table->string('current_season', 20)->nullable();      // "2026-2027"
+    $table->string('provider', 20)->default('espn');
+    $table->string('provider_code')->nullable();
+    $table->boolean('has_standings')->default(true);
+    $table->boolean('is_active')->default(true);
+    $table->unsignedInteger('sort_order')->default(0);
+    $table->timestamps();
+
+    $table->index(['sports_category_id', 'is_active', 'sort_order']);
+    $table->index('is_active');
+});
+```
+
+> Ligalarni **DB'ga** ko'chiramiz — hozir `config/match_sources.php` da. Bu loyihaning o'z `languages` konvensiyasiga mos keladi va admin paneldan liga qo'shish imkonini beradi (deploy kerak emas).
+
+### 2.2 `teams` jadvali
+```php
+Schema::create('teams', function (Blueprint $table) {
+    $table->id();
+    $table->string('external_id')->nullable()->unique();
+    $table->foreignId('sports_category_id')->nullable()->constrained()->nullOnDelete();
+    $table->string('slug')->unique();
+    $table->string('name');
+    $table->string('short_name', 50)->nullable();
+    $table->json('aliases')->nullable();       // ["Arsenal FC","Arsenal London"] — moslashtirish uchun
+    $table->string('logo')->nullable();
+    $table->char('country_code', 2)->nullable();
+    $table->string('venue')->nullable();
+    $table->unsignedSmallInteger('founded')->nullable();
+    $table->timestamps();
+
+    $table->index('sports_category_id');
+});
+```
+
+`aliases` — eski matn ustunlardagi nomlarni jamoalarga bog'lash uchun hal qiluvchi.
+
+### 2.3 `matches` ni kengaytirish
+```php
+Schema::table('matches', function (Blueprint $table) {
+    $table->foreignId('league_id')->nullable()->after('sports_category_id')
+          ->constrained()->nullOnDelete();
+    $table->foreignId('home_team_id')->nullable()->after('league_id')
+          ->constrained('teams')->nullOnDelete();
+    $table->foreignId('away_team_id')->nullable()->after('home_team_id')
+          ->constrained('teams')->nullOnDelete();
+    $table->unsignedTinyInteger('home_score')->nullable()->after('score');
+    $table->unsignedTinyInteger('away_score')->nullable()->after('home_score');
+    $table->string('season', 20)->nullable();
+    $table->string('round', 50)->nullable();          // "Matchday 17"
+    $table->unsignedSmallInteger('minute')->nullable(); // live daqiqa
+
+    $table->index(['league_id', 'season', 'status']);
+    $table->index(['home_team_id', 'kickoff_at']);
+    $table->index(['away_team_id', 'kickoff_at']);
+});
+```
+
+> Eski `home_team` / `away_team` / `league` / `score` matn ustunlari **saqlanib qoladi** — bosqichma-bosqich o'tish uchun. Faza 5 oxirida olib tashlanadi.
+
+### 2.4 Backfill
+- [ ] `teams:backfill` — mavjud `matches` dagi noyob jamoa nomlaridan `teams` yaratish, `aliases` orqali fuzzy moslashtirish, keyin `home_team_id`/`away_team_id` to'ldirish
+- [ ] `matches:split-scores` — `"2-1"` → `home_score=2, away_score=1`
+- [ ] `leagues:import` — `config/match_sources.php` dan `leagues` jadvaliga ko'chirish
+
+### 2.5 Yo'l-yo'lakay tuzatiladigan auditdagi xatolar
+- [ ] **FK indekslari** (Postgres ularni avtomatik yaratmaydi — MySQL'dan farqli):
+      `channels.sports_category_id`, `news.sports_category_id`, `news.news_category_id`,
+      `matches.channel_id`, `channel_match.channel_id`, `news_tag_pivot.news_tag_id`,
+      `news_imports.source_url`, `role_user.role_id`
+- [ ] `mapStatus()` — `$kichkoff` argumentini ishlatish (`FetchMatchesCommand.php:220`):
+      `default => $kickoff->isPast() ? 'finished' : 'scheduled'` — status tebranishini to'xtatadi
+- [ ] `FinishMatchesCommand` — mass `update()` o'rniga `chunkById` + `save()` (observer ishlashi uchun), `postponed`/`cancelled` ni chiqarib tashlash
+
+---
+
+## FAZA 3 — Turnir jadvallari `3-4 kun` 🟢 ← asosiy maqsad
+
+### 3.1 Migratsiya
+```php
+Schema::create('standings', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('league_id')->constrained()->cascadeOnDelete();
+    $table->foreignId('team_id')->constrained()->cascadeOnDelete();
+    $table->string('season', 20);
+    $table->string('group', 50)->default('');     // ⚠️ nullable EMAS — Postgres'da NULL != NULL,
+                                                  //    unique indeks ishlamay qoladi
+    $table->unsignedSmallInteger('position');
+    $table->unsignedSmallInteger('played')->default(0);
+    $table->unsignedSmallInteger('won')->default(0);
+    $table->unsignedSmallInteger('drawn')->default(0);
+    $table->unsignedSmallInteger('lost')->default(0);
+    $table->smallInteger('goals_for')->default(0);
+    $table->smallInteger('goals_against')->default(0);
+    $table->smallInteger('goal_diff')->default(0);
+    $table->smallInteger('points')->default(0);
+    $table->string('form', 10)->nullable();       // "WWDLW"
+    $table->string('note')->nullable();           // "Champions League" / "Relegation"
+    $table->string('source', 20)->default('espn');
+    $table->timestamp('synced_at')->nullable();
+    $table->timestamps();
+
+    $table->unique(['league_id', 'season', 'group', 'team_id']);
+    $table->index(['league_id', 'season', 'position']);
+});
+```
+
+`group` ustuni muhim — UCL (36 qator), NBA/NFL/NHL/MLB konferensiyalari va guruh bosqichlari uchun.
+
+### 3.2 Commandlar
+- [ ] `standings:sync [--league=] [--season=]` — provider orqali barcha faol ligalar, `upsert()` bilan
+- [ ] `standings:compute --league=` — `ComputedProvider`: tugagan matchlardan jadvalni o'zi hisoblaydi
+      (3 ochko g'alaba, tenglikda gol farqi → urilgan gol; liga qoidasi `leagues.tiebreakers` JSON'da)
+- [ ] Jadval o'zgarganda `SitemapCacheObserver` orqali cache tozalash
+
+### 3.3 Schedule
+```php
+Schedule::command('standings:sync')
+    ->hourly()->withoutOverlapping()->onOneServer()->runInBackground()
+    ->pingOnFailure(config('services.healthchecks.standings'));
+
+// O'yin kunlari tez-tez
+Schedule::command('standings:sync --priority')
+    ->everyTenMinutes()->between('14:00', '23:59')
+    ->withoutOverlapping()->onOneServer();
+```
+
+### 3.4 Frontend
+- [ ] `GET /{locale}/standings` — barcha ligalar ro'yxati (sport bo'yicha guruhlangan)
+- [ ] `GET /{locale}/standings/{league:slug}` — to'liq jadval
+- [ ] `<x-standings-table :league :season :compact />` Blade komponenti
+- [ ] Match sahifasida mini-jadval (ikki jamoa atrofidagi ±2 o'rin)
+- [ ] Bosh sahifada "Top 5" vidjeti
+- [ ] Mobil: gorizontal scroll + yopishqoq birinchi ustun (jamoa nomi)
+- [ ] Forma ustuni: `WWDLW` → rangli nuqtalar
+- [ ] Promotion/relegation zonalari — rangli chap chegara
+
+### 3.5 SEO — bu fazaning asosiy daromadi
+- [ ] `/standings/{league}` uchun `$seo` + hreflang (5 til)
+- [ ] `SportsOrganization` + `ItemList` JSON-LD
+- [ ] `sitemap-standings.xml`
+- [ ] Har bir til uchun `lang/*.json` kalitlari
+
+> **Nega aynan jadval:** "premer liga jadvali", "turnir jadvali", "таблица АПЛ" — bular **yuqori chastotali, past raqobatli** so'rovlar (ayniqsa o'zbek va rus tilida). Oqim sahifalaridan farqli, bu sahifalar DMCA'ga tushmaydi va AdSense tomonidan tasdiqlanadi. Loyihaning eng qimmatli SEO aktivi — shu.
+
+---
+
+## FAZA 4 — Match sahifasini boyitish `5-7 kun` 🟢
+
+ESPN `summary` endpointi hammasini bepul beradi (yuqorida tasdiqlangan).
+
+- [ ] **4.1** `match_details` jadvali (JSON blob + `synced_at`) yoki Redis cache
+- [ ] **4.2** `matches:sync-details --live` — faqat live/yaqin matchlar uchun
+- [ ] **4.3** Head-to-head bloki — `lastFiveGames` dan
+- [ ] **4.4** Ikki jamoaning forma ko'rsatkichi
+- [ ] **4.5** Sostavlar — `rosters` dan (mavjud bo'lsa)
+- [ ] **4.6** Voqealar lentasi — gol, kartochka, almashtirish
+- [ ] **4.7** "Qayerda ko'rish" — `broadcasts` + o'z `channels` jadvali bilan birlashtirish
+      ⚠️ Rasmiy tarqatuvchiga havola — bu **qonuniy** model (JustWatch), huquqiy xavfni kamaytiradi
+- [ ] **4.8** Mini-jadval (Faza 3.4)
+- [ ] **4.9** Bog'liq yangiliklar — jamoa nomi bo'yicha
+- [ ] **4.10** `SportsEvent` JSON-LD
+
+---
+
+## FAZA 5 — Jamoalar va o'yinchilar `5-7 kun` 🟡
+
+- [ ] **5.1** `GET /{locale}/team/{slug}` — jamoa sahifasi
+- [ ] **5.2** Jamoa: keyingi/o'tgan o'yinlar, jadvaldagi o'rni, forma
+- [ ] **5.3** `players` jadvali + sostav
+- [ ] **5.4** `top_scorers` — bombardirlar ro'yxati (`/standings/{league}/scorers`)
+- [ ] **5.5** Jamoa bo'yicha yangiliklar (teglar orqali)
+- [ ] **5.6** `sitemap-teams.xml`
+- [ ] **5.7** Eski matn ustunlarini olib tashlash (`matches.home_team` va h.k.)
+
+> Jamoa sahifalari — ikkinchi eng katta SEO manbai. "Arsenal o'yinlari", "Реал Мадрид расписание".
+
+---
+
+## FAZA 6 — Live tajriba `5-7 kun` 🟡
+
+- [ ] **6.1** `scores:live` — har 60s, faqat **bugun o'yini bor** ligalar (so'rovlarni keskin kamaytiradi)
+- [ ] **6.2** Live hisoblarni Redis'ga (DB'ga emas) — keyin batch bilan DB'ga
+- [ ] **6.3** `GET /api/live/scores` — yengil JSON, 30s cache
+- [ ] **6.4** Alpine.js polling → keyinchalik SSE (`text/event-stream`)
+- [ ] **6.5** Bosh sahifada live skorbord vidjeti
+- [ ] **6.6** `activeViewers` ni cache'lash — **auditdagi P-6**: hozir har 30 soniyada
+      har bir tomoshabin uchun `COUNT(DISTINCT)` ishlaydi, 1000 tomoshabinda
+      daqiqasiga 2000 og'ir so'rov. `Cache::remember("viewers:{$id}", 30, ...)`
+
+---
+
+## FAZA 7 — Kontent mashinasi: tarjimani ichkariga olish `5-7 kun` 🟡
+
+n8n'ga bog'liqlik — eng katta arxitektura qarzi. Biznesning yuragi versiya nazoratidan tashqarida.
+
+- [ ] **7.1** `app/Jobs/` yaratish (hozir **bo'sh** — `queue` konteyneri bekorga ishlayapti):
+      ```
+      ParseFeedJob      → har manba uchun (53 ta, parallel)
+      FetchArticleJob   → har maqola, tries(3) + backoff([60,300,900])
+      TranslateNewsJob  → Claude API, 5 til bitta so'rovda
+      DownloadImageJob  → hotlink o'rniga yuklab olish (auditdagi P-4 ni ham yopadi)
+      ```
+- [ ] **7.2** `news:parse` ni dispatcher'ga aylantirish — hozir 53 manba × 5 maqola
+      **ketma-ket**, eng yomon holatda ~106 daqiqa, 30 daqiqalik oynadan oshadi va
+      `withoutOverlapping` keyingi ishga tushirishlarni jimgina o'tkazib yuboradi
+- [ ] **7.3** `TranslateNewsJob` — `claude-sonnet-5`, structured output.
+      Taxminiy narx: 1 maqola × 5 til ≈ $0.01–0.02 → kuniga 100 maqola ≈ **oyiga ~$45**
+- [ ] **7.4** `imports:reap --stuck=30m` — `processing` da qotganlarni qaytarish
+- [ ] **7.5** `news:sources` ni DB'ga ko'chirish + admin UI
+- [ ] **7.6** `news:check-sources` ni haftalik schedule (hozir **umuman** schedule emas,
+      53 ta tashqi feed nazoratsiz) + `--fix` ni haqiqatan yozadigan qilish
+      (hozir `CheckNewsSourcesCommand.php:94` faqat ekranga chiqaradi va `return` qiladi)
+
+---
+
+## FAZA 8 — Monitoring, testlar, CI `4-5 kun` 🔴
+
+> Bu fazani kechiktirish — birinchi bo'limdagi "match pipeline o'lik va hech kim bilmagan"
+> holatining aynan takrorlanishiga olib keladi.
+
+- [ ] **8.1** **Dead-man switch** — Healthchecks.io / BetterStack. Har vazifa oxirida ping;
+      ping kelmasa Telegram. Bu "command umuman ishga tushmadi" holatini ham tutadi,
+      `onFailure` esa tutmaydi:
+      ```php
+      ->pingOnSuccess(config('services.healthchecks.matches'))
+      ->pingOnFailure(config('services.healthchecks.matches').'/fail')
+      ```
+- [ ] **8.2** Barcha 7 vazifaga `onOneServer()` + `onFailure()` (hozir **bitta ham yo'q**)
+- [ ] **8.3** Telegram bot: stream oflayn, import sinди, provider formati o'zgardi
+- [ ] **8.4** `LOG_STACK=single,slack` — kanal `config/logging.php` da **tayyor**, ulanmagan
+- [ ] **8.5** Testlar (hozir faqat 2 ta default `ExampleTest`):
+      - provider parserlari (saqlangan JSON fixture'lari bilan) ← **eng muhimi**
+      - `standings:compute` arifmetikasi
+      - `AdService` 3 bosqichli mantiq
+      - `StreamProxyController::isInternalUrl()` SSRF qoidalari
+      - locale fallback
+      - analitika agregatsiyasi
+- [ ] **8.6** GitHub Actions: `pint --test`, `php artisan test`, `php -l`,
+      `lang/*.json` kalit sinxronligi (hozir `ar.json` 22KB vs `ru.json` 40KB — aniq nomuvofiq)
+- [ ] **8.7** Git repo yaratish (**hozir yo'q**) + `.env` haqiqatan ignore bo'lishini tekshirish
+
+---
+
+## FAZA 9 — Audit qoldiqlari `3-4 kun` 🟡
+
+- [ ] `AdService` cache kaliti registri: yoziladi `ad:{slot}:xx`, o'chiriladi `ad:{slot}:XX`
+- [ ] `config/ads.php` ga `known_countries` qo'shish (kod uni o'qiydi, **lekin kalit yo'q**)
+- [ ] `Cache::remember` `null` ni saqlamaydi → sozlanmagan slot har sahifada 6 ortiqcha so'rov
+- [ ] `News::getImageUrlAttribute()` — `str_starts_with($path,'http')` tekshiruvi
+- [ ] `AggregateAnalytics` — `whereBetween` → `>=` / `<` (soat chegarasida ikki marta sanaydi)
+- [ ] `channel_id=null` qatori semantikasi (hozir "kanalsiz" emas, **butun sayt** jami → `SUM()` 2×)
+- [ ] `analytics_hourly` ni tozalash (hech qachon tozalanmaydi, abadiy o'sadi)
+- [ ] `SportsCategory` slug — `getRawOriginal('name')` dan (hozir tarjimadan → `futbol`/`football`)
+- [ ] `DatabaseSeeder` ga `RolePermissionSeeder` + `NewsTagsSeeder` (ro'yxatdan o'tmagan → RBAC o'lik)
+- [ ] Noma'lum sport slug'ida `abort(404)` (hozir 200 bilan filtrsiz ro'yxat — duplicate content)
+- [ ] `CLAUDE.md` — MySQL/SQLite deydi, aslida **pgsql**
+- [ ] `.env.example` — `DB_CONNECTION` ikki marta
+- [ ] `welcome.blade.php`, `SportsCategoriesSeeder.php` (dublikat) o'chirish
+
+---
+
+## FAZA 10 — Foydalanuvchi funksiyalari `2 hafta` ⚪
+
+Faqat trafik kelgandan keyin.
+
+- [ ] Ro'yxatdan o'tish (hozir faqat admin auth)
+- [ ] Sevimli jamoalar/ligalar
+- [ ] Web push — "o'yin 15 daqiqadan keyin"
+- [ ] PWA + offline jadval
+- [ ] Natija prognozi / so'rovnomalar
+- [ ] Izohlar (moderatsiya bilan)
+- [ ] Qidiruv (Postgres FTS — `pg_trgm` allaqachon mavjud)
+
+---
+
+## Ustuvorlik matritsasi
+
+| Faza | Davomiyligi | Ta'sir | Xavf agar qilinmasa |
+|---|---|---|---|
+| **0** To'xtatuvchilar | 1-2 kun | 🔴 Kritik | Sayt o'liq ma'lumot bilan ishlaydi, SSRF ochiq |
+| **1** Provider qatlami | 3-4 kun | 🔴 Kritik | Keyingi hamma narsa bloklangan |
+| **2** Normallashtirish | 3-5 kun | 🔴 Kritik | Jadval **imkonsiz** |
+| **3** Turnir jadvallari | 3-4 kun | 🟢 Yuqori | Asosiy SEO aktivi yo'q |
+| **8** Monitoring | 4-5 kun | 🔴 Kritik | Sinish jimgina davom etadi |
+| **4** Match sahifasi | 5-7 kun | 🟢 Yuqori | Sahifada ushlanish past |
+| **7** Kontent mashinasi | 5-7 kun | 🟡 O'rta | n8n'ga bog'liqlik, qo'lda ish |
+| **5** Jamoalar | 5-7 kun | 🟡 O'rta | 2-chi SEO manbai yo'q |
+| **6** Live | 5-7 kun | 🟡 O'rta | Qaytib kelish past |
+| **9** Audit qoldiqlari | 3-4 kun | 🟡 O'rta | Sekinlik, noto'g'ri analitika |
+| **10** Foydalanuvchi | 2 hafta | ⚪ Past | — |
+
+**Tavsiya etilgan tartib:** `0 → 1 → 2 → 3 → 8 → 4 → 7 → 5 → 6 → 9 → 10`
+
+Faza 8 (monitoring) 3-dan keyin **ataylab** qo'yilgan: birinchi real qiymat (jadval) yetkazilgach, darhol uni kuzatish kerak. Undan oldin kuzatadigan narsa yo'q.
+
+**Jami Faza 0-8: ~5-6 hafta** (bir kishi, to'liq band).
+**Minimal ishlaydigan natija (0+1+2+3): ~2 hafta** — shundan keyin saytda haqiqiy turnir jadvallari bo'ladi.
+
+---
+
+## Xarajat
+
+| Element | Oyiga |
+|---|---|
+| ESPN / Wikipedia / openfootball | **$0** |
+| Claude API (tarjima, kuniga 100 maqola) | ~$45 |
+| Healthchecks.io | $0 (bepul tarif yetarli) |
+| VPS + Postgres + Redis | mavjud |
+| **Jami qo'shimcha** | **~$45/oy** |
+
+TheSportsDB Premium ($9/oy) **shart emas** — ESPN undan ko'proq ma'lumot beradi (sostav, broadcasts, H2H) va bepul.
+
+---
+
+## Asosiy texnik qoidalar
+
+1. **Hech qachon provider'ga to'g'ridan-to'g'ri bog'lanmang.** Controller va view faqat DTO ko'radi.
+2. **Har bir parser uchun fixture testi.** Manba formatni o'zgartirsa — test qizaradi, production emas.
+3. **Hech qachon xatoni yutmang.** `catch { return []; }` — bu loyihani o'ldirgan naqsh. Log + alert + `FAILURE`.
+4. **Jadvalni o'zingiz ham hisoblay oling.** `ComputedProvider` — har qanday tashqi uzilishda zaxira.
+5. **Mass `update()` ishlatmang.** Observer ishlamaydi → cache eskiradi (`FinishMatchesCommand` buning jonli misoli).
+6. **Yangi tashqi so'rov = yangi queue job.** HTTP so'rov ichida tashqi API chaqirmang.

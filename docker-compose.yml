@@ -1,0 +1,120 @@
+services:
+  # ── Application ──
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sporttv-app
+    restart: unless-stopped
+    volumes:
+      - .:/var/www/html
+      - ./storage:/var/www/html/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      - DB_HOST=postgres
+      - REDIS_HOST=redis
+    networks:
+      - sporttv
+
+  # ── Nginx ──
+  nginx:
+    image: nginx:alpine
+    container_name: sporttv-nginx
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - .:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - sporttv
+
+  # ── PostgreSQL ──
+  postgres:
+    image: postgres:16-alpine
+    container_name: sporttv-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sporttv_pro
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks:
+      - sporttv
+
+  # ── Redis ──
+  redis:
+    image: redis:7-alpine
+    container_name: sporttv-redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "127.0.0.1:6379:6379"
+    networks:
+      - sporttv
+
+  # ── Queue Worker ──
+  queue:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sporttv-queue
+    restart: unless-stopped
+    command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - postgres
+      - redis
+    env_file: .env
+    environment:
+      - DB_HOST=postgres
+      - REDIS_HOST=redis
+    networks:
+      - sporttv
+
+  # ── Scheduler ──
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sporttv-scheduler
+    restart: unless-stopped
+    command: php artisan schedule:work --verbose --no-interaction
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - postgres
+      - redis
+    env_file: .env
+    environment:
+      - DB_HOST=postgres
+      - REDIS_HOST=redis
+    networks:
+      - sporttv
+
+networks:
+  sporttv:
+    driver: bridge
+
+volumes:
+  pgdata:
