@@ -2,8 +2,16 @@
 
 namespace App\Providers;
 
+use App\Models\Channel;
+use App\Models\News;
+use App\Models\SportMatch;
+use App\Models\SportsCategory;
+use App\Observers\SitemapCacheObserver;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -41,11 +49,18 @@ class AppServiceProvider extends ServiceProvider
 
         Paginator::useTailwind();
 
+        // "api" nomli limiter — bootstrap/app.php dagi throttleApi() aynan shu nomni qidiradi.
+        // DIQQAT: bu yerda, provider boot() ichida aniqlanishi SHART. bootstrap/app.php dagi
+        // withMiddleware() closure'i facade root o'rnatilishidan oldin ishlaydi, shuning uchun
+        // u yerda RateLimiter facade'ini chaqirish "A facade root has not been set" bilan yiqiladi.
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)
+            ->by($request->user()?->id ?: $request->ip()));
+
         // Sitemap cache auto-invalidation observers
-        $observer = \App\Observers\SitemapCacheObserver::class;
-        \App\Models\News::observe($observer);
-        \App\Models\SportMatch::observe($observer);
-        \App\Models\Channel::observe($observer);
-        \App\Models\SportsCategory::observe($observer);
+        $observer = SitemapCacheObserver::class;
+        News::observe($observer);
+        SportMatch::observe($observer);
+        Channel::observe($observer);
+        SportsCategory::observe($observer);
     }
 }

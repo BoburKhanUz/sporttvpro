@@ -23,12 +23,12 @@ class AdNetwork extends Model
 
     protected $casts = [
         'country_codes' => 'array',
-        'is_fallback'   => 'boolean',
-        'is_active'     => 'boolean',
-        'priority'      => 'integer',
-        'starts_at'     => 'datetime',
-        'ends_at'       => 'datetime',
-        'rpm_estimate'  => 'decimal:4',
+        'is_fallback' => 'boolean',
+        'is_active' => 'boolean',
+        'priority' => 'integer',
+        'starts_at' => 'datetime',
+        'ends_at' => 'datetime',
+        'rpm_estimate' => 'decimal:4',
     ];
 
     /* ── Scopes ── */
@@ -49,11 +49,11 @@ class AdNetwork extends Model
         return $query->where(function ($q) use ($countryCode) {
             if ($countryCode) {
                 $q->whereJsonContains('country_codes', strtoupper($countryCode))
-                  ->orWhere('is_fallback', true)
-                  ->orWhereNull('country_codes');
+                    ->orWhere('is_fallback', true)
+                    ->orWhereNull('country_codes');
             } else {
                 $q->where('is_fallback', true)
-                  ->orWhereNull('country_codes');
+                    ->orWhereNull('country_codes');
             }
         });
     }

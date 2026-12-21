@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\News;
+use App\Models\NewsTag;
 use App\Models\SportsCategory;
 use App\Services\LanguageService;
 use App\Services\SeoService;
@@ -56,7 +57,7 @@ class NewsController extends Controller
         return view('pages.news.index', compact('news', 'sportsCategories', 'activeSport', 'seo', 'hreflangs'));
     }
 
-    public function byTag(string $locale, \App\Models\NewsTag $tag, Request $request)
+    public function byTag(string $locale, NewsTag $tag, Request $request)
     {
         $langId = $this->languageService->getIdByCode($locale);
 

@@ -45,8 +45,7 @@ class ChannelController extends Controller
         // Related channels (same sport)
         $relatedChannels = Channel::active()
             ->where('id', '!=', $channel->id)
-            ->when($channel->sports_category_id, fn ($q) =>
-                $q->where('sports_category_id', $channel->sports_category_id)
+            ->when($channel->sports_category_id, fn ($q) => $q->where('sports_category_id', $channel->sports_category_id)
             )
             ->with('sport:id,name,slug,icon')
             ->orderByDesc('priority')
@@ -56,8 +55,7 @@ class ChannelController extends Controller
         // Related news
         $langId = $this->languageService->getIdByCode($locale);
         $relatedNews = News::published()
-            ->when($channel->sports_category_id, fn ($q) =>
-                $q->where('sports_category_id', $channel->sports_category_id)
+            ->when($channel->sports_category_id, fn ($q) => $q->where('sports_category_id', $channel->sports_category_id)
             )
             ->with([
                 'translations' => fn ($q) => $q->where('language_id', $langId),

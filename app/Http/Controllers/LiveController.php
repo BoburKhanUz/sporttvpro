@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Channel;
 use App\Models\SportsCategory;
 use App\Services\SeoService;
-use Illuminate\Http\Request;
 
 class LiveController extends Controller
 {

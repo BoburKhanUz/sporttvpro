@@ -24,10 +24,9 @@ class MatchController extends Controller
         }
         if ($request->filled('q')) {
             $q = $request->q;
-            $query->where(fn ($s) =>
-                $s->where('home_team', 'ilike', "%{$q}%")
-                  ->orWhere('away_team',  'ilike', "%{$q}%")
-                  ->orWhere('league',     'ilike', "%{$q}%")
+            $query->where(fn ($s) => $s->where('home_team', 'ilike', "%{$q}%")
+                ->orWhere('away_team', 'ilike', "%{$q}%")
+                ->orWhere('league', 'ilike', "%{$q}%")
             );
         }
         if ($request->filled('no_channel')) {
@@ -35,7 +34,7 @@ class MatchController extends Controller
         }
 
         $matches = $query->paginate(30)->withQueryString();
-        $sports  = SportsCategory::active()->orderBy('sort_order')->get(['id', 'name']);
+        $sports = SportsCategory::active()->orderBy('sort_order')->get(['id', 'name']);
 
         return view('admin.matches.index', compact('matches', 'sports'));
     }
@@ -55,23 +54,23 @@ class MatchController extends Controller
         ]);
 
         $validated = $request->validate([
-            'home_team'           => 'required|string|max:255',
-            'away_team'           => 'required|string|max:255',
-            'kickoff_at'          => 'required|date',
-            'status'              => 'required|in:scheduled,live,finished,postponed,cancelled',
-            'sports_category_id'  => 'nullable|exists:sports_categories,id',
-            'channel_id'          => 'nullable|exists:channels,id',
-            'slug'                => 'nullable|string|max:255|unique:matches,slug',
-            'league'              => 'nullable|string|max:255',
-            'venue'               => 'nullable|string|max:255',
-            'score'               => 'nullable|string|max:50',
-            'description'         => 'nullable|string',
-            'meta_title'          => 'nullable|string|max:255',
-            'meta_description'    => 'nullable|string|max:500',
-            'is_featured'         => 'boolean',
-            'home_team_logo'      => 'nullable|image|max:2048',
-            'away_team_logo'      => 'nullable|image|max:2048',
-            'broadcast_channels'  => 'nullable|array',
+            'home_team' => 'required|string|max:255',
+            'away_team' => 'required|string|max:255',
+            'kickoff_at' => 'required|date',
+            'status' => 'required|in:scheduled,live,finished,postponed,cancelled',
+            'sports_category_id' => 'nullable|exists:sports_categories,id',
+            'channel_id' => 'nullable|exists:channels,id',
+            'slug' => 'nullable|string|max:255|unique:matches,slug',
+            'league' => 'nullable|string|max:255',
+            'venue' => 'nullable|string|max:255',
+            'score' => 'nullable|string|max:50',
+            'description' => 'nullable|string',
+            'meta_title' => 'nullable|string|max:255',
+            'meta_description' => 'nullable|string|max:500',
+            'is_featured' => 'boolean',
+            'home_team_logo' => 'nullable|image|max:2048',
+            'away_team_logo' => 'nullable|image|max:2048',
+            'broadcast_channels' => 'nullable|array',
             'broadcast_channels.*' => 'exists:channels,id',
         ]);
 
@@ -119,23 +118,23 @@ class MatchController extends Controller
         ]);
 
         $validated = $request->validate([
-            'home_team'           => 'required|string|max:255',
-            'away_team'           => 'required|string|max:255',
-            'kickoff_at'          => 'required|date',
-            'status'              => 'required|in:scheduled,live,finished,postponed,cancelled',
-            'sports_category_id'  => 'nullable|exists:sports_categories,id',
-            'channel_id'          => 'nullable|exists:channels,id',
-            'slug'                => 'nullable|string|max:255|unique:matches,slug,' . $match->id,
-            'league'              => 'nullable|string|max:255',
-            'venue'               => 'nullable|string|max:255',
-            'score'               => 'nullable|string|max:50',
-            'description'         => 'nullable|string',
-            'meta_title'          => 'nullable|string|max:255',
-            'meta_description'    => 'nullable|string|max:500',
-            'is_featured'         => 'boolean',
-            'home_team_logo'      => 'nullable|image|max:2048',
-            'away_team_logo'      => 'nullable|image|max:2048',
-            'broadcast_channels'  => 'nullable|array',
+            'home_team' => 'required|string|max:255',
+            'away_team' => 'required|string|max:255',
+            'kickoff_at' => 'required|date',
+            'status' => 'required|in:scheduled,live,finished,postponed,cancelled',
+            'sports_category_id' => 'nullable|exists:sports_categories,id',
+            'channel_id' => 'nullable|exists:channels,id',
+            'slug' => 'nullable|string|max:255|unique:matches,slug,'.$match->id,
+            'league' => 'nullable|string|max:255',
+            'venue' => 'nullable|string|max:255',
+            'score' => 'nullable|string|max:50',
+            'description' => 'nullable|string',
+            'meta_title' => 'nullable|string|max:255',
+            'meta_description' => 'nullable|string|max:500',
+            'is_featured' => 'boolean',
+            'home_team_logo' => 'nullable|image|max:2048',
+            'away_team_logo' => 'nullable|image|max:2048',
+            'broadcast_channels' => 'nullable|array',
             'broadcast_channels.*' => 'exists:channels,id',
         ]);
 

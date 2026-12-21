@@ -31,20 +31,20 @@ class MatchController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'home_team'          => 'required|string|max:200',
-            'away_team'          => 'required|string|max:200',
-            'kickoff_at'         => 'required|date',
-            'status'             => 'in:scheduled,live,finished,postponed,cancelled',
-            'league'             => 'nullable|string|max:200',
-            'venue'              => 'nullable|string|max:200',
-            'score'              => 'nullable|string|max:20',
-            'description'        => 'nullable|string',
-            'home_team_logo'     => 'nullable|string|max:500',
-            'away_team_logo'     => 'nullable|string|max:500',
+            'home_team' => 'required|string|max:200',
+            'away_team' => 'required|string|max:200',
+            'kickoff_at' => 'required|date',
+            'status' => 'in:scheduled,live,finished,postponed,cancelled',
+            'league' => 'nullable|string|max:200',
+            'venue' => 'nullable|string|max:200',
+            'score' => 'nullable|string|max:20',
+            'description' => 'nullable|string',
+            'home_team_logo' => 'nullable|string|max:500',
+            'away_team_logo' => 'nullable|string|max:500',
             'sports_category_id' => 'nullable|integer|exists:sports_categories,id',
-            'channel_id'         => 'nullable|integer|exists:channels,id',
-            'is_featured'        => 'boolean',
-            'slug'               => 'nullable|string|max:300|unique:sport_matches,slug',
+            'channel_id' => 'nullable|integer|exists:channels,id',
+            'is_featured' => 'boolean',
+            'slug' => 'nullable|string|max:300|unique:sport_matches,slug',
         ]);
 
         $validated['slug'] = $validated['slug']
@@ -58,19 +58,19 @@ class MatchController extends Controller
     public function update(Request $request, SportMatch $match): JsonResponse
     {
         $validated = $request->validate([
-            'home_team'          => 'sometimes|string|max:200',
-            'away_team'          => 'sometimes|string|max:200',
-            'kickoff_at'         => 'sometimes|date',
-            'status'             => 'sometimes|in:scheduled,live,finished,postponed,cancelled',
-            'league'             => 'sometimes|nullable|string|max:200',
-            'venue'              => 'sometimes|nullable|string|max:200',
-            'score'              => 'sometimes|nullable|string|max:20',
-            'description'        => 'sometimes|nullable|string',
-            'home_team_logo'     => 'sometimes|nullable|string|max:500',
-            'away_team_logo'     => 'sometimes|nullable|string|max:500',
+            'home_team' => 'sometimes|string|max:200',
+            'away_team' => 'sometimes|string|max:200',
+            'kickoff_at' => 'sometimes|date',
+            'status' => 'sometimes|in:scheduled,live,finished,postponed,cancelled',
+            'league' => 'sometimes|nullable|string|max:200',
+            'venue' => 'sometimes|nullable|string|max:200',
+            'score' => 'sometimes|nullable|string|max:20',
+            'description' => 'sometimes|nullable|string',
+            'home_team_logo' => 'sometimes|nullable|string|max:500',
+            'away_team_logo' => 'sometimes|nullable|string|max:500',
             'sports_category_id' => 'sometimes|nullable|integer|exists:sports_categories,id',
-            'channel_id'         => 'sometimes|nullable|integer|exists:channels,id',
-            'is_featured'        => 'sometimes|boolean',
+            'channel_id' => 'sometimes|nullable|integer|exists:channels,id',
+            'is_featured' => 'sometimes|boolean',
         ]);
 
         $match->update($validated);
@@ -81,7 +81,7 @@ class MatchController extends Controller
     public function updateScore(Request $request, SportMatch $match): JsonResponse
     {
         $validated = $request->validate([
-            'score'  => 'required|string|max:20',
+            'score' => 'required|string|max:20',
             'status' => 'sometimes|in:scheduled,live,finished,postponed,cancelled',
         ]);
 

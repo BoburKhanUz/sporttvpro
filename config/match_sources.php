@@ -2,8 +2,20 @@
 
 /*
  * TheSportsDB API (https://www.thesportsdb.com)
- * Bepul API key: "3"
- * League ID larni: https://www.thesportsdb.com/api/v1/json/3/all_leagues.php dan topish mumkin
+ *
+ * DIQQAT — bepul kalit "3" BUTUNLAY O'CHIRILGAN (jonli tekshirildi, API javobi:
+ * "The old '3' Free Sports API key is permanently disabled"). Yangi test kaliti — "123",
+ * lekin bepul tarif qattiq kesilgan: jadval javoblari 5 qator bilan cheklangan,
+ * eventsnextleague esa atigi 1 ta match qaytaradi.
+ *
+ * Shuning uchun TheSportsDB endi ASOSIY manba EMAS — u faqat logo/metadata uchun
+ * zaxira sifatida ishlatiladi. Matchlarning asosiy manbasi ESPN public JSON
+ * (app/Services/SportsData/) bo'ladi.
+ *
+ * Kalitni env orqali almashtirish mumkin: THESPORTSDB_BASE
+ * (pulli kalit olinsa — faqat .env dagi URL ni yangilash kifoya).
+ *
+ * League ID larni: https://www.thesportsdb.com/api/v1/json/123/all_leagues.php dan topish mumkin
  *
  * sports_category_id — bizning DB dagi SportsCategory.id lari:
  *   1=Football, 2=Basketball, 3=Tennis, 4=Hockey,
@@ -15,9 +27,9 @@
 
 return [
 
-    'api_base'    => 'https://www.thesportsdb.com/api/v1/json/3',
-    'fetch_days'  => 7,   // bugundan necha kun oldinga fixture olish
-    'timeout'     => 15,
+    'api_base' => env('THESPORTSDB_BASE', 'https://www.thesportsdb.com/api/v1/json/123'),
+    'fetch_days' => 7,   // bugundan necha kun oldinga fixture olish
+    'timeout' => 15,
 
     'leagues' => [
 
@@ -27,7 +39,7 @@ return [
         ['id' => 4331, 'name' => 'Bundesliga',          'sports_category_id' => 1],
         ['id' => 4332, 'name' => 'Serie A',             'sports_category_id' => 1],
         ['id' => 4334, 'name' => 'Ligue 1',             'sports_category_id' => 1],
-        ['id' => 4480, 'name' => 'UEFA Champions League','sports_category_id' => 1],
+        ['id' => 4480, 'name' => 'UEFA Champions League', 'sports_category_id' => 1],
         ['id' => 4481, 'name' => 'UEFA Europa League',  'sports_category_id' => 1],
 
         // ── Basketball ────────────────────────────────────────────────────────

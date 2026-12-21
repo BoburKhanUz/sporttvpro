@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Stream;
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -33,6 +34,7 @@ class CheckStreamHealth extends Command
 
         if ($streams->isEmpty()) {
             $this->info('No active streams to check.');
+
             return self::SUCCESS;
         }
 
@@ -124,12 +126,12 @@ class CheckStreamHealth extends Command
                 'status_code' => $statusCode,
                 'error' => $isValidManifest ? null : 'Invalid manifest response',
             ];
-        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+        } catch (ConnectionException $e) {
             return [
                 'healthy' => false,
                 'latency' => (int) round((microtime(true) - $start) * 1000),
                 'status_code' => 0,
-                'error' => 'Connection timeout: ' . $e->getMessage(),
+                'error' => 'Connection timeout: '.$e->getMessage(),
             ];
         } catch (\Exception $e) {
             return [

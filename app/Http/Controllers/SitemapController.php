@@ -31,17 +31,18 @@ class SitemapController extends Controller
                 url('/sitemap-news.xml'),
             ];
 
-            $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-            $xml .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+            $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+            $xml .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
 
             foreach ($sitemaps as $loc) {
                 $xml .= "  <sitemap>\n";
                 $xml .= "    <loc>{$loc}</loc>\n";
-                $xml .= "    <lastmod>" . now()->toDateString() . "</lastmod>\n";
+                $xml .= '    <lastmod>'.now()->toDateString()."</lastmod>\n";
                 $xml .= "  </sitemap>\n";
             }
 
             $xml .= '</sitemapindex>';
+
             return $xml;
         });
 
@@ -106,6 +107,7 @@ class SitemapController extends Controller
             }
 
             $xml .= '</urlset>';
+
             return $xml;
         });
 
@@ -141,6 +143,7 @@ class SitemapController extends Controller
             }
 
             $xml .= '</urlset>';
+
             return $xml;
         });
 
@@ -163,9 +166,9 @@ class SitemapController extends Controller
                     $loc = route('matches.show', ['locale' => $lang->code, 'match' => $match->slug]);
                     $xml .= "  <url>\n";
                     $xml .= "    <loc>{$loc}</loc>\n";
-                    $xml .= "    <lastmod>" . ($match->updated_at?->toDateString() ?? now()->toDateString()) . "</lastmod>\n";
+                    $xml .= '    <lastmod>'.($match->updated_at?->toDateString() ?? now()->toDateString())."</lastmod>\n";
                     $xml .= "    <changefreq>hourly</changefreq>\n";
-                    $xml .= "    <priority>" . ($match->status === 'live' ? '0.9' : '0.6') . "</priority>\n";
+                    $xml .= '    <priority>'.($match->status === 'live' ? '0.9' : '0.6')."</priority>\n";
 
                     foreach ($languages as $altLang) {
                         $href = route('matches.show', ['locale' => $altLang->code, 'match' => $match->slug]);
@@ -177,6 +180,7 @@ class SitemapController extends Controller
             }
 
             $xml .= '</urlset>';
+
             return $xml;
         });
 
@@ -201,31 +205,31 @@ class SitemapController extends Controller
             foreach ($newsItems as $news) {
                 foreach ($languages as $lang) {
                     $tr = $news->translations->firstWhere('language_id', $lang->id);
-                    if (!$tr) {
+                    if (! $tr) {
                         continue;
                     }
 
                     $loc = route('news.show', [
                         'locale' => $lang->code,
-                        'news'   => $news->id,
-                        'slug'   => $tr->slug,
+                        'news' => $news->id,
+                        'slug' => $tr->slug,
                     ]);
 
                     $xml .= "  <url>\n";
-                    $xml .= "    <loc>" . htmlspecialchars($loc) . "</loc>\n";
-                    $xml .= "    <lastmod>" . ($news->updated_at?->toDateString() ?? $news->published_at->toDateString()) . "</lastmod>\n";
+                    $xml .= '    <loc>'.htmlspecialchars($loc)."</loc>\n";
+                    $xml .= '    <lastmod>'.($news->updated_at?->toDateString() ?? $news->published_at->toDateString())."</lastmod>\n";
                     $xml .= "    <changefreq>weekly</changefreq>\n";
-                    $xml .= "    <priority>" . ($news->is_featured ? '0.8' : '0.6') . "</priority>\n";
+                    $xml .= '    <priority>'.($news->is_featured ? '0.8' : '0.6')."</priority>\n";
 
                     foreach ($languages as $altLang) {
                         $altTr = $news->translations->firstWhere('language_id', $altLang->id);
                         if ($altTr) {
                             $href = route('news.show', [
                                 'locale' => $altLang->code,
-                                'news'   => $news->id,
-                                'slug'   => $altTr->slug,
+                                'news' => $news->id,
+                                'slug' => $altTr->slug,
                             ]);
-                            $xml .= "    <xhtml:link rel=\"alternate\" hreflang=\"{$altLang->code}\" href=\"" . htmlspecialchars($href) . "\" />\n";
+                            $xml .= "    <xhtml:link rel=\"alternate\" hreflang=\"{$altLang->code}\" href=\"".htmlspecialchars($href)."\" />\n";
                         }
                     }
 
@@ -234,6 +238,7 @@ class SitemapController extends Controller
             }
 
             $xml .= '</urlset>';
+
             return $xml;
         });
 
@@ -263,10 +268,10 @@ class SitemapController extends Controller
             'Disallow: /*?sport=',
             '',
             '# Sitemap',
-            'Sitemap: ' . $sitemapUrl,
+            'Sitemap: '.$sitemapUrl,
         ];
 
-        $content = implode("\n", $lines) . "\n";
+        $content = implode("\n", $lines)."\n";
 
         return response($content, 200, ['Content-Type' => 'text/plain']);
     }
@@ -276,7 +281,7 @@ class SitemapController extends Controller
      */
     protected function openUrlset(bool $withXhtml = false): string
     {
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
         $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
         if ($withXhtml) {
             $xml .= ' xmlns:xhtml="http://www.w3.org/1999/xhtml"';

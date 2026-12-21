@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 class FinishMatchesCommand extends Command
 {
     protected $signature = 'matches:finish';
+
     protected $description = 'Vaqti o\'tgan scheduled matchlarni finished ga o\'tkazadi';
 
     public function handle(): int

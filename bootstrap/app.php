@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Middleware\ApiTokenAuth;
+use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -17,13 +21,26 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->web(append: [
-            \App\Http\Middleware\SecurityHeaders::class,
+            SecurityHeaders::class,
         ]);
 
         $middleware->alias([
-            'locale'    => \App\Http\Middleware\SetLocale::class,
-            'api.token' => \App\Http\Middleware\ApiTokenAuth::class,
+            'locale' => SetLocale::class,
+            'api.token' => ApiTokenAuth::class,
         ]);
+
+        // api guruhiga throttle qo'shamiz: aks holda /api/* umuman cheklanmagan bo'ladi
+        // (masalan /api/health har so'rovda DB ulanishi ochadi va cheksiz urilishi mumkin).
+        $middleware->throttleApi();
+
+        // Sayt Cloudflare orqasida ishlaydi (AdService CF-IPCountry sarlavhasini o'qiydi).
+        // Proxy'ga ishonmasak $request->ip() Cloudflare edge IP'sini qaytaradi va barcha
+        // throttle'lar o'sha bitta IP bo'yicha guruhlanadi, analitika hamda geo-cache ham buziladi.
+        // DIQQAT: production'da at: '*' o'rniga Cloudflare IP diapazonlarini ro'yxat qilib qo'yish kerak.
+        $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_FOR
+            | Request::HEADER_X_FORWARDED_HOST
+            | Request::HEADER_X_FORWARDED_PORT
+            | Request::HEADER_X_FORWARDED_PROTO);
 
         $middleware->redirectGuestsTo(fn () => route('admin.login'));
         $middleware->redirectUsersTo(fn () => route('admin.dashboard'));

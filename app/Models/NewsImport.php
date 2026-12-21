@@ -26,8 +26,8 @@ class NewsImport extends Model
 
     protected $casts = [
         'source_published_at' => 'datetime',
-        'metadata'            => 'array',
-        'retry_count'         => 'integer',
+        'metadata' => 'array',
+        'retry_count' => 'integer',
     ];
 
     public function news(): BelongsTo
@@ -58,9 +58,9 @@ class NewsImport extends Model
     public function markFailed(string $reason): void
     {
         $this->update([
-            'status'        => 'failed',
+            'status' => 'failed',
             'error_message' => $reason,
-            'retry_count'   => $this->retry_count + 1,
+            'retry_count' => $this->retry_count + 1,
         ]);
     }
 }

@@ -11,6 +11,7 @@ class SportsCategoryController extends Controller
     public function index()
     {
         $categories = SportsCategory::orderBy('sort_order')->paginate(20);
+
         return view('admin.sports-categories.index', compact('categories'));
     }
 
@@ -56,7 +57,7 @@ class SportsCategoryController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'slug' => 'required|string|max:255|unique:sports_categories,slug,' . $sportsCategory->id,
+            'slug' => 'required|string|max:255|unique:sports_categories,slug,'.$sportsCategory->id,
             'icon' => 'nullable|string|max:100',
             'is_active' => 'boolean',
             'sort_order' => 'integer|min:0',
@@ -71,6 +72,7 @@ class SportsCategoryController extends Controller
     public function destroy(SportsCategory $sportsCategory)
     {
         $sportsCategory->delete();
+
         return redirect()->route('admin.sports-categories.index')
             ->with('success', 'Sports category deleted successfully.');
     }

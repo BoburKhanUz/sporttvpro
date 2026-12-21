@@ -16,6 +16,9 @@ class SportMatch extends Model
         'external_source',
         'sports_category_id',
         'channel_id',
+        'league_id',
+        'home_team_id',
+        'away_team_id',
         'slug',
         'home_team',
         'away_team',
@@ -27,6 +30,11 @@ class SportMatch extends Model
         'kickoff_at',
         'status',
         'score',
+        'home_score',
+        'away_score',
+        'season',
+        'round',
+        'minute',
         'description',
         'meta_title',
         'meta_description',
@@ -36,6 +44,9 @@ class SportMatch extends Model
     protected $casts = [
         'kickoff_at' => 'datetime',
         'is_featured' => 'boolean',
+        'home_score' => 'integer',
+        'away_score' => 'integer',
+        'minute' => 'integer',
     ];
 
     /* ── Auto-slug ── */
@@ -55,8 +66,9 @@ class SportMatch extends Model
         $slug = $base;
         $i = 1;
         while (static::where('slug', $slug)->exists()) {
-            $slug = $base . '-' . $i++;
+            $slug = $base.'-'.$i++;
         }
+
         return $slug;
     }
 
@@ -105,6 +117,27 @@ class SportMatch extends Model
         return $this->belongsToMany(Channel::class, 'channel_match', 'match_id', 'channel_id');
     }
 
+    /**
+     * DIQQAT: `league` nomli matn ustuni ham bor va Eloquent'da ustun qiymati
+     * relation'dan ustun turadi — ya'ni `$match->league` baribir ESKI MATNNI qaytaradi
+     * (shu sabab mavjud view'lar buzilmaydi). Modelga bog'lanish uchun
+     * `$match->getRelation('league')` yoki `displayLeague()` dan foydalaning.
+     */
+    public function league(): BelongsTo
+    {
+        return $this->belongsTo(League::class, 'league_id');
+    }
+
+    public function homeTeam(): BelongsTo
+    {
+        return $this->belongsTo(Team::class, 'home_team_id');
+    }
+
+    public function awayTeam(): BelongsTo
+    {
+        return $this->belongsTo(Team::class, 'away_team_id');
+    }
+
     /* ── Helpers ── */
 
     public function getStatusBadgeAttribute(): array
@@ -121,17 +154,111 @@ class SportMatch extends Model
 
     public function getHomeTeamLogoUrlAttribute(): ?string
     {
-        if (! $this->home_team_logo) return null;
+        if (! $this->home_team_logo) {
+            return null;
+        }
+
         return str_starts_with($this->home_team_logo, 'http')
             ? $this->home_team_logo
-            : asset('storage/' . $this->home_team_logo);
+            : asset('storage/'.$this->home_team_logo);
     }
 
     public function getAwayTeamLogoUrlAttribute(): ?string
     {
-        if (! $this->away_team_logo) return null;
+        if (! $this->away_team_logo) {
+            return null;
+        }
+
         return str_starts_with($this->away_team_logo, 'http')
             ? $this->away_team_logo
-            : asset('storage/' . $this->away_team_logo);
+            : asset('storage/'.$this->away_team_logo);
+    }
+
+    /* ── O'tish davri: yangi ustunlar ↔ eski matn ustunlari ── */
+
+    /**
+     * Yangi home_score ustuni bo'sh bo'lsa, eski "2-1" matnidan birinchi raqamni oladi.
+     */
+    public function getHomeScoreDisplayAttribute(): ?int
+    {
+        if ($this->home_score !== null) {
+            return $this->home_score;
+        }
+
+        return static::parseScoreText($this->score)[0];
+    }
+
+    /**
+     * Yangi away_score ustuni bo'sh bo'lsa, eski "2-1" matnidan ikkinchi raqamni oladi.
+     */
+    public function getAwayScoreDisplayAttribute(): ?int
+    {
+        if ($this->away_score !== null) {
+            return $this->away_score;
+        }
+
+        return static::parseScoreText($this->score)[1];
+    }
+
+    /**
+     * Ko'rsatish uchun hisob: "2-1" yoki null.
+     */
+    public function getScoreDisplayAttribute(): ?string
+    {
+        $home = $this->home_score_display;
+        $away = $this->away_score_display;
+        if ($home === null || $away === null) {
+            return $this->score ?: null;
+        }
+
+        return $home.'-'.$away;
+    }
+
+    /**
+     * "2-1" / "2 : 1" ko'rinishidagi matnni [home, away] ga ajratadi.
+     *
+     * @return array{0: ?int, 1: ?int}
+     */
+    protected static function parseScoreText(?string $score): array
+    {
+        if (! $score || ! preg_match('/(\d+)\D+(\d+)/', $score, $m)) {
+            return [null, null];
+        }
+
+        return [(int) $m[1], (int) $m[2]];
+    }
+
+    /**
+     * home_team_id bog'langan bo'lsa jamoa nomi, aks holda eski matn ustuni.
+     * preventLazyLoading yoqilgani uchun relationLoaded() bilan tekshiramiz.
+     */
+    public function displayHomeTeam(): ?string
+    {
+        if ($this->home_team_id && $this->relationLoaded('homeTeam') && $this->homeTeam) {
+            return $this->homeTeam->name;
+        }
+
+        return $this->home_team;
+    }
+
+    public function displayAwayTeam(): ?string
+    {
+        if ($this->away_team_id && $this->relationLoaded('awayTeam') && $this->awayTeam) {
+            return $this->awayTeam->name;
+        }
+
+        return $this->away_team;
+    }
+
+    public function displayLeague(): ?string
+    {
+        if ($this->league_id && $this->relationLoaded('league')) {
+            $league = $this->getRelation('league');
+            if ($league) {
+                return $league->name;
+            }
+        }
+
+        return $this->league;
     }
 }

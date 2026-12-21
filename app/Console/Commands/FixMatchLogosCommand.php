@@ -18,9 +18,8 @@ class FixMatchLogosCommand extends Command
         $query = SportMatch::whereNotNull('external_id');
 
         if (! $this->option('all')) {
-            $query->where(fn ($q) =>
-                $q->whereNull('home_team_logo')
-                  ->orWhereNull('away_team_logo')
+            $query->where(fn ($q) => $q->whereNull('home_team_logo')
+                ->orWhereNull('away_team_logo')
             );
         }
 
@@ -28,6 +27,7 @@ class FixMatchLogosCommand extends Command
 
         if ($matches->isEmpty()) {
             $this->info('Logosize matchlar yo\'q.');
+
             return self::SUCCESS;
         }
 
@@ -46,22 +46,24 @@ class FixMatchLogosCommand extends Command
 
                 if (! $event) {
                     $this->line("  <fg=gray>— #{$match->id} {$match->home_team}: event topilmadi</fg=gray>");
+
                     continue;
                 }
 
-                $homeBadge   = $event['strHomeTeamBadge'] ?: null;
-                $awayBadge   = $event['strAwayTeamBadge'] ?: null;
-                $leagueBadge = $event['strLeagueBadge']   ?: null;
+                $homeBadge = $event['strHomeTeamBadge'] ?: null;
+                $awayBadge = $event['strAwayTeamBadge'] ?: null;
+                $leagueBadge = $event['strLeagueBadge'] ?: null;
 
                 if (! $homeBadge && ! $awayBadge && ! $leagueBadge) {
                     $this->line("  <fg=gray>— #{$match->id} {$match->home_team}: badge yo'q</fg=gray>");
+
                     continue;
                 }
 
                 $match->update([
-                    'home_team_logo' => $homeBadge   ?? $match->home_team_logo,
-                    'away_team_logo' => $awayBadge   ?? $match->away_team_logo,
-                    'league_logo'    => $leagueBadge ?? $match->league_logo,
+                    'home_team_logo' => $homeBadge ?? $match->home_team_logo,
+                    'away_team_logo' => $awayBadge ?? $match->away_team_logo,
+                    'league_logo' => $leagueBadge ?? $match->league_logo,
                 ]);
 
                 $fixed++;
@@ -76,6 +78,7 @@ class FixMatchLogosCommand extends Command
         }
 
         $this->info("{$fixed}/{$matches->count()} ta match logo yangilandi.");
+
         return self::SUCCESS;
     }
 }

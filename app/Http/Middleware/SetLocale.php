@@ -23,6 +23,7 @@ class SetLocale
 
         if (! in_array($locale, $enabledCodes, true)) {
             $default = $this->languageService->getDefaultCode();
+
             return redirect()->route('home', ['locale' => $default]);
         }
 

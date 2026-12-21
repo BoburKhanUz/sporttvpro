@@ -39,20 +39,20 @@ class AdController extends Controller
     {
         $request->merge([
             'is_fallback' => $request->boolean('is_fallback'),
-            'is_active'   => $request->boolean('is_active'),
+            'is_active' => $request->boolean('is_active'),
         ]);
 
         $validated = $request->validate([
-            'name'          => 'required|string|max:255',
-            'network_name'  => 'required|string|max:100',
+            'name' => 'required|string|max:255',
+            'network_name' => 'required|string|max:100',
             'country_codes' => 'nullable|string|max:500',
-            'is_fallback'   => 'boolean',
-            'is_active'     => 'boolean',
-            'priority'      => 'integer|min:0',
-            'starts_at'     => 'nullable|date',
-            'ends_at'       => 'nullable|date|after_or_equal:starts_at',
-            'rpm_estimate'  => 'nullable|numeric|min:0',
-            'notes'         => 'nullable|string',
+            'is_fallback' => 'boolean',
+            'is_active' => 'boolean',
+            'priority' => 'integer|min:0',
+            'starts_at' => 'nullable|date',
+            'ends_at' => 'nullable|date|after_or_equal:starts_at',
+            'rpm_estimate' => 'nullable|numeric|min:0',
+            'notes' => 'nullable|string',
         ]);
 
         $validated['country_codes'] = $this->parseCountryCodes($validated['country_codes'] ?? null);
@@ -86,20 +86,20 @@ class AdController extends Controller
     {
         $request->merge([
             'is_fallback' => $request->boolean('is_fallback'),
-            'is_active'   => $request->boolean('is_active'),
+            'is_active' => $request->boolean('is_active'),
         ]);
 
         $validated = $request->validate([
-            'name'          => 'required|string|max:255',
-            'network_name'  => 'required|string|max:100',
+            'name' => 'required|string|max:255',
+            'network_name' => 'required|string|max:100',
             'country_codes' => 'nullable|string|max:500',
-            'is_fallback'   => 'boolean',
-            'is_active'     => 'boolean',
-            'priority'      => 'integer|min:0',
-            'starts_at'     => 'nullable|date',
-            'ends_at'       => 'nullable|date|after_or_equal:starts_at',
-            'rpm_estimate'  => 'nullable|numeric|min:0',
-            'notes'         => 'nullable|string',
+            'is_fallback' => 'boolean',
+            'is_active' => 'boolean',
+            'priority' => 'integer|min:0',
+            'starts_at' => 'nullable|date',
+            'ends_at' => 'nullable|date|after_or_equal:starts_at',
+            'rpm_estimate' => 'nullable|numeric|min:0',
+            'notes' => 'nullable|string',
         ]);
 
         $validated['country_codes'] = $this->parseCountryCodes($validated['country_codes'] ?? null);
@@ -149,8 +149,8 @@ class AdController extends Controller
     {
         $validated = $request->validate([
             'ad_slot_id' => 'required|exists:ad_slots,id',
-            'ad_code'    => 'required|string',
-            'is_active'  => 'boolean',
+            'ad_code' => 'required|string',
+            'is_active' => 'boolean',
         ]);
 
         $adNetwork->placements()->create($validated);
@@ -170,7 +170,7 @@ class AdController extends Controller
     public function updatePlacement(Request $request, AdNetwork $adNetwork, AdPlacement $placement)
     {
         $validated = $request->validate([
-            'ad_code'   => 'required|string',
+            'ad_code' => 'required|string',
             'is_active' => 'boolean',
         ]);
 
@@ -205,10 +205,10 @@ class AdController extends Controller
     public function storeSlot(Request $request)
     {
         $validated = $request->validate([
-            'key'         => 'required|string|max:100|unique:ad_slots,key|regex:/^[a-z0-9_]+$/',
-            'name'        => 'required|string|max:255',
+            'key' => 'required|string|max:100|unique:ad_slots,key|regex:/^[a-z0-9_]+$/',
+            'name' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'type'        => 'required|in:banner,native,video,popup,interstitial',
+            'type' => 'required|in:banner,native,video,popup,interstitial',
         ]);
 
         AdSlot::create($validated);
@@ -243,20 +243,20 @@ class AdController extends Controller
 
         if (! $result) {
             return response()->json([
-                'match'   => false,
+                'match' => false,
                 'country' => $country,
-                'slot'    => $slotKey,
+                'slot' => $slotKey,
             ]);
         }
 
         return response()->json([
-            'match'            => true,
-            'country'          => $country,
-            'slot'             => $slotKey,
-            'tier'             => $result['tier'],
-            'network_name'     => $result['network']->name,
-            'network_type'     => $result['network']->type_display_name,
-            'ad_code_preview'  => mb_substr($result['ad_code'], 0, 200),
+            'match' => true,
+            'country' => $country,
+            'slot' => $slotKey,
+            'tier' => $result['tier'],
+            'network_name' => $result['network']->name,
+            'network_type' => $result['network']->type_display_name,
+            'ad_code_preview' => mb_substr($result['ad_code'], 0, 200),
         ]);
     }
 

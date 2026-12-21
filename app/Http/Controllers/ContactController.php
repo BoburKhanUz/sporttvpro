@@ -10,8 +10,8 @@ class ContactController extends Controller
     public function send(Request $request)
     {
         $validated = $request->validate([
-            'name'    => 'required|string|max:100',
-            'email'   => 'required|email|max:150',
+            'name' => 'required|string|max:100',
+            'email' => 'required|email|max:150',
             'subject' => 'required|string|max:200',
             'message' => 'required|string|max:5000',
         ]);
@@ -22,8 +22,8 @@ class ContactController extends Controller
             "From: {$validated['name']} <{$validated['email']}>\n\n{$validated['message']}",
             function ($m) use ($validated, $to) {
                 $m->to($to)
-                  ->replyTo($validated['email'], $validated['name'])
-                  ->subject("[SPORTTV.PRO] {$validated['subject']}");
+                    ->replyTo($validated['email'], $validated['name'])
+                    ->subject("[SPORTTV.PRO] {$validated['subject']}");
             }
         );
 

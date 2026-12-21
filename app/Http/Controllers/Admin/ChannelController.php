@@ -24,35 +24,36 @@ class ChannelController extends Controller
     public function create()
     {
         $sports = SportsCategory::active()->orderBy('sort_order')->get();
+
         return view('admin.channels.create', compact('sports'));
     }
 
     public function store(Request $request)
     {
         $request->merge([
-            'is_active'   => $request->boolean('is_active'),
+            'is_active' => $request->boolean('is_active'),
             'is_featured' => $request->boolean('is_featured'),
         ]);
 
         $validated = $request->validate([
-            'name'                => 'required|string|max:255',
-            'slug'                => 'nullable|string|max:255|unique:channels,slug',
-            'sports_category_id'  => 'nullable|exists:sports_categories,id',
-            'description'         => 'nullable|string',
-            'country_code'        => 'nullable|string|max:5',
-            'country_name'        => 'nullable|string|max:100',
-            'broadcast_language'  => 'nullable|string|max:50',
-            'logo'                => 'nullable|image|max:2048',
-            'is_active'           => 'boolean',
-            'is_featured'         => 'boolean',
-            'priority'            => 'integer|min:0',
-            'streams'             => 'nullable|array',
-            'streams.*.label'     => 'required|string|max:100',
-            'streams.*.url'       => 'required|string|max:2048',
-            'streams.*.quality'   => 'nullable|string|max:20',
+            'name' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255|unique:channels,slug',
+            'sports_category_id' => 'nullable|exists:sports_categories,id',
+            'description' => 'nullable|string',
+            'country_code' => 'nullable|string|max:5',
+            'country_name' => 'nullable|string|max:100',
+            'broadcast_language' => 'nullable|string|max:50',
+            'logo' => 'nullable|image|max:2048',
+            'is_active' => 'boolean',
+            'is_featured' => 'boolean',
+            'priority' => 'integer|min:0',
+            'streams' => 'nullable|array',
+            'streams.*.label' => 'required|string|max:100',
+            'streams.*.url' => 'required|string|max:2048',
+            'streams.*.quality' => 'nullable|string|max:20',
             'streams.*.is_primary' => 'boolean',
             'streams.*.is_active' => 'boolean',
-            'streams.*.priority'  => 'integer|min:0',
+            'streams.*.priority' => 'integer|min:0',
         ]);
 
         DB::transaction(function () use ($validated, $request) {
@@ -71,12 +72,12 @@ class ChannelController extends Controller
 
             foreach ($streamsData as $s) {
                 $channel->streams()->create([
-                    'label'      => $s['label'],
-                    'url'        => $s['url'],
-                    'quality'    => $s['quality'] ?? null,
-                    'is_primary' => !empty($s['is_primary']),
-                    'is_active'  => !empty($s['is_active']),
-                    'priority'   => (int) ($s['priority'] ?? 0),
+                    'label' => $s['label'],
+                    'url' => $s['url'],
+                    'quality' => $s['quality'] ?? null,
+                    'is_primary' => ! empty($s['is_primary']),
+                    'is_active' => ! empty($s['is_active']),
+                    'priority' => (int) ($s['priority'] ?? 0),
                 ]);
             }
         });
@@ -108,30 +109,30 @@ class ChannelController extends Controller
     public function update(Request $request, Channel $channel)
     {
         $request->merge([
-            'is_active'   => $request->boolean('is_active'),
+            'is_active' => $request->boolean('is_active'),
             'is_featured' => $request->boolean('is_featured'),
         ]);
 
         $validated = $request->validate([
-            'name'                => 'required|string|max:255',
-            'slug'                => 'nullable|string|max:255|unique:channels,slug,' . $channel->id,
-            'sports_category_id'  => 'nullable|exists:sports_categories,id',
-            'description'         => 'nullable|string',
-            'country_code'        => 'nullable|string|max:5',
-            'country_name'        => 'nullable|string|max:100',
-            'broadcast_language'  => 'nullable|string|max:50',
-            'logo'                => 'nullable|image|max:2048',
-            'is_active'           => 'boolean',
-            'is_featured'         => 'boolean',
-            'priority'            => 'integer|min:0',
-            'streams'             => 'nullable|array',
-            'streams.*.id'        => 'nullable|integer',
-            'streams.*.label'     => 'required|string|max:100',
-            'streams.*.url'       => 'required|string|max:2048',
-            'streams.*.quality'   => 'nullable|string|max:20',
+            'name' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255|unique:channels,slug,'.$channel->id,
+            'sports_category_id' => 'nullable|exists:sports_categories,id',
+            'description' => 'nullable|string',
+            'country_code' => 'nullable|string|max:5',
+            'country_name' => 'nullable|string|max:100',
+            'broadcast_language' => 'nullable|string|max:50',
+            'logo' => 'nullable|image|max:2048',
+            'is_active' => 'boolean',
+            'is_featured' => 'boolean',
+            'priority' => 'integer|min:0',
+            'streams' => 'nullable|array',
+            'streams.*.id' => 'nullable|integer',
+            'streams.*.label' => 'required|string|max:100',
+            'streams.*.url' => 'required|string|max:2048',
+            'streams.*.quality' => 'nullable|string|max:20',
             'streams.*.is_primary' => 'boolean',
             'streams.*.is_active' => 'boolean',
-            'streams.*.priority'  => 'integer|min:0',
+            'streams.*.priority' => 'integer|min:0',
         ]);
 
         DB::transaction(function () use ($validated, $request, $channel) {
@@ -157,15 +158,15 @@ class ChannelController extends Controller
 
             foreach ($streamsData as $s) {
                 $payload = [
-                    'label'      => $s['label'],
-                    'url'        => $s['url'],
-                    'quality'    => $s['quality'] ?? null,
-                    'is_primary' => !empty($s['is_primary']),
-                    'is_active'  => !empty($s['is_active']),
-                    'priority'   => (int) ($s['priority'] ?? 0),
+                    'label' => $s['label'],
+                    'url' => $s['url'],
+                    'quality' => $s['quality'] ?? null,
+                    'is_primary' => ! empty($s['is_primary']),
+                    'is_active' => ! empty($s['is_active']),
+                    'priority' => (int) ($s['priority'] ?? 0),
                 ];
 
-                if (!empty($s['id'])) {
+                if (! empty($s['id'])) {
                     $channel->streams()->where('id', $s['id'])->update($payload);
                 } else {
                     $channel->streams()->create($payload);

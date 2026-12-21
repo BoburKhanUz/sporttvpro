@@ -20,8 +20,8 @@ class AdSlot extends Model
     ];
 
     protected $casts = [
-        'is_active'  => 'boolean',
-        'max_width'  => 'integer',
+        'is_active' => 'boolean',
+        'max_width' => 'integer',
         'max_height' => 'integer',
         'sort_order' => 'integer',
     ];
@@ -32,10 +32,10 @@ class AdSlot extends Model
     public const SLOTS = [
         'header_banner' => 'Header Banner',
         'footer_banner' => 'Footer Banner',
-        'sidebar_ad'    => 'Sidebar',
-        'player_below'  => 'Below Player',
-        'in_article'    => 'In-Article',
-        'home_mid'      => 'Home Page Mid',
+        'sidebar_ad' => 'Sidebar',
+        'player_below' => 'Below Player',
+        'in_article' => 'In-Article',
+        'home_mid' => 'Home Page Mid',
     ];
 
     /* ── Scopes ── */

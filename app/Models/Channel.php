@@ -46,8 +46,9 @@ class Channel extends Model
         $original = $slug;
         $i = 1;
         while (static::where('slug', $slug)->exists()) {
-            $slug = $original . '-' . $i++;
+            $slug = $original.'-'.$i++;
         }
+
         return $slug;
     }
 
@@ -92,6 +93,6 @@ class Channel extends Model
 
     public function getLogoUrlAttribute(): ?string
     {
-        return $this->logo_path ? asset('storage/' . $this->logo_path) : null;
+        return $this->logo_path ? asset('storage/'.$this->logo_path) : null;
     }
 }

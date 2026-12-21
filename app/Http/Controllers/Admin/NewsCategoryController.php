@@ -11,6 +11,7 @@ class NewsCategoryController extends Controller
     public function index()
     {
         $categories = NewsCategory::orderBy('name')->paginate(20);
+
         return view('admin.news-categories.index', compact('categories'));
     }
 
@@ -26,8 +27,8 @@ class NewsCategoryController extends Controller
         ]);
 
         $validated = $request->validate([
-            'name'      => 'required|string|max:255',
-            'slug'      => 'nullable|string|max:255|unique:news_categories,slug',
+            'name' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255|unique:news_categories,slug',
             'is_active' => 'boolean',
         ]);
 
@@ -53,8 +54,8 @@ class NewsCategoryController extends Controller
         ]);
 
         $validated = $request->validate([
-            'name'      => 'required|string|max:255',
-            'slug'      => 'nullable|string|max:255|unique:news_categories,slug,' . $newsCategory->id,
+            'name' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255|unique:news_categories,slug,'.$newsCategory->id,
             'is_active' => 'boolean',
         ]);
 
@@ -67,6 +68,7 @@ class NewsCategoryController extends Controller
     public function destroy(NewsCategory $newsCategory)
     {
         $newsCategory->delete();
+
         return redirect()->route('admin.news-categories.index')
             ->with('success', 'News category deleted successfully.');
     }

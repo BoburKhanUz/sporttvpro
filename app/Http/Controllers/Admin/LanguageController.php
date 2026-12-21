@@ -16,6 +16,7 @@ class LanguageController extends Controller
     public function index()
     {
         $languages = Language::orderBy('sort_order')->paginate(20);
+
         return view('admin.languages.index', compact('languages'));
     }
 
@@ -27,7 +28,7 @@ class LanguageController extends Controller
     public function store(Request $request)
     {
         $request->merge([
-            'status'     => $request->boolean('status'),
+            'status' => $request->boolean('status'),
             'is_default' => $request->boolean('is_default'),
         ]);
 
@@ -58,7 +59,7 @@ class LanguageController extends Controller
     public function update(Request $request, Language $language)
     {
         $request->merge([
-            'status'     => $request->boolean('status'),
+            'status' => $request->boolean('status'),
             'is_default' => $request->boolean('is_default'),
         ]);
 

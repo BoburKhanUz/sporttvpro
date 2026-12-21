@@ -21,8 +21,8 @@ class UserController extends Controller
             $op = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
             $query->where(function ($q) use ($search, $op) {
                 $q->where('name', $op, "%{$search}%")
-                  ->orWhere('email', $op, "%{$search}%")
-                  ->orWhere('username', $op, "%{$search}%");
+                    ->orWhere('email', $op, "%{$search}%")
+                    ->orWhere('username', $op, "%{$search}%");
             });
         }
 
@@ -47,20 +47,21 @@ class UserController extends Controller
     public function create()
     {
         $roles = Role::orderBy('name')->get();
+
         return view('admin.users.create', compact('roles'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
             'username' => ['nullable', 'string', 'max:255', 'unique:users,username', 'alpha_dash'],
-            'email'    => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(6)],
-            'status'   => ['required', 'in:active,inactive'],
+            'status' => ['required', 'in:active,inactive'],
             'is_admin' => ['boolean'],
-            'roles'    => ['nullable', 'array'],
-            'roles.*'  => ['exists:roles,id'],
+            'roles' => ['nullable', 'array'],
+            'roles.*' => ['exists:roles,id'],
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
@@ -68,7 +69,7 @@ class UserController extends Controller
 
         $user = User::create(collect($validated)->except('roles')->toArray());
 
-        if (!empty($validated['roles'])) {
+        if (! empty($validated['roles'])) {
             $user->roles()->sync($validated['roles']);
         }
 
@@ -80,31 +81,32 @@ class UserController extends Controller
     {
         $user->load('roles');
         $roles = Role::orderBy('name')->get();
+
         return view('admin.users.edit', compact('user', 'roles'));
     }
 
     public function update(Request $request, User $user)
     {
         $validated = $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
             'username' => ['nullable', 'string', 'max:255', Rule::unique('users', 'username')->ignore($user->id), 'alpha_dash'],
-            'email'    => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'password' => ['nullable', 'confirmed', Password::min(6)],
-            'bio'      => ['nullable', 'string', 'max:1000'],
-            'status'   => ['required', 'in:active,inactive'],
+            'bio' => ['nullable', 'string', 'max:1000'],
+            'status' => ['required', 'in:active,inactive'],
             'is_admin' => ['boolean'],
-            'roles'    => ['nullable', 'array'],
-            'roles.*'  => ['exists:roles,id'],
+            'roles' => ['nullable', 'array'],
+            'roles.*' => ['exists:roles,id'],
         ]);
 
-        $user->name     = $validated['name'];
+        $user->name = $validated['name'];
         $user->username = $validated['username'] ?? null;
-        $user->email    = $validated['email'];
-        $user->bio      = $validated['bio'] ?? null;
-        $user->status   = $validated['status'];
+        $user->email = $validated['email'];
+        $user->bio = $validated['bio'] ?? null;
+        $user->status = $validated['status'];
         $user->is_admin = $request->boolean('is_admin');
 
-        if (!empty($validated['password'])) {
+        if (! empty($validated['password'])) {
             $user->password = Hash::make($validated['password']);
         }
 
@@ -133,6 +135,7 @@ class UserController extends Controller
     public function unban(User $user)
     {
         $user->unban();
+
         return back()->with('success', "User {$user->name} has been unbanned.");
     }
 

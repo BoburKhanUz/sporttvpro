@@ -55,16 +55,16 @@ class NewsImportController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'source_url'          => 'required|url|max:1000|unique:news_imports,source_url',
-            'source_name'         => 'nullable|string|max:200',
-            'source_title'        => 'required|string|max:500',
-            'source_content'      => 'required|string',
-            'source_image_url'    => 'nullable|url|max:1000',
+            'source_url' => 'required|url|max:1000|unique:news_imports,source_url',
+            'source_name' => 'nullable|string|max:200',
+            'source_title' => 'required|string|max:500',
+            'source_content' => 'required|string',
+            'source_image_url' => 'nullable|url|max:1000',
             'source_published_at' => 'nullable|date',
-            'source_language'     => 'nullable|string|max:10',
-            'news_category_id'    => 'nullable|integer|exists:news_categories,id',
-            'sports_category_id'  => 'nullable|integer|exists:sports_categories,id',
-            'metadata'            => 'nullable|array',
+            'source_language' => 'nullable|string|max:10',
+            'news_category_id' => 'nullable|integer|exists:news_categories,id',
+            'sports_category_id' => 'nullable|integer|exists:sports_categories,id',
+            'metadata' => 'nullable|array',
         ]);
 
         $import = NewsImport::create($validated);
@@ -107,28 +107,28 @@ class NewsImportController extends Controller
         }
 
         $validated = $request->validate([
-            'translations'           => 'required|array|min:1',
-            'translations.*.lang'    => 'required|string|size:2',
-            'translations.*.title'   => 'required|string|max:300',
+            'translations' => 'required|array|min:1',
+            'translations.*.lang' => 'required|string|size:2',
+            'translations.*.title' => 'required|string|max:300',
             'translations.*.excerpt' => 'nullable|string|max:1000',
             'translations.*.content' => 'required|string',
-            'is_featured'            => 'boolean',
-            'published_at'           => 'nullable|date',
-            'tags'                   => 'nullable|array',
-            'tags.*'                 => 'string|max:100',
+            'is_featured' => 'boolean',
+            'published_at' => 'nullable|date',
+            'tags' => 'nullable|array',
+            'tags.*' => 'string|max:100',
         ]);
 
         try {
             DB::transaction(function () use ($validated, $import) {
                 $news = News::create([
-                    'news_category_id'   => $import->news_category_id,
+                    'news_category_id' => $import->news_category_id,
                     'sports_category_id' => $import->sports_category_id,
-                    'image_path'         => $import->source_image_url,
-                    'source_name'        => $import->source_name,
-                    'source_url'         => $import->source_url,
-                    'status'             => 'published',
-                    'is_featured'        => $validated['is_featured'] ?? false,
-                    'published_at'       => $validated['published_at'] ?? now(),
+                    'image_path' => $import->source_image_url,
+                    'source_name' => $import->source_name,
+                    'source_url' => $import->source_url,
+                    'status' => 'published',
+                    'is_featured' => $validated['is_featured'] ?? false,
+                    'published_at' => $validated['published_at'] ?? now(),
                 ]);
 
                 foreach ($validated['translations'] as $t) {
@@ -138,19 +138,19 @@ class NewsImportController extends Controller
                     }
 
                     $baseSlug = Str::slug($t['title']);
-                    $slug     = $baseSlug;
-                    $counter  = 1;
+                    $slug = $baseSlug;
+                    $counter = 1;
                     while (NewsTranslation::where('language_id', $lang->id)->where('slug', $slug)->exists()) {
                         $slug = $baseSlug.'-'.$counter++;
                     }
 
                     NewsTranslation::create([
-                        'news_id'     => $news->id,
+                        'news_id' => $news->id,
                         'language_id' => $lang->id,
-                        'title'       => $t['title'],
-                        'slug'        => $slug,
-                        'excerpt'     => $t['excerpt'] ?? null,
-                        'content'     => $t['content'],
+                        'title' => $t['title'],
+                        'slug' => $slug,
+                        'excerpt' => $t['excerpt'] ?? null,
+                        'content' => $t['content'],
                     ]);
                 }
 

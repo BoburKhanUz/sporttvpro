@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 
 class User extends Authenticatable
 {
@@ -102,7 +103,7 @@ class User extends Authenticatable
         return $this->roles->flatMap->permissions->whereIn('slug', $slugs)->isNotEmpty();
     }
 
-    public function getAllPermissions(): \Illuminate\Support\Collection
+    public function getAllPermissions(): Collection
     {
         return $this->roles->flatMap->permissions->unique('id');
     }
@@ -112,7 +113,7 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         // Check is_admin column (legacy)
-        if (!empty($this->attributes['is_admin'])) {
+        if (! empty($this->attributes['is_admin'])) {
             return true;
         }
 
@@ -139,7 +140,7 @@ class User extends Authenticatable
         return $this->status === 'active';
     }
 
-    public function ban(string $reason = null): void
+    public function ban(?string $reason = null): void
     {
         $this->update([
             'status' => 'banned',

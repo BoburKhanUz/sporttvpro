@@ -19,8 +19,8 @@ class HealthController extends Controller
 
         return response()->json([
             'status' => $db === 'ok' ? 'ok' : 'degraded',
-            'db'     => $db,
-            'ts'     => now()->toIso8601String(),
+            'db' => $db,
+            'ts' => now()->toIso8601String(),
         ]);
     }
 }

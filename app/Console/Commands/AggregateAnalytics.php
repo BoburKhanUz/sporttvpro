@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -19,9 +20,10 @@ class AggregateAnalytics extends Command
             $from = DB::table('analytics_events')->min('created_at');
             if (! $from) {
                 $this->info('No analytics events found.');
+
                 return self::SUCCESS;
             }
-            $start = \Carbon\Carbon::parse($from)->startOfHour();
+            $start = Carbon::parse($from)->startOfHour();
         } else {
             $hours = max(1, (int) $this->option('hours'));
             $start = now()->subHours($hours)->startOfHour();
@@ -31,6 +33,7 @@ class AggregateAnalytics extends Command
 
         if ($start->gte($end)) {
             $this->info('Nothing to aggregate yet (current hour not complete).');
+
             return self::SUCCESS;
         }
 
@@ -57,7 +60,7 @@ class AggregateAnalytics extends Command
     /**
      * Aggregate a single hour of analytics events.
      */
-    protected function aggregateHour(\Carbon\Carbon $hourStart, \Carbon\Carbon $hourEnd): void
+    protected function aggregateHour(Carbon $hourStart, Carbon $hourEnd): void
     {
         // Get all channel IDs that had events this hour (including NULL for site-wide)
         $channelIds = DB::table('analytics_events')

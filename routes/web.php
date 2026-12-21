@@ -138,7 +138,10 @@ Route::prefix('admin')->name('admin.')->middleware(['web'])->group(function () {
     // Guest routes (login)
     Route::middleware('guest')->group(function () {
         Route::get('/login', [Admin\AuthController::class, 'showLogin'])->name('login');
-        Route::post('/login', [Admin\AuthController::class, 'login'])->name('login.submit');
+        // Brute-force'ga qarshi: login urinishlari daqiqasiga 5 ta bilan cheklanadi
+        Route::post('/login', [Admin\AuthController::class, 'login'])
+            ->middleware('throttle:5,1')
+            ->name('login.submit');
     });
 
     // Protected routes (admin only)
@@ -188,11 +191,15 @@ Route::prefix('admin')->name('admin.')->middleware(['web'])->group(function () {
             Route::get('/{adNetwork}/preview', [Admin\AdController::class, 'preview'])->name('preview');
 
             // Placements (nested under network)
-            Route::get('/{adNetwork}/placements/create', [Admin\AdController::class, 'createPlacement'])->name('create-placement');
-            Route::post('/{adNetwork}/placements', [Admin\AdController::class, 'storePlacement'])->name('store-placement');
-            Route::get('/{adNetwork}/placements/{placement}/edit', [Admin\AdController::class, 'editPlacement'])->name('edit-placement');
-            Route::put('/{adNetwork}/placements/{placement}', [Admin\AdController::class, 'updatePlacement'])->name('update-placement');
-            Route::delete('/{adNetwork}/placements/{placement}', [Admin\AdController::class, 'destroyPlacement'])->name('destroy-placement');
+            // scopeBindings(): {placement} endi global emas, faqat $adNetwork->placements()
+            // ichidan topiladi — boshqa network URL'i orqali begona placement tahrirlanmaydi.
+            Route::scopeBindings()->group(function () {
+                Route::get('/{adNetwork}/placements/create', [Admin\AdController::class, 'createPlacement'])->name('create-placement');
+                Route::post('/{adNetwork}/placements', [Admin\AdController::class, 'storePlacement'])->name('store-placement');
+                Route::get('/{adNetwork}/placements/{placement}/edit', [Admin\AdController::class, 'editPlacement'])->name('edit-placement');
+                Route::put('/{adNetwork}/placements/{placement}', [Admin\AdController::class, 'updatePlacement'])->name('update-placement');
+                Route::delete('/{adNetwork}/placements/{placement}', [Admin\AdController::class, 'destroyPlacement'])->name('destroy-placement');
+            });
         });
     });
 });

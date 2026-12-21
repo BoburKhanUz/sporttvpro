@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 
 class SportsCategory extends Model
 {
@@ -39,7 +39,7 @@ class SportsCategory extends Model
                 $orig = $slug;
                 $i = 1;
                 while (static::where('slug', $slug)->exists()) {
-                    $slug = $orig . '-' . $i++;
+                    $slug = $orig.'-'.$i++;
                 }
                 $model->slug = $slug;
             }

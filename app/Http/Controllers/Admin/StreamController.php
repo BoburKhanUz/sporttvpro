@@ -22,6 +22,7 @@ class StreamController extends Controller
     public function create()
     {
         $channels = Channel::active()->orderBy('name')->get(['id', 'name']);
+
         return view('admin.streams.create', compact('channels'));
     }
 
@@ -29,7 +30,7 @@ class StreamController extends Controller
     {
         $request->merge([
             'is_primary' => $request->boolean('is_primary'),
-            'is_active'  => $request->boolean('is_active'),
+            'is_active' => $request->boolean('is_active'),
         ]);
 
         $validated = $request->validate([
@@ -57,6 +58,7 @@ class StreamController extends Controller
     public function edit(Stream $stream)
     {
         $channels = Channel::active()->orderBy('name')->get(['id', 'name']);
+
         return view('admin.streams.edit', compact('stream', 'channels'));
     }
 
@@ -64,7 +66,7 @@ class StreamController extends Controller
     {
         $request->merge([
             'is_primary' => $request->boolean('is_primary'),
-            'is_active'  => $request->boolean('is_active'),
+            'is_active' => $request->boolean('is_active'),
         ]);
 
         $validated = $request->validate([
@@ -92,6 +94,7 @@ class StreamController extends Controller
     public function destroy(Stream $stream)
     {
         $stream->delete();
+
         return redirect()->route('admin.streams.index')
             ->with('success', 'Stream deleted successfully.');
     }

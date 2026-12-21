@@ -19,13 +19,15 @@ class ParseNewsCommand extends Command
     protected $description = 'RSS manbalardan yangiliklar tortib news_imports ga saqlaydi';
 
     private string $userAgent;
+
     private int $timeout;
+
     private int $minLength;
 
     public function handle(): int
     {
         $this->userAgent = config('news_sources.user_agent');
-        $this->timeout   = config('news_sources.fetch_timeout', 20);
+        $this->timeout = config('news_sources.fetch_timeout', 20);
         $this->minLength = config('news_sources.min_content_length', 300);
 
         $sources = collect(config('news_sources.sources'))
@@ -37,6 +39,7 @@ class ParseNewsCommand extends Command
 
         if ($sources->isEmpty()) {
             $this->warn('Hech qanday manba topilmadi.');
+
             return self::SUCCESS;
         }
 
@@ -59,7 +62,7 @@ class ParseNewsCommand extends Command
     private function processSource(array $source): int
     {
         $rssUrl = $source['rss'];
-        $items  = $this->fetchRss($rssUrl);
+        $items = $this->fetchRss($rssUrl);
 
         // RSS ishlamasa, sayt asosiy sahifasidan avtomatik topishga urinish
         if (empty($items)) {
@@ -73,6 +76,7 @@ class ParseNewsCommand extends Command
 
         if (empty($items)) {
             $this->warn("   RSS bo'sh yoki o'qilmadi: {$rssUrl}");
+
             return 0;
         }
 
@@ -88,6 +92,7 @@ class ParseNewsCommand extends Command
 
             if (NewsImport::where('source_url', $url)->exists()) {
                 $this->line("   — skip (duplicate): {$url}");
+
                 continue;
             }
 
@@ -95,12 +100,13 @@ class ParseNewsCommand extends Command
 
             if (! $content || mb_strlen($content) < $this->minLength) {
                 $this->line("   — skip (too short): {$url}");
+
                 continue;
             }
 
             // Kalit so'z asosida taglarni aniqlash
             $detectedTags = $this->detectTags(
-                ($item['title'] ?? '') . ' ' . mb_substr($content, 0, 2000),
+                ($item['title'] ?? '').' '.mb_substr($content, 0, 2000),
                 $source['default_tags'] ?? []
             );
 
@@ -109,26 +115,27 @@ class ParseNewsCommand extends Command
 
             if ($this->option('dry-run')) {
                 $this->line("   [dry-run] \"{$item['title']}\"");
-                $this->line("            tags: " . implode(', ', $detectedTags));
+                $this->line('            tags: '.implode(', ', $detectedTags));
                 $saved++;
+
                 continue;
             }
 
             try {
                 NewsImport::create([
-                    'source_url'          => $url,
-                    'source_name'         => $source['name'],
-                    'source_title'        => mb_substr($item['title'], 0, 500),
-                    'source_content'      => $content,
-                    'source_image_url'    => $item['image'] ?? null,
+                    'source_url' => $url,
+                    'source_name' => $source['name'],
+                    'source_title' => mb_substr($item['title'], 0, 500),
+                    'source_content' => $content,
+                    'source_image_url' => $item['image'] ?? null,
                     'source_published_at' => $item['published_at'] ?? null,
-                    'source_language'     => $source['language'] ?? 'en',
-                    'news_category_id'    => $newsCategoryId ?? $source['news_category_id'] ?? null,
-                    'sports_category_id'  => $source['sports_category_id'] ?? null,
-                    'status'              => 'pending',
-                    'metadata'            => [
+                    'source_language' => $source['language'] ?? 'en',
+                    'news_category_id' => $newsCategoryId ?? $source['news_category_id'] ?? null,
+                    'sports_category_id' => $source['sports_category_id'] ?? null,
+                    'status' => 'pending',
+                    'metadata' => [
                         'rss_description' => mb_substr($item['description'] ?? '', 0, 500),
-                        'suggested_tags'  => $detectedTags,
+                        'suggested_tags' => $detectedTags,
                     ],
                 ]);
                 $saved++;
@@ -146,8 +153,8 @@ class ParseNewsCommand extends Command
 
     private function detectTags(string $text, array $defaultTags = []): array
     {
-        $lower    = mb_strtolower($text);
-        $mapping  = config('news_sources.keyword_tags', []);
+        $lower = mb_strtolower($text);
+        $mapping = config('news_sources.keyword_tags', []);
         $detected = array_values(array_unique($defaultTags));
 
         foreach ($mapping as $keyword => $tagSlug) {
@@ -158,7 +165,7 @@ class ParseNewsCommand extends Command
             // 4 belgidan qisqa kalit so'zlar uchun word boundary ishlatamiz
             // (ipl, nba, nhl, ufc, atp, wta kabi abbreviaturalar)
             if (mb_strlen($keyword) <= 4) {
-                if (preg_match('/\b' . preg_quote($keyword, '/') . '\b/i', $lower)) {
+                if (preg_match('/\b'.preg_quote($keyword, '/').'\b/i', $lower)) {
                     $detected[] = $tagSlug;
                 }
             } else {
@@ -174,7 +181,7 @@ class ParseNewsCommand extends Command
     // news_category_id ni sarlavha/matndan aniqlash
     private function detectNewsCategory(string $title, string $content): ?int
     {
-        $lower = mb_strtolower($title . ' ' . mb_substr($content, 0, 500));
+        $lower = mb_strtolower($title.' '.mb_substr($content, 0, 500));
 
         if (str_contains($lower, 'transfer') || str_contains($lower, 'signing') || str_contains($lower, 'deal agreed')) {
             return 1; // Transfers
@@ -217,8 +224,9 @@ class ParseNewsCommand extends Command
                     // Nisbiy URL ni to'liqqa o'tkazish
                     if (str_starts_with($url, '/')) {
                         $parsed = parse_url($siteUrl);
-                        $url = $parsed['scheme'] . '://' . $parsed['host'] . $url;
+                        $url = $parsed['scheme'].'://'.$parsed['host'].$url;
                     }
+
                     return $url;
                 }
             }
@@ -265,6 +273,7 @@ class ParseNewsCommand extends Command
             return array_filter($items, fn ($i) => ! empty($i['link']));
         } catch (\Throwable $e) {
             Log::warning('news:parse RSS fetch error', ['url' => $url, 'error' => $e->getMessage()]);
+
             return [];
         }
     }
@@ -300,13 +309,13 @@ class ParseNewsCommand extends Command
         }
 
         return [
-            'title'        => (string) $item->title,
-            'link'         => $link,
-            'description'  => strip_tags((string) $item->description),
+            'title' => (string) $item->title,
+            'link' => $link,
+            'description' => strip_tags((string) $item->description),
             'published_at' => isset($item->pubDate)
                 ? date('Y-m-d H:i:s', strtotime((string) $item->pubDate))
                 : null,
-            'image'        => $image,
+            'image' => $image,
         ];
     }
 
@@ -322,13 +331,13 @@ class ParseNewsCommand extends Command
         }
 
         return [
-            'title'        => (string) $entry->title,
-            'link'         => $link,
-            'description'  => strip_tags((string) ($entry->summary ?? '')),
+            'title' => (string) $entry->title,
+            'link' => $link,
+            'description' => strip_tags((string) ($entry->summary ?? '')),
             'published_at' => isset($entry->published)
                 ? date('Y-m-d H:i:s', strtotime((string) $entry->published))
                 : null,
-            'image'        => null,
+            'image' => null,
         ];
     }
 
@@ -355,8 +364,8 @@ class ParseNewsCommand extends Command
 
             $readability = new Readability(new ReadabilityConfig([
                 'fixRelativeURLs' => true,
-                'originalURL'     => $url,
-                'summonCthulhu'   => true,
+                'originalURL' => $url,
+                'summonCthulhu' => true,
             ]));
 
             $readability->parse($html);
@@ -370,9 +379,11 @@ class ParseNewsCommand extends Command
             return trim(strip_tags($content));
         } catch (ParseException $e) {
             Log::debug('news:parse readability failed', ['url' => $url, 'error' => $e->getMessage()]);
+
             return null;
         } catch (\Throwable $e) {
             Log::warning('news:parse fetch failed', ['url' => $url, 'error' => $e->getMessage()]);
+
             return null;
         }
     }

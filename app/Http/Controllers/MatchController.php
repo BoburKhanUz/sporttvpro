@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\SportMatch;
 use App\Models\SportsCategory;
 use App\Services\SeoService;
-use Illuminate\Http\Request;
 
 class MatchController extends Controller
 {
@@ -34,7 +33,7 @@ class MatchController extends Controller
             $upcomingQuery->where('sports_category_id', $activeSport->id);
         }
 
-        $liveMatches     = $liveQuery->get();
+        $liveMatches = $liveQuery->get();
         $upcomingMatches = $upcomingQuery->get();
 
         // Sana bo'yicha tekis guruhlash (Flashscore uslubi)
@@ -45,7 +44,7 @@ class MatchController extends Controller
         $upcomingByLeague = $upcomingMatches
             ->groupBy('league')
             ->map(fn ($matches) => [
-                'logo'    => $matches->first()->league_logo,
+                'logo' => $matches->first()->league_logo,
                 'matches' => $matches,
             ]);
 
@@ -96,7 +95,7 @@ class MatchController extends Controller
                 foreach ($ch->activeStreams as $s) {
                     $streams->push([
                         'id' => $s->id,
-                        'label' => $ch->name . ' — ' . $s->label,
+                        'label' => $ch->name.' — '.$s->label,
                         'url' => route('stream.proxy.manifest', ['stream' => $s->id]),
                         'quality' => $s->quality,
                     ]);

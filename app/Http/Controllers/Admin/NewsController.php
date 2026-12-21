@@ -41,13 +41,13 @@ class NewsController extends Controller
         ]);
 
         $validated = $request->validate([
-            'news_category_id'   => 'nullable|exists:news_categories,id',
+            'news_category_id' => 'nullable|exists:news_categories,id',
             'sports_category_id' => 'nullable|exists:sports_categories,id',
-            'source_name'        => 'nullable|string|max:255',
-            'source_url'         => 'nullable|url|max:2048',
-            'status'             => 'required|in:draft,ready,published,archived',
-            'is_featured'        => 'boolean',
-            'image'              => 'nullable|image|max:5120',
+            'source_name' => 'nullable|string|max:255',
+            'source_url' => 'nullable|url|max:2048',
+            'status' => 'required|in:draft,ready,published,archived',
+            'is_featured' => 'boolean',
+            'image' => 'nullable|image|max:5120',
             'published_at' => 'nullable|date',
             'tags_string' => 'nullable|string|max:2000',
             'translations' => 'required|array|min:1',
@@ -80,7 +80,7 @@ class NewsController extends Controller
             $baseSlug = $slug;
             $counter = 1;
             while (NewsTranslation::where('language_id', $trData['language_id'])->where('slug', $slug)->exists()) {
-                $slug = $baseSlug . '-' . $counter++;
+                $slug = $baseSlug.'-'.$counter++;
             }
             $trData['slug'] = $slug;
             $news->translations()->create($trData);
@@ -122,13 +122,13 @@ class NewsController extends Controller
         ]);
 
         $validated = $request->validate([
-            'news_category_id'   => 'nullable|exists:news_categories,id',
+            'news_category_id' => 'nullable|exists:news_categories,id',
             'sports_category_id' => 'nullable|exists:sports_categories,id',
-            'source_name'        => 'nullable|string|max:255',
-            'source_url'         => 'nullable|url|max:2048',
-            'status'             => 'required|in:draft,ready,published,archived',
-            'is_featured'        => 'boolean',
-            'image'              => 'nullable|image|max:5120',
+            'source_name' => 'nullable|string|max:255',
+            'source_url' => 'nullable|url|max:2048',
+            'status' => 'required|in:draft,ready,published,archived',
+            'is_featured' => 'boolean',
+            'image' => 'nullable|image|max:5120',
             'published_at' => 'nullable|date',
             'tags_string' => 'nullable|string|max:2000',
             'translations' => 'required|array|min:1',
@@ -171,7 +171,7 @@ class NewsController extends Controller
                 ->where('slug', $slug)
                 ->where('news_id', '!=', $news->id)
                 ->exists()) {
-                $slug = $baseSlug . '-' . $counter++;
+                $slug = $baseSlug.'-'.$counter++;
             }
             $trData['slug'] = $slug;
             $langId = $trData['language_id'];
@@ -215,6 +215,7 @@ class NewsController extends Controller
         }
 
         $news->delete();
+
         return redirect()->route('admin.news.index')
             ->with('success', 'News deleted successfully.');
     }
@@ -222,6 +223,7 @@ class NewsController extends Controller
     private function sanitizeHtml(string $html): string
     {
         $allowed = '<p><br><strong><b><em><i><u><s><ul><ol><li><h2><h3><h4><blockquote><pre><code><a><img><figure><figcaption><table><thead><tbody><tr><th><td>';
+
         return strip_tags($html, $allowed);
     }
 
@@ -237,7 +239,7 @@ class NewsController extends Controller
         $path = $request->file('upload')->store('news', 'public');
 
         return response()->json([
-            'url' => asset('storage/' . $path), // CKEditor 5 expects 'url'
+            'url' => asset('storage/'.$path), // CKEditor 5 expects 'url'
         ]);
     }
 }

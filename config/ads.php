@@ -42,9 +42,9 @@ return [
 
         // External API fallback
         'api' => [
-            'enabled'  => env('GEOIP_API_ENABLED', true),
-            'url'      => env('GEOIP_API_URL', 'http://ip-api.com/json/{ip}?fields=status,countryCode'),
-            'timeout'  => env('GEOIP_API_TIMEOUT', 2), // seconds — keep low!
+            'enabled' => env('GEOIP_API_ENABLED', true),
+            'url' => env('GEOIP_API_URL', 'http://ip-api.com/json/{ip}?fields=status,countryCode'),
+            'timeout' => env('GEOIP_API_TIMEOUT', 2), // seconds — keep low!
         ],
     ],
 
@@ -54,7 +54,7 @@ return [
     |--------------------------------------------------------------------------
     */
     'cache' => [
-        'ads'   => env('ADS_CACHE_TTL', 300),      // 5 min for ad resolution
+        'ads' => env('ADS_CACHE_TTL', 300),      // 5 min for ad resolution
         'geoip' => env('GEOIP_CACHE_TTL', 86400),  // 24 hours for IP → country
     ],
 

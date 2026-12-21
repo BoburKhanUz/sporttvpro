@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 class CleanupAnalytics extends Command
 {
     protected $signature = 'analytics:cleanup {--days=30 : Number of days to keep}';
+
     protected $description = 'Delete old analytics events to prevent unbounded table growth';
 
     public function handle(): int
@@ -26,7 +27,7 @@ class CleanupAnalytics extends Command
             $totalDeleted += $deleted;
 
             if ($deleted > 0) {
-                $this->output->write(".");
+                $this->output->write('.');
                 usleep(50000); // 50ms pause between batches
             }
         } while ($deleted > 0);
