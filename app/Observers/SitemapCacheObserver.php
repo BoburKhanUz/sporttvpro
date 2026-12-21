@@ -2,6 +2,10 @@
 
 namespace App\Observers;
 
+use App\Models\Channel;
+use App\Models\News;
+use App\Models\SportMatch;
+use App\Models\SportsCategory;
 use Illuminate\Support\Facades\Cache;
 
 class SitemapCacheObserver
@@ -10,19 +14,19 @@ class SitemapCacheObserver
      * Cache keys to clear per model type.
      */
     protected static array $modelCacheMap = [
-        \App\Models\News::class => [
+        News::class => [
             'sitemap.news', 'sitemap.index',
             'home.news.*', 'home.featured.*',
         ],
-        \App\Models\SportMatch::class => [
+        SportMatch::class => [
             'sitemap.matches', 'sitemap.index',
             'home.matches',
         ],
-        \App\Models\Channel::class => [
+        Channel::class => [
             'sitemap.channels', 'sitemap.index',
             'home.live.*', 'home.categories',
         ],
-        \App\Models\SportsCategory::class => [
+        SportsCategory::class => [
             'sitemap.pages', 'sitemap.index',
             'home.categories',
         ],
@@ -75,7 +79,7 @@ class SitemapCacheObserver
     public static function clearAll(): void
     {
         $keys = ['sitemap.index', 'sitemap.pages', 'sitemap.channels', 'sitemap.matches', 'sitemap.news',
-                 'home.matches', 'home.categories'];
+            'home.matches', 'home.categories'];
 
         $localeCodes = Cache::get('languages.enabled_codes', ['en', 'uz', 'ru', 'es', 'ar']);
         foreach ($localeCodes as $code) {

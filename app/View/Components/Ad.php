@@ -12,8 +12,8 @@ class Ad extends Component
     public ?string $adHtml = null;
 
     /**
-     * @param string $slot  The ad slot key (e.g. 'header_banner', 'sidebar_top')
-     * @param string|null $class  Extra CSS classes for the wrapper div
+     * @param  string  $slot  The ad slot key (e.g. 'header_banner', 'sidebar_top')
+     * @param  string|null  $class  Extra CSS classes for the wrapper div
      */
     public function __construct(
         public string $slot,

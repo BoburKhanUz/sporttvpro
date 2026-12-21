@@ -439,20 +439,7 @@ class StreamProxyController extends Controller
         // BARCHA A va AAAA yozuvlarini olib, har birini alohida tekshiramiz.
         // gethostbyname() faqat bitta IPv4 ni ko'rar edi — AAAA orqali chetlab
         // o'tish mumkin bo'lgan teshik shu bilan yopiladi.
-        $records = array_merge(
-            @dns_get_record($host, DNS_A) ?: [],
-            @dns_get_record($host, DNS_AAAA) ?: []
-        );
-
-        $ips = [];
-        foreach ($records as $record) {
-            if (! empty($record['ip'])) {
-                $ips[] = $record['ip'];
-            }
-            if (! empty($record['ipv6'])) {
-                $ips[] = $record['ipv6'];
-            }
-        }
+        $ips = $this->resolveHostIps($host);
 
         // Hech qanday yozuv topilmadi — shubhali, rad etamiz
         if ($ips === []) {
@@ -466,6 +453,47 @@ class StreamProxyController extends Controller
         }
 
         return false;
+    }
+
+    /**
+     * Host uchun xom DNS yozuvlarini oladi — YAGONA real tarmoqqa chiquvchi nuqta.
+     *
+     * Testlar AYNAN shu metodni ustidan yozishi kerak, resolveHostIps() ni EMAS.
+     * Sabab: agar test resolveHostIps() ni butunlay almashtirsa, yozuvlardan IP
+     * ajratish mantig'i (jumladan AAAA/ipv6 maydoni) umuman sinalmay qoladi va
+     * DNS_AAAA qidiruvini olib tashlash hech bir testni yiqitmaydi — ya'ni IPv6
+     * orqali SSRF chetlab o'tilishi sezilmay ketadi.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function queryDnsRecords(string $host): array
+    {
+        return array_merge(
+            @dns_get_record($host, DNS_A) ?: [],
+            @dns_get_record($host, DNS_AAAA) ?: []
+        );
+    }
+
+    /**
+     * Host uchun BARCHA A va AAAA yozuvlaridan IP manzillarni ajratadi.
+     *
+     * Toza mantiq — tarmoqqa chiqmaydi, barcha testlar buni haqiqatan bajaradi.
+     *
+     * @return array<int, string>
+     */
+    protected function resolveHostIps(string $host): array
+    {
+        $ips = [];
+        foreach ($this->queryDnsRecords($host) as $record) {
+            if (! empty($record['ip'])) {
+                $ips[] = $record['ip'];
+            }
+            if (! empty($record['ipv6'])) {
+                $ips[] = $record['ipv6'];
+            }
+        }
+
+        return $ips;
     }
 
     /**

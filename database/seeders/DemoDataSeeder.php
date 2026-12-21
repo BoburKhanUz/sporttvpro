@@ -8,9 +8,7 @@ use App\Models\News;
 use App\Models\NewsCategory;
 use App\Models\NewsTag;
 use App\Models\SportsCategory;
-use App\Models\Stream;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 
 class DemoDataSeeder extends Seeder
 {

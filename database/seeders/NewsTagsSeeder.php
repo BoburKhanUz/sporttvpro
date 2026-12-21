@@ -20,13 +20,13 @@ class NewsTagsSeeder extends Seeder
             ['slug' => 'rugby-league',     'name' => 'Rugby League'],
             ['slug' => 'six-nations',      'name' => 'Six Nations'],
             ['slug' => 'rugby-world-cup',  'name' => 'Rugby World Cup'],
-            ['slug' => 'premiership-rugby','name' => 'Premiership Rugby'],
+            ['slug' => 'premiership-rugby', 'name' => 'Premiership Rugby'],
 
             // ── Golf ─────────────────────────────────────────────────────────
             ['slug' => 'masters',          'name' => 'The Masters'],
             ['slug' => 'ryder-cup',        'name' => 'Ryder Cup'],
             ['slug' => 'pga-tour',         'name' => 'PGA Tour'],
-            ['slug' => 'open-championship','name' => 'The Open Championship'],
+            ['slug' => 'open-championship', 'name' => 'The Open Championship'],
             ['slug' => 'liv-golf',         'name' => 'LIV Golf'],
 
             // ── American Football ─────────────────────────────────────────────
@@ -84,7 +84,7 @@ class NewsTagsSeeder extends Seeder
             ['slug' => 'serie-a',          'name' => 'Serie A'],
             ['slug' => 'ligue-1',          'name' => 'Ligue 1'],
             ['slug' => 'europa-league',    'name' => 'Europa League'],
-            ['slug' => 'conference-league','name' => 'Conference League'],
+            ['slug' => 'conference-league', 'name' => 'Conference League'],
             ['slug' => 'fa-cup',           'name' => 'FA Cup'],
             ['slug' => 'euro',             'name' => 'UEFA Euro'],
             ['slug' => 'world-cup',        'name' => 'World Cup'],
@@ -128,7 +128,7 @@ class NewsTagsSeeder extends Seeder
             ['slug' => 'iihf',             'name' => 'IIHF'],
 
             // ── Esports ───────────────────────────────────────────────────────
-            ['slug' => 'league-of-legends','name' => 'League of Legends'],
+            ['slug' => 'league-of-legends', 'name' => 'League of Legends'],
             ['slug' => 'cs2',              'name' => 'CS2'],
             ['slug' => 'dota2',            'name' => 'Dota 2'],
             ['slug' => 'valorant',         'name' => 'Valorant'],

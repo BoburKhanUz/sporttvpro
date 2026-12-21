@@ -24,7 +24,7 @@ class SportsCategoriesSeeder extends Seeder
             ['slug' => 'formula-1',       'name' => 'Formula 1',       'icon' => 'fa-gauge-high',            'sort_order' => 5],
             ['slug' => 'rugby',           'name' => 'Rugby',           'icon' => 'fa-football',              'sort_order' => 4],
             ['slug' => 'golf',            'name' => 'Golf',            'icon' => 'fa-golf-ball-tee',         'sort_order' => 10],
-            ['slug' => 'american-football','name' => 'American Football','icon' => 'fa-football',            'sort_order' => 11],
+            ['slug' => 'american-football', 'name' => 'American Football', 'icon' => 'fa-football',            'sort_order' => 11],
             ['slug' => 'athletics',       'name' => 'Athletics',       'icon' => 'fa-person-running',        'sort_order' => 12],
             ['slug' => 'wrestling',       'name' => 'Wrestling',       'icon' => 'fa-dumbbell',              'sort_order' => 13],
             ['slug' => 'volleyball',      'name' => 'Volleyball',      'icon' => 'fa-volleyball',            'sort_order' => 14],
@@ -32,23 +32,23 @@ class SportsCategoriesSeeder extends Seeder
             ['slug' => 'baseball',        'name' => 'Baseball',        'icon' => 'fa-baseball',              'sort_order' => 16],
             ['slug' => 'swimming',        'name' => 'Swimming',        'icon' => 'fa-person-swimming',       'sort_order' => 17],
             ['slug' => 'winter-sports',   'name' => 'Winter Sports',   'icon' => 'fa-snowflake',             'sort_order' => 18],
-            ['slug' => 'table-tennis',    'name' => 'Table Tennis',    'icon' => 'fa-table-tennis-paddle-ball','sort_order' => 19],
+            ['slug' => 'table-tennis',    'name' => 'Table Tennis',    'icon' => 'fa-table-tennis-paddle-ball', 'sort_order' => 19],
         ];
 
         foreach ($categories as $cat) {
             if (isset($cat['id'])) {
                 SportsCategory::where('id', $cat['id'])->update([
                     'sort_order' => $cat['sort_order'],
-                    'icon'       => $cat['icon'],
+                    'icon' => $cat['icon'],
                 ]);
             } else {
                 SportsCategory::firstOrCreate(
                     ['slug' => $cat['slug']],
                     [
-                        'name'       => $cat['name'],
-                        'icon'       => $cat['icon'],
+                        'name' => $cat['name'],
+                        'icon' => $cat['icon'],
                         'sort_order' => $cat['sort_order'],
-                        'is_active'  => true,
+                        'is_active' => true,
                     ]
                 );
             }

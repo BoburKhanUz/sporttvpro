@@ -571,8 +571,18 @@ class WikipediaProvider implements SportsDataProvider
             throw $exception;
         }
 
-        // formatversion=1 da HTML `text.*` ichida, formatversion=2 da to'g'ridan-to'g'ri `text`
-        $html = data_get($response, 'parse.text.*') ?? data_get($response, 'parse.text');
+        /*
+         * formatversion=1 da HTML `text` ichidagi `*` KALITIDA, formatversion=2 da
+         * to'g'ridan-to'g'ri `text` ning o'zida.
+         *
+         * DIQQAT — bu yerda `data_get($response, 'parse.text.*')` ISHLATIB BO'LMAYDI:
+         * `*` Laravel'da LITERAL KALIT EMAS, WILDCARD. U massivning hamma
+         * qiymatlarini yig'ib, HTML o'rniga MASSIV qaytaradi va `??` ham ishlamaydi
+         * (massiv null emas). Natijada hamma so'rov "missing_html" bilan yiqilardi —
+         * jonli sinovda aniqlangan. Shuning uchun kalitni qo'lda olamiz.
+         */
+        $text = data_get($response, 'parse.text');
+        $html = is_array($text) ? ($text['*'] ?? null) : $text;
 
         if (! is_string($html) || ! str_contains($html, '<')) {
             $exception = new ProviderException(

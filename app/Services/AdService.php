@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\AdNetwork;
 use App\Models\AdPlacement;
 use App\Models\AdSlot;
+use GeoIp2\Database\Reader;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -27,7 +29,7 @@ class AdService
 
         try {
             return $this->doGetAdForSlot($slotKey, $countryCode);
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             // Tables don't exist yet — migration not run
             return null;
         }
@@ -120,11 +122,11 @@ class AdService
                 $placement = $this->getPlacement($network, $slot);
                 if ($placement) {
                     return [
-                        'network'   => $network,
+                        'network' => $network,
                         'placement' => $placement,
-                        'tier'      => 'country',
-                        'country'   => $cc,
-                        'ad_code'   => $placement->ad_code,
+                        'tier' => 'country',
+                        'country' => $cc,
+                        'ad_code' => $placement->ad_code,
                     ];
                 }
             }
@@ -136,11 +138,11 @@ class AdService
                 $placement = $this->getPlacement($network, $slot);
                 if ($placement) {
                     return [
-                        'network'   => $network,
+                        'network' => $network,
                         'placement' => $placement,
-                        'tier'      => 'global',
-                        'country'   => $cc,
-                        'ad_code'   => $placement->ad_code,
+                        'tier' => 'global',
+                        'country' => $cc,
+                        'ad_code' => $placement->ad_code,
                     ];
                 }
             }
@@ -152,11 +154,11 @@ class AdService
                 $placement = $this->getPlacement($network, $slot);
                 if ($placement) {
                     return [
-                        'network'   => $network,
+                        'network' => $network,
                         'placement' => $placement,
-                        'tier'      => 'fallback',
-                        'country'   => $cc,
-                        'ad_code'   => $placement->ad_code,
+                        'tier' => 'fallback',
+                        'country' => $cc,
+                        'ad_code' => $placement->ad_code,
                     ];
                 }
             }
@@ -206,12 +208,13 @@ class AdService
     {
         $dbPath = config('ads.geoip.maxmind_db');
 
-        if (! $dbPath || ! file_exists($dbPath) || ! class_exists(\GeoIp2\Database\Reader::class)) {
+        if (! $dbPath || ! file_exists($dbPath) || ! class_exists(Reader::class)) {
             return null;
         }
 
         try {
-            $reader = new \GeoIp2\Database\Reader($dbPath);
+            $reader = new Reader($dbPath);
+
             return strtoupper($reader->country($ip)->country->isoCode);
         } catch (\Exception $e) {
             return null;
@@ -234,7 +237,7 @@ class AdService
                 return strtoupper($response->json('countryCode'));
             }
         } catch (\Exception $e) {
-            Log::debug("GeoIP API failed for {$ip}: " . $e->getMessage());
+            Log::debug("GeoIP API failed for {$ip}: ".$e->getMessage());
         }
 
         return null;

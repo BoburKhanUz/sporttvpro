@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Database\Factories\LeagueFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,6 +11,9 @@ use Illuminate\Support\Str;
 
 class League extends Model
 {
+    /** @use HasFactory<LeagueFactory> */
+    use HasFactory;
+
     protected $fillable = [
         'external_id',
         'sports_category_id',

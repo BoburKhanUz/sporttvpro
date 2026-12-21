@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Language;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
 class LanguageService
@@ -65,7 +66,7 @@ class LanguageService
      * Maps browser language codes + country codes to our available languages.
      * Falls back to the default language if no match is found.
      */
-    public function detectFromRequest(\Illuminate\Http\Request $request): string
+    public function detectFromRequest(Request $request): string
     {
         $enabledCodes = $this->getEnabledCodes();
         $default = $this->getDefaultCode();
@@ -150,7 +151,9 @@ class LanguageService
         $languages = [];
         foreach (explode(',', $acceptLanguage) as $part) {
             $part = trim($part);
-            if (empty($part)) continue;
+            if (empty($part)) {
+                continue;
+            }
 
             $segments = explode(';', $part);
             $tag = strtolower(trim($segments[0]));

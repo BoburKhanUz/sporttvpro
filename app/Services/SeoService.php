@@ -13,8 +13,7 @@ class SeoService
     public function hreflangsForNews(int $newsId, array $translationsMap): array
     {
         $hreflangs = [];
-        $languages = Cache::remember('languages.enabled', 3600, fn () =>
-            Language::enabled()->get()
+        $languages = Cache::remember('languages.enabled', 3600, fn () => Language::enabled()->get()
         );
 
         foreach ($languages as $lang) {
@@ -37,8 +36,7 @@ class SeoService
     public function hreflangsForRoute(string $routeName, array $params = []): array
     {
         $hreflangs = [];
-        $languages = Cache::remember('languages.enabled', 3600, fn () =>
-            Language::enabled()->get()
+        $languages = Cache::remember('languages.enabled', 3600, fn () => Language::enabled()->get()
         );
 
         foreach ($languages as $lang) {
@@ -57,7 +55,7 @@ class SeoService
     public function meta(string $title, string $description, ?string $image = null, string $type = 'website'): array
     {
         return [
-            'metaTitle' => $title . ' | SPORTTV.PRO',
+            'metaTitle' => $title.' | SPORTTV.PRO',
             'metaDescription' => $description,
             'metaImage' => $image,
             'ogType' => $type,

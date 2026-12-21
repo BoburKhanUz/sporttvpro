@@ -2,13 +2,18 @@
 
 namespace App\Models;
 
+use Database\Factories\SportsCategoryFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class SportsCategory extends Model
 {
+    /** @use HasFactory<SportsCategoryFactory> */
+    use HasFactory;
+
     protected $fillable = [
         'slug',
         'name',
