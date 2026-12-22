@@ -37,6 +37,21 @@
     }
 }
 </script>
+
+@if($miniStandings)
+<style>
+    /* O'ynayotgan ikki jamoa qatorini ajratib ko'rsatish.
+       !important SHART: mini jadvalning yopishqoq (sticky) ustunlarida
+       qattiq fon klassi bor, aks holda <tr> foni ular ostida ko'rinmaydi.
+       data-playing atributini Alpine o'rnatadi (pastdagi x-init). */
+    .mini-standings tbody tr[data-playing] > td {
+        background-color: #2b1220 !important;
+    }
+    .mini-standings tbody tr[data-playing] > td:nth-child(2) span {
+        color: #fca5a5;
+    }
+</style>
+@endif
 @endpush
 
 @section('content')
@@ -156,6 +171,35 @@
                 </h3>
                 <p class="text-slate-400 leading-relaxed">{{ $match->description }}</p>
             </div>
+            @endif
+
+            {{-- Mini turnir jadvali — faqat liga bog'langan VA jadvalda qator bor bo'lsa.
+                 $miniStandings null bo'lishi normal holat (league_id bo'sh o'yinlar). --}}
+            @if($miniStandings)
+            <section class="mini-standings p-5 bg-slate-900/60 border border-slate-800 rounded-2xl"
+                     x-data="{ playing: {{ Js::from($miniStandingsTeams) }} }"
+                     x-init="$nextTick(() => $el.querySelectorAll('tbody tr').forEach((row) => {
+                         const name = row.querySelector('td:nth-child(2) span')?.textContent.trim();
+                         if (name && playing.includes(name)) { row.dataset.playing = '1'; }
+                     }))">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <h3 class="font-semibold flex items-center gap-2">
+                        <i class="fa-solid fa-list-ol text-red-400"></i> {{ __('League Standings') }}
+                    </h3>
+                    <a href="{{ route('standings.show', ['locale' => app()->getLocale(), 'league' => $standingsLeague->slug]) }}"
+                       class="text-xs font-medium text-red-400 hover:text-red-300 transition-colors whitespace-nowrap">
+                        {{ __('Full table') }} <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </a>
+                </div>
+
+                <x-standings-table :groups="$miniStandings" :league="$standingsLeague" :compact="true" />
+
+                @if(count($miniStandingsTeams))
+                <p class="mt-3 text-[11px] text-slate-500">
+                    {{ __('Highlighted rows show the teams in this match.') }}
+                </p>
+                @endif
+            </section>
             @endif
         </div>
 

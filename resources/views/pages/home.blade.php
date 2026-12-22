@@ -249,6 +249,36 @@
 @endif
 
 
+{{-- ═══════════════════════════════════════════════════════
+     STANDINGS — Top 5 mini-jadval (eng muhim liga)
+     $homeStandings bo'sh bo'lsa blok UMUMAN chiqmaydi
+     ═══════════════════════════════════════════════════════ --}}
+@if($homeStandings && $homeStandings->isNotEmpty())
+<section class="py-8 md:py-12" data-widget="home-standings">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+                <h2 class="text-lg md:text-xl font-bold text-white">{{ __('Standings') }}</h2>
+                @if($homeStandingsLeague)
+                <a href="{{ route('standings.show', ['locale' => app()->getLocale(), 'league' => $homeStandingsLeague->slug]) }}"
+                   class="text-xs font-medium text-slate-500 hover:text-red-400 transition-colors truncate">{{ $homeStandingsLeague->name }}</a>
+                @endif
+            </div>
+            <a href="{{ route('standings.index', ['locale' => app()->getLocale()]) }}"
+               class="text-xs font-medium text-slate-500 hover:text-red-400 transition-colors flex items-center gap-1.5 group flex-shrink-0">
+                {{ __('View All') }} <i class="fa-solid fa-chevron-right text-[9px] group-hover:translate-x-0.5 transition-transform"></i>
+            </a>
+        </div>
+
+        {{-- Mini-jadval keng ekranda butun kenglikni egallamasin --}}
+        <div class="max-w-2xl">
+            <x-standings-table :groups="$homeStandings" :league="$homeStandingsLeague" :compact="true" />
+        </div>
+    </div>
+</section>
+@endif
+
+
 {{-- Ad: Home Mid Banner --}}
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
     <x-ad slot="home_mid" class="flex justify-center" />

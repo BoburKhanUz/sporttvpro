@@ -2,12 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\League;
 use App\Models\SportMatch;
 use App\Models\SportsCategory;
+use App\Models\Standing;
 use App\Services\SeoService;
+use Closure;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class MatchController extends Controller
 {
+    /** Mini turnir jadvali cache TTL (sekund). */
+    protected const MINI_STANDINGS_TTL = 600;
+
+    /** O'ynayotgan jamoa atrofidan olinadigan qatorlar soni (± o'rin). */
+    protected const MINI_STANDINGS_SPREAD = 2;
+
     public function __construct(
         protected SeoService $seoService,
     ) {}
@@ -69,6 +80,10 @@ class MatchController extends Controller
     {
         $match->load([
             'sport:id,name,slug,icon',
+            // `league` relation'i mini jadval va unga havola uchun kerak.
+            // DIQQAT: `$match->league` baribir ESKI MATN ustunini qaytaradi —
+            // modelga `getRelation('league')` orqali murojaat qilinadi.
+            'league',
             'primaryChannel.activeStreams',
             'channels' => fn ($q) => $q->active()->with('activeStreams'),
         ]);
@@ -118,6 +133,16 @@ class MatchController extends Controller
             ->limit(6)
             ->get();
 
+        // Mini turnir jadvali. Liga bog'lanmagan yoki jadval hali yo'q bo'lsa
+        // null bo'ladi — bu XATO EMAS, sahifa shundayam to'liq ishlaydi.
+        $standingsLeague = $this->standingsLeague($match);
+        $miniStandings = $standingsLeague
+            ? $this->miniStandings($match, $standingsLeague)
+            : null;
+        $miniStandingsTeams = $miniStandings
+            ? $this->highlightedTeamNames($miniStandings, $match)
+            : [];
+
         $title = $match->meta_title ?? __(':home vs :away Live Stream', ['home' => $match->home_team, 'away' => $match->away_team]);
         $description = $match->meta_description ?? __('Watch :home vs :away live stream on SPORTTV.PRO', ['home' => $match->home_team, 'away' => $match->away_team]);
 
@@ -125,7 +150,205 @@ class MatchController extends Controller
         $hreflangs = $this->seoService->hreflangsForRoute('matches.show', ['match' => $match->slug]);
 
         return view('pages.match.show', compact(
-            'match', 'streams', 'watchChannel', 'relatedMatches', 'seo', 'hreflangs'
+            'match', 'streams', 'watchChannel', 'relatedMatches', 'seo', 'hreflangs',
+            'miniStandings', 'miniStandingsTeams', 'standingsLeague'
         ));
+    }
+
+    /* ──────────────────── Mini turnir jadvali ──────────────────── */
+
+    /**
+     * O'yinga bog'langan liga — faqat jadvali ko'rsatish mumkin bo'lsa.
+     *
+     * Faol bo'lmagan yoki jadvalsiz ligaga havola standings.show'da 404 beradi,
+     * shuning uchun bunday ligalarda blok umuman ko'rsatilmaydi.
+     */
+    protected function standingsLeague(SportMatch $match): ?League
+    {
+        // preventLazyLoading yoqilgan — relation yuklanmagan bo'lsa tegmaymiz.
+        if (! $match->league_id || ! $match->relationLoaded('league')) {
+            return null;
+        }
+
+        $league = $match->getRelation('league');
+
+        if (! $league instanceof League || ! $league->is_active || ! $league->has_standings) {
+            return null;
+        }
+
+        return $league;
+    }
+
+    /**
+     * Ikki o'ynayotgan jamoa ATROFIDAGI qatorlar, guruh bo'yicha ajratilgan.
+     *
+     * Jamoalar turli guruhda bo'lsa (masalan NBA konferensiyalari) har bir
+     * guruh o'z oynasi bilan qaytadi. Jadval topilmasa null.
+     *
+     * @return Collection<string, Collection<int, Standing>>|null
+     */
+    protected function miniStandings(SportMatch $match, League $league): ?Collection
+    {
+        return $this->cached(
+            "match.standings.{$match->id}",
+            self::MINI_STANDINGS_TTL,
+            function () use ($match, $league): ?Collection {
+                // FK'lar bo'sh bo'lsa (backfill hali yurmagan) jamoani jadvalda
+                // topib bo'lmaydi — blokni ko'rsatmaymiz.
+                $teamIds = $this->matchTeamIds($match);
+                if ($teamIds === []) {
+                    return null;
+                }
+
+                $season = $this->standingsSeason($match, $league);
+                if ($season === null) {
+                    return null;
+                }
+
+                // preventLazyLoading — team'ni albatta eager-load qilamiz.
+                $rows = Standing::where('league_id', $league->id)
+                    ->forSeason($season)
+                    ->ordered()
+                    ->with('team:id,name,short_name,slug,logo')
+                    ->get();
+
+                /** @var Collection<string, Collection<int, Standing>> $groups */
+                $groups = $rows->groupBy('group')
+                    ->map(fn (Collection $groupRows) => $this->windowAround($groupRows, $teamIds))
+                    ->filter(fn (?Collection $window) => $window !== null && $window->isNotEmpty());
+
+                return $groups->isEmpty() ? null : $groups;
+            },
+        );
+    }
+
+    /**
+     * Bitta guruh ichidan jamoalar atrofidagi ±SPREAD oynani kesib oladi.
+     *
+     * Guruhda birorta ham qidirilayotgan jamoa bo'lmasa null (guruh tashlanadi).
+     *
+     * @param  Collection<int, Standing>  $rows
+     * @param  list<int>  $teamIds
+     * @return Collection<int, Standing>|null
+     */
+    protected function windowAround(Collection $rows, array $teamIds): ?Collection
+    {
+        $targets = $rows->filter(
+            fn (Standing $row) => in_array((int) $row->team_id, $teamIds, true),
+        );
+
+        if ($targets->isEmpty()) {
+            return null;
+        }
+
+        $keep = [];
+        foreach ($targets as $target) {
+            $position = (int) $target->position;
+            for ($p = $position - self::MINI_STANDINGS_SPREAD; $p <= $position + self::MINI_STANDINGS_SPREAD; $p++) {
+                $keep[$p] = true;
+            }
+        }
+
+        // Ikki oyna orasida BITTA qatorlik teshik qolsa to'ldiramiz — aks holda
+        // jadvalda sababsiz uzilish ko'rinadi.
+        $positions = array_keys($keep);
+        sort($positions);
+        foreach ($positions as $i => $position) {
+            if (($positions[$i + 1] ?? null) === $position + 2) {
+                $keep[$position + 1] = true;
+            }
+        }
+
+        return $rows
+            ->filter(fn (Standing $row) => isset($keep[(int) $row->position]))
+            ->values();
+    }
+
+    /**
+     * Qaysi mavsum jadvali ko'rsatiladi.
+     *
+     * O'yinning o'z mavsumi ustun turadi, undan keyin liganing joriy mavsumi;
+     * ikkalasi ham jadvalda bo'lmasa — bazadagi eng yangi mavsum.
+     * Umuman qator bo'lmasa null.
+     */
+    protected function standingsSeason(SportMatch $match, League $league): ?string
+    {
+        $available = Standing::where('league_id', $league->id)
+            ->distinct()
+            ->orderByDesc('season')
+            ->pluck('season');
+
+        if ($available->isEmpty()) {
+            return null;
+        }
+
+        foreach ([$match->season, $league->current_season] as $candidate) {
+            if (filled($candidate) && $available->contains($candidate)) {
+                return (string) $candidate;
+            }
+        }
+
+        return (string) $available->first();
+    }
+
+    /**
+     * O'yinning jamoa FK'lari (bo'shlari tashlab yuborilgan).
+     *
+     * @return list<int>
+     */
+    protected function matchTeamIds(SportMatch $match): array
+    {
+        return array_values(array_unique(array_map(
+            'intval',
+            array_filter([$match->home_team_id, $match->away_team_id]),
+        )));
+    }
+
+    /**
+     * View'da ajratib ko'rsatiladigan jamoa nomlari — komponent chiqaradigan
+     * matn bilan AYNAN bir xil bo'lishi kerak (display_name, aks holda name).
+     *
+     * @param  Collection<string, Collection<int, Standing>>  $groups
+     * @return list<string>
+     */
+    protected function highlightedTeamNames(Collection $groups, SportMatch $match): array
+    {
+        $teamIds = $this->matchTeamIds($match);
+
+        return $groups
+            ->flatten(1)
+            ->filter(fn (Standing $row) => in_array((int) $row->team_id, $teamIds, true))
+            ->map(fn (Standing $row) => $row->relationLoaded('team')
+                ? ($row->team?->display_name ?: $row->team?->name)
+                : null)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Cache::remember o'rnini bosuvchi — null natijani ham saqlaydi.
+     *
+     * Cache::remember null'ni "cache'da yo'q" deb biladi va callback'ni har
+     * so'rovda qayta ishga tushirardi. Bu yerda "yo'q" va "bo'sh" holatlari
+     * sentinel obyekt bilan ajratiladi (StandingsController'dagi kabi naqsh).
+     *
+     * @template TValue
+     *
+     * @param  Closure(): TValue  $callback
+     * @return TValue
+     */
+    protected function cached(string $key, int $ttl, Closure $callback): mixed
+    {
+        $sentinel = new \stdClass;
+        $value = Cache::get($key, $sentinel);
+
+        if ($value === $sentinel) {
+            $value = $callback();
+            Cache::put($key, $value, $ttl);
+        }
+
+        return $value;
     }
 }

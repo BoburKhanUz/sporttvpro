@@ -1,83 +1,279 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Bu fayl Claude Code (claude.ai/code) uchun shu repozitoriyada ishlashda yo'riqnoma beradi.
 
 ## Commands
 
-**Full dev environment** (server + queue + logs + Vite, all in one):
+**To'liq dev muhiti** (server + queue + loglar + Vite, hammasi bitta buyruqda):
 ```bash
 composer run dev
 ```
 
-**First-time setup:**
+**Birinchi marta sozlash:**
 ```bash
 composer run setup
 ```
 
-**Run tests:**
+**Testlarni ishga tushirish:**
 ```bash
 composer run test
-# or a single test file:
+# yoki bitta test fayli:
 php artisan test tests/Feature/SomeTest.php
+# yoki filtr bilan:
+php artisan test --filter=EspnProviderTest
 ```
 
-**Build frontend assets:**
+**Frontend assetlarini yig'ish:**
 ```bash
 npm run build   # production
-npm run dev     # Vite HMR only
+npm run dev     # faqat Vite HMR
 ```
 
-**Code formatting (Laravel Pint):**
+**Kod formatlash (Laravel Pint):**
 ```bash
 ./vendor/bin/pint
 ```
 
-**Artisan commands relevant to this project:**
+**Shu loyihaga tegishli artisan buyruqlari:**
 ```bash
-php artisan stream:health-check          # check all active HLS stream manifests
+# Turnir jadvallari
+php artisan standings:sync                      # tashqi manbadan (ESPN/Wikipedia) tortadi
+php artisan standings:sync --league=<slug|id> --season=2026-2027
+php artisan standings:sync --priority           # faqat bugun o'yini bor ligalar
+php artisan standings:compute                   # o'z matches jadvalidan hisoblaydi (form ham)
+php artisan standings:compute --league=<slug|id> --force
+
+# Matchlar
+php artisan matches:fetch                       # fixture import (hozircha TheSportsDB yo'lida)
+php artisan matches:fetch --scores              # faqat hisoblarni yangilaydi
+php artisan matches:finish                      # vaqti o'tgan scheduled -> finished
+php artisan matches:fix-logos                   # logosi yo'q matchlarga badge URL topadi
+
+# Oqimlar va analitika
+php artisan stream:health-check                 # barcha faol HLS manifestlarini tekshiradi
 php artisan stream:health-check --channel=<id>
-php artisan analytics:aggregate          # aggregate raw analytics events
-php artisan analytics:cleanup            # prune old analytics data
+php artisan analytics:aggregate                 # xom analitika hodisalarini agregatsiya qiladi
+php artisan analytics:cleanup --days=30         # eski analitika ma'lumotini tozalaydi
+
+# Yangiliklar
+php artisan news:parse                          # RSS manbalardan news_imports ga
+php artisan news:check-sources                  # 53 ta RSS manba URL ini tekshiradi
+
 php artisan migrate
 php artisan cache:clear
 ```
 
-## Architecture
+## Arxitektura
+
+### Ma'lumotlar bazasi — PostgreSQL 16
+`DB_CONNECTION=pgsql` (`docker-compose.yml` da `postgres:16-alpine` xizmati, `pgdata` volume).
+`config/database.php` dagi `env('DB_CONNECTION', 'sqlite')` sukut qiymati — Laravel'ning
+o'zidan qolgan, unga tayanmang.
+
+**Postgres'ning MySQL'dan ikkita MUHIM farqi — migratsiya yozishda doim yodda tuting:**
+
+1. **FK ustunlariga indeks AVTOMATIK yaratilmaydi.** MySQL `foreign key` qo'yganda
+   indeksni o'zi qo'shadi, Postgres esa YO'Q. Demak har bir `foreignId()` /
+   `foreignIdFor()` uchun qo'lda `index()` kerak, aks holda teskari yo'nalishdagi
+   so'rov seq scan'ga tushadi. Pivot jadvallarda ham: `['match_id','channel_id']`
+   kompozit PK faqat `match_id` bo'yicha ishlaydi, `channel_id` alohida indeks talab
+   qiladi. Qo'shilgan indekslar: `database/migrations/2026_12_21_000005_add_missing_indexes.php`.
+2. **`NULL != NULL`.** Nullable ustun unique indeks tarkibida bo'lsa, indeks ishlamay
+   qoladi va dublikat qatorlar paydo bo'ladi. Shuning uchun `standings.group`
+   `nullable` EMAS — `default('')` (pastda "Turnir jadvallari" bo'limiga qarang).
 
 ### Localized routing
-All public pages live under `/{locale}/...` where `{locale}` is a 2-letter code (`en`, `uz`, `ru`, `es`, `ar`, etc.). The root `/` auto-detects locale from the Cloudflare `CF-IPCountry` header then the `Accept-Language` header and redirects. The `SetLocale` middleware sets `app()->setLocale()` and makes the current locale available to all views. Routes use named parameters like `route('home', ['locale' => $locale])`.
+Barcha ommaviy sahifalar `/{locale}/...` ostida, `{locale}` — 2 harfli kod
+(`en`, `uz`, `ru`, `es`, `ar` va h.k.). Ildiz `/` locale'ni avval Cloudflare
+`CF-IPCountry`, keyin `Accept-Language` header'idan aniqlab redirect qiladi.
+`SetLocale` middleware `app()->setLocale()` ni o'rnatadi va joriy locale'ni barcha
+view'larga uzatadi. Marshrutlar `route('home', ['locale' => $locale])` ko'rinishida
+nomlangan parametr ishlatadi.
 
-### Languages in the database
-Enabled languages are stored in the `languages` table, not hardcoded. `LanguageService` caches them (1 h). When adding new language support, add a row to the DB and a file to `lang/`. The `Language` model has `enabled`, `is_default`, and `sort_order` columns.
+### Tillar bazada
+Yoqilgan tillar `languages` jadvalida saqlanadi, kodda qattiq yozilmagan.
+`LanguageService` ularni 1 soat cache'laydi. Yangi til qo'shishda: DB'ga qator +
+`lang/` ga fayl.
 
-### Multilingual news
-`News` is a parent record (category, status, image, published_at). Per-language content is in `NewsTranslation` (title, slug, body) keyed by `language_id`. Always eager-load translations with `->with(['translations' => fn($q) => $q->where('language_id', $langId)])`.
+`Language` modeli ustunlari: `code`, `name`, `native_name`, `direction` (`ltr`/`rtl`
+enum — `ar` uchun `rtl`), **`status`** (boolean, indeksli), `is_default`, `sort_order`.
+
+> ⚠️ Ustun nomi `status`, `enabled` EMAS. Kodda `Language::enabled()` **scope**'i bor
+> (`where('status', true)`) — shuning uchun "enabled" so'zi faqat scope nomi sifatida
+> uchraydi; `where('enabled', ...)` deb yozsangiz SQL xatosi bo'ladi.
+
+### Ko'p tilli yangiliklar
+`News` — ota yozuv (kategoriya, status, rasm, published_at). Har bir til uchun kontent
+`NewsTranslation` da (title, slug, body), `language_id` bo'yicha kalitlanadi.
+Tarjimalarni doim eager-load qiling:
+`->with(['translations' => fn($q) => $q->where('language_id', $langId)])`.
+
+### Sport ma'lumot provider qatlami (`app/Services/SportsData/`)
+Barcha tashqi sport ma'lumoti shu qatlamdan o'tadi. Controller, view va command'lar
+tashqi API'ni **hech qachon to'g'ridan-to'g'ri chaqirmaydi** — ular faqat
+`SportsDataManager` va DTO'lar bilan ishlaydi.
+
+```
+app/Services/SportsData/
+├── Contracts/SportsDataProvider.php    // standings/fixtures/liveScores/matchDetail/supports
+├── DTO/                                // FixtureData, StandingRow, TeamData, MatchDetailData
+├── Exceptions/                         // ProviderException, RateLimitedException
+├── Providers/                          // EspnProvider, WikipediaProvider, ComputedProvider
+├── SportsDataManager.php               // Laravel Manager naqshi, driverni tanlaydi
+└── Support/                            // PoliteClient, HtmlTableParser
+```
+
+Yagona sozlama nuqtasi — `config/sports_data.php` (driverlar, base_url, timeout,
+retries, rate_limit, cache TTL, ESPN liga kodlari, ochko qoidalari, tiebreakers,
+mavsum formati).
+
+**Ishlatish — faqat manager orqali:**
+```php
+$manager = app(SportsDataManager::class);
+$manager->standings($league, $season);   // Collection<StandingRow>
+$manager->fixtures($league, $period);    // Collection<FixtureData>
+$manager->liveScores($league);           // Collection<FixtureData>
+$manager->matchDetail($match);           // ?MatchDetailData
+```
+
+**Driverlar** (`leagues.provider` ustuni yoki `SPORTS_DATA_DRIVER`):
+
+| Driver | Holati | Vazifasi |
+|---|---|---|
+| `espn` | ✅ asosiy | Kalitsiz public JSON. 16 liga, jadval + fixture + live hisob + match tafsiloti. |
+| `wikipedia` | ✅ | ESPN qoplamagan ligalar (O'zbekiston Superligasi). HTML parsing, CC-BY-SA — atribut talab qiladi. |
+| `computed` | ✅ zaxira | Tashqi tarmoqqa UMUMAN chiqmaydi — jadvalni bazadagi tugagan matchlardan hisoblaydi. |
+| `thesportsdb` | ⚠️ config'da bor, **klass hali yozilmagan** | Faqat logo/metadata uchun rejalashtirilgan. Bepul kalit kesilgan. |
+
+Asosiy driver ishlamasa (`ProviderException`, driver topilmadi, `supports()` = false)
+manager `withFallback()` orqali avtomatik `computed` ga o'tadi va `Log::error` yozadi —
+jimgina o'tmaydi.
+
+**Nega aynan driver naqshi:** ESPN endpointlari **hujjatlashtirilmagan** — bu ESPN'ning
+o'z sayti ishlatadigan ichki API. SLA yo'q, istalgan kuni o'zgarishi mumkin. Avvalgi
+pipeline TheSportsDB'ga qattiq bog'langan edi va bepul kalit o'lganda butun match
+importi jimgina nolga tushdi. Endi manba almashtirish = bitta config qiymati.
+
+**QAT'IY QOIDA — har bir parser uchun saqlangan JSON/HTML fixture testi.**
+Scraper arxitekturasining yagona real xavfi — manbaning formatni jimgina
+o'zgartirishi. Fixture testlari buning yagona himoyasi: format o'zgarsa test
+qizaradi, production emas.
+```
+tests/Fixtures/espn/standings-eng1.json
+tests/Fixtures/espn/standings-nba-grouped.json
+tests/Fixtures/espn/scoreboard-eng1-20261226.json
+tests/Fixtures/wikipedia/uzb-superliga-2026.html
+```
+Yangi provider yoki yangi endpoint qo'shsangiz — javobni fixture sifatida saqlang va
+test yozing. Tarmoqqa chiqadigan test YOZMANG.
+
+**Jonli sinovdan chiqqan ikkita detal (ikkalasi ham tasdiqlangan, ularni buzmang):**
+
+1. `PoliteClient::USER_AGENT = 'SportTV.pro/1.0'` — **qavs ichida URL qo'shmang.**
+   `'SportTV.pro/1.0 (+https://sporttv.pro)'` ko'rinishida ESPN **403** qaytaradi.
+2. **ESPN sana ORALIG'INI qo'llab-quvvatlamaydi.** `?dates=YYYYMMDD-YYYYMMDD` 0 ta
+   natija beradi. Shuning uchun `EspnProvider::fixtures()` CarbonPeriod bo'ylab
+   kun-ma-kun aylanadi — ya'ni 7 kun = 7 ta so'rov. `fixtures.default_days` ni
+   kattalashtirishdan oldin `providers.espn.rate_limit` ga qarang.
+
+`PoliteClient` — har bir host uchun alohida rate limiter (`RateLimiter`), eksponensial
+backoff bilan retry, javobni cache'lash, to'g'ri User-Agent.
+
+### Turnir jadvallari
+Normallashtirilgan ma'lumot modeli: `leagues`, `teams`, `standings` + `matches` dagi
+yangi FK ustunlari.
+
+- **`League`** — `provider` (espn/wikipedia/computed), `provider_code`
+  (masalan `soccer/eng.1`), `current_season`, `has_standings`, `is_active`.
+  Ligalar **DB'da**, config'da emas — admin paneldan deploysiz qo'shiladi.
+  Seeder: `database/seeders/LeaguesSeeder.php` — 16 ta liga (15 ESPN +
+  O'zbekiston Superligasi `wikipedia` driverida).
+- **`Team`** — `Team::matchByName($name, $sportId)` nom bo'yicha moslashtiradi:
+  1) aniq moslik (`name`/`short_name`), 2) `aliases` JSON, 3) normallashtirilgan
+  taqqoslash ("FC"/"AFC" olib tashlanadi, "&" ↔ "and", probellar). "Arsenal" va
+  "Arsenal FC" bitta jamoa bo'lishi shunga tayanadi.
+- **`Standing`** — `scopeForSeason()`, `scopeOrdered()`, `form_array`, `zone`
+  accessorlari.
+- **`SportMatch`** — o'tish davrida: eski matn ustunlari (`home_team`, `away_team`,
+  `league`, `score="2-1"`) VA yangi FK lar (`home_team_id`, `away_team_id`,
+  `league_id`, `home_score`, `away_score`, `season`, `round`, `minute`) **birga**
+  mavjud. `displayHomeTeam()` / `displayAwayTeam()` / `displayLeague()` helperlari
+  FK bog'langan va relation yuklangan bo'lsa jamoa nomini, aks holda eski matn
+  ustunini qaytaradi. Eski ustunlar Faza 5 oxirida olib tashlanadi.
+
+**`standings.group` ustuni `nullable` EMAS — `->default('')`.** Buning sababi
+Postgres'da `NULL != NULL`: agar `group` nullable bo'lsa,
+`unique(['league_id','season','group','team_id'])` indeksi guruhsiz ligalar uchun
+umuman ishlamaydi va har sinxronda dublikat qator qo'shiladi. `group` o'zi UCL
+(36 qator), NBA/NFL/NHL/MLB konferensiyalari va guruh bosqichlari uchun kerak.
+
+**Ikkita buyruq, ikki xil vazifa:**
+- `standings:sync` — tashqi manbadan tortadi, `upsert()` bilan yozadi.
+- `standings:compute` — `ComputedProvider` orqali o'z `matches` jadvalidan hisoblaydi.
+  **`form` ustunini faqat shu to'ldiradi** — ESPN `form` maydonini bermaydi.
+
+Komponent: `<x-standings-table :groups :league :compact />`. `$groups` —
+`Collection<string $groupName, Collection<Standing>>`, `team` relation'i **eager-load
+qilingan bo'lishi shart**. `compact=true` faqat `#`, Jamoa, O, Ochko ustunlarini
+chiqaradi (mini-jadval uchun).
+
+Marshrutlar: `standings.index`, `standings.show`, `sitemap.standings`.
 
 ### Ad system (`app/Services/AdService.php`)
-Ads are resolved per slot key + visitor country code with a 3-tier priority:
-1. **Country-specific** — `AdNetwork` with matching country codes
-2. **Global** — `AdNetwork` with no country codes and `is_fallback = false`
-3. **Fallback** — `AdNetwork` with `is_fallback = true`
+Reklama slot kaliti + tashrifchi mamlakat kodi bo'yicha 3 bosqichli ustuvorlik bilan
+aniqlanadi:
+1. **Mamlakatga xos** — mos country code'li `AdNetwork`
+2. **Global** — country code'siz va `is_fallback = false` bo'lgan `AdNetwork`
+3. **Zaxira** — `is_fallback = true` bo'lgan `AdNetwork`
 
-GeoIP detection order: CF-IPCountry header → MaxMind local DB → ip-api.com API. Results cached 24 h per IP. Ad slot HTML is cached 5 min per slot+country. Use `AdService::clearCache()` after changing ad configuration.
+GeoIP aniqlash tartibi: CF-IPCountry header → MaxMind lokal DB → ip-api.com API.
+Natija har IP uchun 24 soat cache'lanadi. Slot HTML'i slot+mamlakat bo'yicha 5 daqiqa
+cache'lanadi. Reklama sozlamasini o'zgartirgandan keyin `AdService::clearCache()`.
 
 ### HLS stream proxy (`app/Http/Controllers/StreamProxyController.php`)
-Proxies external m3u8 manifests through the server so streams work cross-origin. Rewrites all segment URLs in the manifest to pass through `/stream-proxy/{id}/segment?url=...`. SSRF protection blocks private IPs and mismatched domains on segment requests. Throttled at 120 req/min.
+Tashqi m3u8 manifestlarini server orqali proksilaydi — oqimlar cross-origin ishlashi
+uchun. Manifestdagi barcha segment URL lari `/stream-proxy/{id}/segment?url=...`
+orqali o'tishga qayta yoziladi. SSRF himoyasi: segment so'rovlarida xususiy IP lar va
+domen mos kelmasligi bloklanadi, `allow_redirects => false`. Chegara: 120 so'rov/daqiqa.
 
-### Stream health checking
-The `stream:health-check` command fetches each active stream's m3u8 URL and validates the manifest. A stream is marked offline (`health_status = 0`) only after 3 consecutive failures (`fail_count >= 3`). Health data stored in `streams` table: `health_status`, `fail_count`, `latency_ms`, `response_code`, `last_checked_at`.
+### Stream salomatligini tekshirish
+`stream:health-check` har bir faol oqimning m3u8 URL ini oladi va manifestni
+tekshiradi. Oqim oflayn (`health_status = 0`) deb belgilanadi **faqat 3 ta ketma-ket
+muvaffaqiyatsizlikdan keyin** (`fail_count >= 3`). Salomatlik ma'lumoti `streams`
+jadvalida: `health_status`, `fail_count`, `latency_ms`, `response_code`,
+`last_checked_at`.
 
-### Cache invalidation
-`SitemapCacheObserver` (registered in `AppServiceProvider`) automatically clears relevant cache keys whenever `News`, `SportMatch`, `Channel`, or `SportsCategory` records are created/updated/deleted. Home page data is cached per-locale (2–300 seconds). Sitemap XML is cached separately.
+### Cache invalidatsiyasi
+`SitemapCacheObserver` (`AppServiceProvider` da ro'yxatdan o'tgan) `News`,
+`SportMatch`, `Channel`, `SportsCategory`, **`League`** va **`Standing`** yozuvlari
+yaratilganda/yangilanganda/o'chirilganda tegishli cache kalitlarini tozalaydi.
+Bosh sahifa ma'lumoti locale bo'yicha cache'lanadi (2–300 soniya), sitemap XML
+alohida.
+
+> ⚠️ `Standing` qatorlari ko'pincha `upsert()` bilan yoziladi — **upsert observer'ni
+> ishga tushirmaydi.** Shuning uchun `standings:sync` va `standings:compute` cache'ni
+> o'zi tozalaydi. Mass `update()` dan ham shu sababdan qoching.
 
 ### Admin panel
-Accessible at `/admin`. Authentication uses the standard `auth` guard plus `EnsureUserIsAdmin` middleware which checks `users.is_admin`. A `roles`/`permissions` system exists (`app/Models/Role.php`, `app/Models/Permission.php`) but the primary gate for admin access is the `is_admin` boolean column.
+`/admin` manzilida. Autentifikatsiya — standart `auth` guard + `EnsureUserIsAdmin`
+middleware (`users.is_admin` ni tekshiradi). `roles`/`permissions` tizimi mavjud
+(`app/Models/Role.php`, `app/Models/Permission.php`), lekin admin kirishining asosiy
+darvozasi — `is_admin` boolean ustuni.
 
 ### SEO
-`SeoService` generates `meta()` arrays (title, description, OG tags) and `hreflangsForRoute()` / `hreflangsForNews()` arrays. Every public controller passes `$seo` and `$hreflangs` to views. The `x-app` layout renders them. Sitemaps are split by type: `sitemap-pages.xml`, `sitemap-channels.xml`, `sitemap-matches.xml`, `sitemap-news.xml`.
+`SeoService` `meta()` massivlarini (title, description, OG teglar) va
+`hreflangsForRoute()` / `hreflangsForNews()` massivlarini hosil qiladi. Har bir
+ommaviy controller view'ga `$seo` va `$hreflangs` uzatadi. `x-app` layout ularni
+render qiladi. Sitemaplar tur bo'yicha bo'lingan: `sitemap-pages.xml`,
+`sitemap-channels.xml`, `sitemap-matches.xml`, `sitemap-news.xml`,
+`sitemap-standings.xml`.
 
 ### Frontend stack
-Vite + Tailwind CSS v4 + Alpine.js. No React/Vue. Blade components in `resources/views/components/` (header, footer, ad, player, channel-card, news-card, language-switcher). Layouts: `layouts/app.blade.php` (public), `layouts/admin.blade.php` (admin).
+Vite + Tailwind CSS v4 + Alpine.js. React/Vue YO'Q. Blade komponentlari
+`resources/views/components/` da: header, footer, ad, player, channel-card,
+news-card, language-switcher, **standings-table**. Layoutlar:
+`layouts/app.blade.php` (ommaviy), `layouts/admin.blade.php` (admin).
 
-### Lazy loading policy
-`Model::preventLazyLoading()` is always on. In dev it throws; in production it logs a warning. Always eager-load relations explicitly.
+### Lazy loading siyosati
+`Model::preventLazyLoading()` doim yoqilgan. Dev'da exception otadi, production'da
+ogohlantirish log qiladi. Relation'larni doim ochiq eager-load qiling.

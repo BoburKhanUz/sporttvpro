@@ -1,7 +1,56 @@
 # SPORTTV.PRO — Rivojlantirish rejasi
 
 > Tuzilgan: 2026-12-21 · Asos: to'liq kod auditi + jonli API sinovlari
-> Oldingi hujjat: [report.md](../report.md) (2026-05-19)
+> Oxirgi yangilanish: 2026-12-22 · Oldingi hujjat: [report.md](../report.md) (2026-05-19)
+
+---
+
+## Holat xulosasi (2026-12-22)
+
+| Faza | Holat | Izoh |
+|---|---|---|
+| **0** To'xtatuvchi tuzatishlar | ✅ Yakunlandi | 8/8 band, 1 kunda (baholangan 1-2 kun) |
+| **1** Provider qatlami | ✅ Yakunlandi | 6/6 band, ~1 kunda (baholangan 3-4 kun — DTO va fixture naqshi kutilganidan tezroq chiqdi) |
+| **2** Normallashtirish | 🟡 Deyarli | Migratsiya + modellar ✅; **2.4 backfill jarayonda** |
+| **3** Turnir jadvallari | ✅ Yakunlandi | Commit `294cc5a`, ~1 kunda (baholangan 3-4 kun) |
+| **4–10** | ⬜ Boshlanmagan | O'z joyida qoldirildi |
+
+Testlar: **156/156 o'tadi** (11 ta fayl, `tests/Unit/SportsData/` + `tests/Feature/`).
+Boshlanishida 2 ta default `ExampleTest` bor edi.
+
+**Ayni hozir boshqa agentlar bajarmoqda (🔄 jarayonda):**
+- Faza 2.4 — `teams:backfill`, `matches:split-scores` (hali `php artisan list` da yo'q)
+- `matches:fetch` ni TheSportsDB'dan ESPN'ga ko'chirish
+
+---
+
+## Jonli sinovdan chiqqan yangi faktlar (2026-12-21/22)
+
+Bular rejadagi taxminlarni tasdiqladi yoki to'g'riladi — kelajakdagi qarorlar uchun
+asos:
+
+- **TheSportsDB bepul kaliti `3` BUTUNLAY O'CHIRILGAN.** API javobi so'zma-so'z:
+  *"The old '3' Free Sports API key is permanently disabled"*. Test kaliti `123`
+  ishlaydi, lekin qattiq kesilgan: jadval → **5 qator**, `eventsnextleague` →
+  **1 match**. Production uchun yaroqsiz.
+- **ESPN kalitsiz to'liq ishlaydi.** 16 ta liganing `standings` va `scoreboard`
+  endpointlari 200 OK va to'g'ri JSON qaytardi. Kodlar
+  `config/sports_data.php:espn_codes` da saqlangan.
+- **ESPN `form` maydonini BERMAYDI.** Shuning uchun `standings` dagi `form` ustunini
+  faqat `standings:compute` (`ComputedProvider`) to'ldiradi — u `matches` dan
+  hisoblaydi. Demak form ustuni Faza 2.4 backfill tugaguncha bo'sh qoladi.
+- **ESPN sana ORALIG'INI qo'llab-quvvatlamaydi.** `?dates=A-B` 0 ta natija beradi —
+  faqat bitta kun. `EspnProvider::fixtures()` CarbonPeriod bo'ylab kun-ma-kun
+  aylanadi: 7 kun = 7 so'rov. `fixtures.default_days` ni oshirishdan oldin
+  `providers.espn.rate_limit` ga qarang.
+- **`User-Agent` da qavs ichidagi URL → ESPN 403.** `'SportTV.pro/1.0 (+https://...)'`
+  bloklanadi, `'SportTV.pro/1.0'` o'tadi. Shu sababli `PoliteClient::USER_AGENT`
+  qavssiz (§1.2 dagi dastlabki reja o'zgartirildi).
+- **O'zbekiston Superligasi ESPN'da YO'Q** (`soccer/uzb.1` mavjud emas) → u uchun
+  `wikipedia` driveri ishlatiladi, `LeaguesSeeder` da `provider='wikipedia'`.
+- **Composer bog'liqliklari yangilandi: amaldagi zaifliklar 131 → 0** (commit
+  `71b76c4`). Jumladan `laravel/framework` dagi **CRITICAL auth bypass
+  CVE-2026-114509**. Joriy versiya — `v12.77.0`.
 
 ---
 
@@ -81,11 +130,17 @@ GitHub'dagi **CC0** (mutlaqo erkin) JSON arxivi — o'tgan mavsumlar uchun backf
 ### Yakuniy arxitektura
 
 ```
-1) EspnProvider        — asosiy: jadval + fixture + live hisob + sostav   (16 liga)
-2) WikipediaProvider   — scraper: ESPN qoplamagan ligalar (UZ Superligasi)
-3) ComputedProvider    — o'z finished matchlaridan jadvalni O'ZI hisoblaydi
-4) TheSportsDbProvider — mavjud kod, kalit `123` ga o'tkaziladi, faqat logo/metadata
+1) EspnProvider        — asosiy: jadval + fixture + live hisob + sostav   (16 liga)  ✅ yozildi
+2) WikipediaProvider   — scraper: ESPN qoplamagan ligalar (UZ Superligasi)           ✅ yozildi
+3) ComputedProvider    — o'z finished matchlaridan jadvalni O'ZI hisoblaydi          ✅ yozildi
+4) TheSportsDbProvider — faqat logo/metadata                      ⬜ config'da bor, KLASS YO'Q
 ```
+
+> **4-band holati:** `config/sports_data.php` da `thesportsdb` driveri sozlangan,
+> lekin `TheSportsDbProvider` klassi hali yozilmagan. Bu ataylab qoldirilgan va
+> xavfsiz: `SportsDataManager` klassni qura olmasa `Log::warning` yozib `computed`
+> zaxirasiga o'tadi (`SportsDataManagerTest` shuni tekshiradi). Logo/metadata
+> to'ldirish kerak bo'lganda yoziladi.
 
 **№3 eng muhimi.** Ma'lumot modeli normallashgandan keyin (§3) turnir jadvalini tashqi manbasiz, o'z `matches` jadvalingizdan hisoblash mumkin bo'ladi. Bu har qanday API uzilishida **ishlashda davom etadigan** zaxira. Hech bir raqobatchida bu yo'q.
 
