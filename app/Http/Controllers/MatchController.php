@@ -90,6 +90,10 @@ class MatchController extends Controller
             'league',
             'primaryChannel.activeStreams',
             'channels' => fn ($q) => $q->active()->with('activeStreams'),
+            // Jamoa sahifalariga havola uchun. FK bo'sh bo'lsa (backfill
+            // yurmagan eski yozuvlar) view eski matn ustuniga tushadi.
+            'homeTeam:id,name,slug,logo',
+            'awayTeam:id,name,slug,logo',
             // Sostav/forma/H2H — `matches:sync-details` cron tomonidan to'ldiriladi.
             // Yo'q bo'lishi XATO EMAS: cron hali yurmagan yoki o'yin ESPN
             // qoplamagan ligada bo'lishi mumkin.

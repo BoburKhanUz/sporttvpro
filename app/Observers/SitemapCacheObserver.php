@@ -8,6 +8,7 @@ use App\Models\News;
 use App\Models\SportMatch;
 use App\Models\SportsCategory;
 use App\Models\Standing;
+use App\Models\Team;
 use Illuminate\Support\Facades\Cache;
 
 class SitemapCacheObserver
@@ -27,6 +28,13 @@ class SitemapCacheObserver
         SportMatch::class => [
             'sitemap.matches', 'sitemap.index',
             'home.matches',
+            // Yangi o'yin qo'shilganda jamoa sitemap'ga kirishi mumkin —
+            // u faqat O'YINI BOR jamoalarni ro'yxatlaydi.
+            // DIQQAT: "team.*" YOZIB BO'LMAYDI — wildcard kengaytirish faqat
+            // LOCALE bo'yicha ishlaydi ("home.news.en"), jamoa kalitlari esa
+            // SLUG bo'yicha ("team.aston-villa"). Shuning uchun aniq slug'lar
+            // teamCacheKeys() da hisoblanadi.
+            'sitemap.teams',
         ],
         Channel::class => [
             'sitemap.channels', 'sitemap.index',
@@ -92,6 +100,45 @@ class SitemapCacheObserver
         foreach ($this->leagueStandingKeys($model) as $key) {
             Cache::forget($key);
         }
+
+        foreach ($this->teamCacheKeys($model) as $key) {
+            Cache::forget($key);
+        }
+    }
+
+    /**
+     * O'yinda qatnashgan jamoalarning sahifa kalitlari.
+     *
+     * `TeamController` "team.{slug}" kaliti bilan cache'laydi — slug bo'yicha,
+     * locale bo'yicha EMAS (sahifa mazmuni tilga bog'liq emas, faqat matnlar
+     * tarjima qilinadi). Shuning uchun wildcard kengaytirish bu yerda
+     * ishlamaydi va aniq slug'lar hisoblanadi.
+     *
+     * @return array<int, string>
+     */
+    protected function teamCacheKeys($model): array
+    {
+        if (! $model instanceof SportMatch) {
+            return [];
+        }
+
+        $ids = array_filter([
+            $model->home_team_id,
+            $model->away_team_id,
+            // O'yin boshqa jamoaga ko'chirilgan bo'lsa eski sahifa ham eskiradi
+            $model->getOriginal('home_team_id'),
+            $model->getOriginal('away_team_id'),
+        ]);
+
+        if ($ids === []) {
+            return [];
+        }
+
+        return Team::query()
+            ->whereIn('id', array_unique($ids))
+            ->pluck('slug')
+            ->map(fn (string $slug) => "team.{$slug}")
+            ->all();
     }
 
     /**

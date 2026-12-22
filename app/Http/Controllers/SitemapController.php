@@ -7,6 +7,7 @@ use App\Models\League;
 use App\Models\News;
 use App\Models\SportMatch;
 use App\Models\SportsCategory;
+use App\Models\Team;
 use App\Services\LanguageService;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
@@ -31,6 +32,7 @@ class SitemapController extends Controller
                 url('/sitemap-matches.xml'),
                 url('/sitemap-news.xml'),
                 url('/sitemap-standings.xml'),
+                url('/sitemap-teams.xml'),
             ];
 
             $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
@@ -278,6 +280,51 @@ class SitemapController extends Controller
 
                     foreach ($languages as $altLang) {
                         $href = route('standings.show', ['locale' => $altLang->code, 'league' => $league->slug]);
+                        $xml .= "    <xhtml:link rel=\"alternate\" hreflang=\"{$altLang->code}\" href=\"{$href}\" />\n";
+                    }
+
+                    $xml .= "  </url>\n";
+                }
+            }
+
+            $xml .= '</urlset>';
+
+            return $xml;
+        });
+
+        return response($xml, 200, ['Content-Type' => 'application/xml']);
+    }
+
+    /**
+     * Jamoa sahifalari.
+     *
+     * FAQAT o'yini bor jamoalar kiritiladi: backfill natijasida `teams` da
+     * nomi bir marta uchragan "yetim" yozuvlar ham bo'lishi mumkin — ularning
+     * sahifasi bo'sh bo'ladi va sitemap'ga tushmasligi kerak.
+     */
+    public function teams(): Response
+    {
+        $xml = Cache::remember('sitemap.teams', $this->cacheTtl, function () {
+            $languages = $this->languageService->getEnabled();
+
+            $teams = Team::query()
+                ->where(fn ($q) => $q->whereHas('homeMatches')->orWhereHas('awayMatches'))
+                ->orderBy('name')
+                ->cursor();
+
+            $xml = $this->openUrlset(true);
+
+            foreach ($teams as $team) {
+                foreach ($languages as $lang) {
+                    $loc = route('team.show', ['locale' => $lang->code, 'team' => $team->slug]);
+                    $xml .= "  <url>\n";
+                    $xml .= "    <loc>{$loc}</loc>\n";
+                    $xml .= '    <lastmod>'.($team->updated_at?->toDateString() ?? now()->toDateString())."</lastmod>\n";
+                    $xml .= "    <changefreq>weekly</changefreq>\n";
+                    $xml .= "    <priority>0.6</priority>\n";
+
+                    foreach ($languages as $altLang) {
+                        $href = route('team.show', ['locale' => $altLang->code, 'team' => $team->slug]);
                         $xml .= "    <xhtml:link rel=\"alternate\" hreflang=\"{$altLang->code}\" href=\"{$href}\" />\n";
                     }
 

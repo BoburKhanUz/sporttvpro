@@ -12,6 +12,7 @@ use App\Http\Controllers\NewsController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StandingsController;
 use App\Http\Controllers\StreamProxyController;
+use App\Http\Controllers\TeamController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\StreamCors;
@@ -42,6 +43,7 @@ Route::get('/sitemap-channels.xml', [SitemapController::class, 'channels'])->nam
 Route::get('/sitemap-matches.xml', [SitemapController::class, 'matches'])->name('sitemap.matches');
 Route::get('/sitemap-news.xml', [SitemapController::class, 'news'])->name('sitemap.news');
 Route::get('/sitemap-standings.xml', [SitemapController::class, 'standings'])->name('sitemap.standings');
+Route::get('/sitemap-teams.xml', [SitemapController::class, 'teams'])->name('sitemap.teams');
 Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
 /*
@@ -92,6 +94,10 @@ Route::prefix('{locale}')
         // Standings (turnir jadvallari)
         Route::get('/standings', [StandingsController::class, 'index'])->name('standings.index');
         Route::get('/standings/{league:slug}', [StandingsController::class, 'show'])->name('standings.show');
+
+        // Jamoa sahifasi — o'yinlar, natijalar, jadvaldagi o'rni.
+        // Ma'lumot to'liq o'z bazamizdan (matches + standings), tashqi so'rov yo'q.
+        Route::get('/team/{team:slug}', [TeamController::class, 'show'])->name('team.show');
 
         // News
         Route::get('/news', [NewsController::class, 'index'])->name('news.index');
