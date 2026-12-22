@@ -4,6 +4,7 @@ namespace App\Services\SportsData;
 
 use App\Models\League;
 use App\Models\SportMatch;
+use App\Services\Monitoring\AlertService;
 use App\Services\SportsData\Contracts\SportsDataProvider;
 use App\Services\SportsData\DTO\MatchDetailData;
 use App\Services\SportsData\Exceptions\ProviderException;
@@ -280,7 +281,7 @@ class SportsDataManager
                 throw $e;
             }
 
-            Log::error('SportsData: asosiy manba ishlamadi, zaxira driver ishga tushdi', array_merge(
+            $logContext = array_merge(
                 $e->context(),
                 $context,
                 [
@@ -290,7 +291,20 @@ class SportsDataManager
                     'fallback' => $fallback,
                     'message' => $e->getMessage(),
                 ],
-            ));
+            );
+
+            Log::error('SportsData: asosiy manba ishlamadi, zaxira driver ishga tushdi', $logContext);
+
+            // Ogohlantirish — ESPN hujjatlashtirilmagan endpoint, istalgan kuni
+            // o'zgarishi mumkin. Zaxiraga tushish "ishlashda davom etdik" demak,
+            // lekin bu JIMGINA sodir bo'lmasligi kerak: aks holda sayt oylab
+            // hisoblangan ma'lumot bilan ishlab, hech kim bilmay qolardi —
+            // aynan shu loyihani o'ldirgan naqsh.
+            app(AlertService::class)->providerBroken(
+                $provider->name(),
+                $e->getMessage(),
+                $logContext,
+            );
 
             return $fn($this->driver($fallback), $league);
         }

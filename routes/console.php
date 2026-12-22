@@ -1,5 +1,7 @@
 <?php
 
+use App\Services\Monitoring\AlertService;
+use Illuminate\Console\Scheduling\Event;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -13,87 +15,155 @@ Artisan::command('inspire', function () {
 | Scheduled Tasks
 |--------------------------------------------------------------------------
 |
-| onOneServer() — bir nechta web/worker node bo'lganda vazifa FAQAT bittasida
-| ishlasin. withoutOverlapping() bitta mashina ichidagi ustma-ust tushishni
-| to'xtatadi, lekin klasterda yetarli emas edi.
+| onOneServer()        — bir nechta node bo'lganda vazifa FAQAT bittasida ishlaydi.
+| withoutOverlapping() — bitta mashina ichidagi ustma-ust tushishni to'xtatadi.
+| onFailure()          — vazifa ishga tushdi-yu xato bilan tugadi -> Telegram.
+| pingOnSuccess/Failure — dead-man switch (Healthchecks.io).
 |
-| TODO (Faza 8 — monitoring): har bir vazifaga onFailure() hook qo'shilsin,
-| hozircha nosozlik faqat buyruqning o'z Log::error chaqiruvlaridan ko'rinadi.
+| NEGA IKKALA SIGNAL HAM KERAK:
+|   onFailure() faqat vazifa ISHGA TUSHGANDA ishlaydi. Agar cron butunlay
+|   o'lsa (konteyner ko'tarilmagan, scheduler qotgan), hech narsa ishlamaydi
+|   va onFailure() ham chaqirilmaydi — jimlik "hammasi joyida" dek ko'rinadi.
+|   Dead-man switch aynan shu holatni ushlaydi: ping kutilgan vaqtda kelmasa,
+|   tashqi xizmat O'ZI bizga xabar beradi.
+|
+|   Aynan shu bo'shliq tufayli `matches:fetch` oylab o'lik API kaliti bilan
+|   ishlab, "0 ta match yangilandi" deb xotirjam log yozib turgan edi.
+|
+| Sozlash: config/monitoring.php + .env (ALERT_TELEGRAM_*, HEARTBEAT_*).
+| Heartbeat URL bo'sh bo'lsa ping yuborilmaydi — xato bermaydi.
 |
 */
 
-// Stream health monitoring — runs every minute
-Schedule::command('stream:health-check')
-    ->everyMinute()
-    ->withoutOverlapping()
-    ->onOneServer()
-    ->runInBackground();
+/**
+ * Vazifaga monitoring qo'shadi: xato bo'lsa Telegram, tugagach heartbeat ping.
+ *
+ * @param  string  $heartbeat  config('monitoring.heartbeats.*') kaliti
+ */
+$monitor = function (Event $event, string $command, string $heartbeat): Event {
+    $event->onFailure(function () use ($command) {
+        app(AlertService::class)->commandFailed($command);
+    });
 
-// Analytics aggregation — runs every hour
-Schedule::command('analytics:aggregate')
-    ->hourly()
-    ->withoutOverlapping()
-    ->onOneServer()
-    ->runInBackground();
+    $url = config("monitoring.heartbeats.{$heartbeat}");
 
-// Analytics cleanup — delete events older than 30 days
-Schedule::command('analytics:cleanup --days=30')
-    ->daily()
-    ->at('03:00')
-    ->withoutOverlapping()
-    ->onOneServer();
+    if (filled($url)) {
+        $event->pingOnSuccess($url)->pingOnFailure(rtrim((string) $url, '/').'/fail');
+    }
 
-// News parser — RSS dan maqolalar tortib news_imports ga saqlaydi
-Schedule::command('news:parse')
-    ->everyThirtyMinutes()
-    ->withoutOverlapping()
-    ->onOneServer()
-    ->runInBackground()
-    ->appendOutputTo(storage_path('logs/news-parser.log'));
+    return $event;
+};
 
-// Match fixtures — TheSportsDB dan kelgusi 7 kunlik jadval (har 6 soat)
-Schedule::command('matches:fetch')
-    ->everySixHours()
-    ->withoutOverlapping()
-    ->onOneServer()
-    ->runInBackground()
-    ->appendOutputTo(storage_path('logs/matches-fetch.log'));
+// ── Oqim salomatligi — har daqiqada ────────────────────────────────────────
+$monitor(
+    Schedule::command('stream:health-check')
+        ->everyMinute()
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground(),
+    'stream:health-check',
+    'stream_health',
+);
 
-// Live score yangilash — bugungi matchlar natijasi (har 5 daqiqa)
-Schedule::command('matches:fetch --scores')
-    ->everyFiveMinutes()
-    ->withoutOverlapping()
-    ->onOneServer()
-    ->runInBackground();
+// ── Analitika agregatsiyasi — har soatda ───────────────────────────────────
+$monitor(
+    Schedule::command('analytics:aggregate')
+        ->hourly()
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground(),
+    'analytics:aggregate',
+    'analytics_aggregate',
+);
 
-// Match status yangilash — vaqti o'tgan matchlarni finished ga o'tkazadi
-Schedule::command('matches:finish')
-    ->everyFifteenMinutes()
-    ->withoutOverlapping()
-    ->onOneServer()
-    ->runInBackground();
+// ── Analitika tozalash — 30 kundan eski voqealar ───────────────────────────
+$monitor(
+    Schedule::command('analytics:cleanup --days=30')
+        ->daily()
+        ->at('03:00')
+        ->withoutOverlapping()
+        ->onOneServer(),
+    'analytics:cleanup',
+    'analytics_cleanup',
+);
 
-// Turnir jadvali — barcha faol ligalar uchun tashqi manbadan (har soatda)
-Schedule::command('standings:sync')
-    ->hourly()
-    ->withoutOverlapping()
-    ->onOneServer()
-    ->runInBackground()
-    ->appendOutputTo(storage_path('logs/standings-sync.log'));
+// ── Yangilik parseri — RSS dan news_imports ga ─────────────────────────────
+$monitor(
+    Schedule::command('news:parse')
+        ->everyThirtyMinutes()
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/news-parser.log')),
+    'news:parse',
+    'news_parse',
+);
 
-// Jadvalning "issiq" qismi — bugun o'yini bor ligalar o'yin soatlarida
-// har 10 daqiqada yangilanadi (o'yin tugashi bilan jadval darhol o'zgaradi)
-Schedule::command('standings:sync --priority')
-    ->everyTenMinutes()
-    ->between('14:00', '23:59')
-    ->withoutOverlapping()
-    ->onOneServer()
-    ->runInBackground();
+// ── O'yin jadvali — ESPN provider qatlami orqali (har 6 soat) ──────────────
+$monitor(
+    Schedule::command('matches:fetch')
+        ->everySixHours()
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/matches-fetch.log')),
+    'matches:fetch',
+    'matches_fetch',
+);
 
-// Hisoblangan jadval — tashqi manbasi yo'q ligalar uchun jadval yasaydi va
-// ESPN bermaydigan `form` ustunini to'ldiradi (kechasi, yuk kam paytda)
-Schedule::command('standings:compute')
-    ->dailyAt('04:00')
-    ->withoutOverlapping()
-    ->onOneServer()
-    ->runInBackground();
+// ── Jonli hisob — faqat bugun o'yini bor ligalar (har 5 daqiqa) ────────────
+$monitor(
+    Schedule::command('matches:fetch --scores')
+        ->everyFiveMinutes()
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground(),
+    'matches:fetch --scores',
+    'matches_scores',
+);
+
+// ── Match statusi — vaqti o'tganlarni finished ga ──────────────────────────
+$monitor(
+    Schedule::command('matches:finish')
+        ->everyFifteenMinutes()
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground(),
+    'matches:finish',
+    'matches_finish',
+);
+
+// ── Turnir jadvali — barcha faol ligalar (har soatda) ─────────────────────
+$monitor(
+    Schedule::command('standings:sync')
+        ->hourly()
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/standings-sync.log')),
+    'standings:sync',
+    'standings_sync',
+);
+
+// ── Jadvalning "issiq" qismi — o'yin soatlarida har 10 daqiqada ───────────
+$monitor(
+    Schedule::command('standings:sync --priority')
+        ->everyTenMinutes()
+        ->between('14:00', '23:59')
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground(),
+    'standings:sync --priority',
+    'standings_priority',
+);
+
+// ── Hisoblangan jadval — `form` ustunini to'ldiradi (kechasi) ─────────────
+$monitor(
+    Schedule::command('standings:compute')
+        ->dailyAt('04:00')
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground(),
+    'standings:compute',
+    'standings_compute',
+);

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Stream;
+use App\Services\Monitoring\AlertService;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -21,8 +22,12 @@ class CheckStreamHealth extends Command
      */
     protected int $maxFailures = 3;
 
-    public function handle(): int
+    private AlertService $alerts;
+
+    public function handle(AlertService $alerts): int
     {
+        $this->alerts = $alerts;
+
         $timeout = (int) $this->option('timeout');
         $query = Stream::active()->with('channel:id,name');
 
@@ -51,16 +56,38 @@ class CheckStreamHealth extends Command
             $stream->latency_ms = $result['latency'];
             $stream->response_code = $result['status_code'];
 
+            // Avvalgi holatni eslab qolamiz — ogohlantirish faqat HOLAT
+            // O'ZGARGANDA yuborilishi uchun (har daqiqada emas)
+            $wasOffline = (int) $stream->getOriginal('health_status') === 0;
+
             if ($result['healthy']) {
                 $stream->health_status = 1;
                 $stream->fail_count = 0;
                 $online++;
+
+                if ($wasOffline) {
+                    $this->alerts->streamRecovered(
+                        $stream->id,
+                        $this->streamLabel($stream),
+                    );
+                }
             } else {
                 $stream->fail_count = $stream->fail_count + 1;
 
                 // Only mark offline after consecutive failures
                 if ($stream->fail_count >= $this->maxFailures) {
                     $stream->health_status = 0;
+
+                    // Ogohlantirish AYNAN chegaraga yetganda — bir marta.
+                    // AlertService kalit bo'yicha bo'g'adi, shuning uchun
+                    // oqim soatlab oflayn tursa ham spam bo'lmaydi.
+                    if (! $wasOffline) {
+                        $this->alerts->streamOffline(
+                            $stream->id,
+                            $this->streamLabel($stream),
+                            $result['error'] ?: "HTTP {$result['status_code']}",
+                        );
+                    }
                 }
 
                 $offline++;
@@ -88,6 +115,14 @@ class CheckStreamHealth extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /** Ogohlantirishda ko'rinadigan nom: "[Kanal] Oqim nomi". */
+    private function streamLabel(Stream $stream): string
+    {
+        $channel = $stream->relationLoaded('channel') ? $stream->channel?->name : null;
+
+        return $channel ? "[{$channel}] {$stream->label}" : (string) $stream->label;
     }
 
     /**

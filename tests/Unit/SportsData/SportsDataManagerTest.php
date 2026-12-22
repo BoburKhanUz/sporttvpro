@@ -217,8 +217,14 @@ class SportsDataManagerTest extends TestCase
         $this->assertSame(1, $broken->standingsCalls);
         $this->assertSame(1, $computed->standingsCalls);
 
-        // ENG MUHIM TEKSHIRUV: jimgina o'tib ketilmadi
-        Log::shouldHaveReceived('error')->once()->withArgs(
+        // ENG MUHIM TEKSHIRUV: jimgina o'tib ketilmadi.
+        //
+        // atLeast()->once() — Faza 8 dan keyin zaxiraga tushish AlertService orqali
+        // ogohlantirish ham yuboradi, u esa o'z navbatida Log::error yozadi. Ya'ni
+        // 'error' endi IKKI marta chaqiriladi: (1) zaxira haqidagi texnik yozuv,
+        // (2) "ALERT [provider.broken.espn] ..." yozuvi. Quyidagi withArgs aynan
+        // BIRINCHISINI tekshiradi, shuning uchun tekshiruv kuchi saqlanadi.
+        Log::shouldHaveReceived('error')->atLeast()->once()->withArgs(
             fn (string $message, array $context) => str_contains($message, 'zaxira')
                 && ($context['provider'] ?? null) === 'espn'
                 && ($context['fallback'] ?? null) === 'computed'
@@ -226,6 +232,13 @@ class SportsDataManagerTest extends TestCase
                 // Asl xatoning konteksti ham saqlanib qolgan — yutilmagan
                 && ($context['reason'] ?? null) === 'not_json'
                 && str_contains((string) ($context['snippet'] ?? ''), 'permanently disabled')
+        );
+
+        // Faza 8: zaxiraga tushish ogohlantirish ham yuborishi SHART —
+        // aks holda sayt oylab hisoblangan ma'lumot bilan ishlab, hech kim
+        // bilmay qolardi (aynan shu loyihani o'ldirgan naqsh).
+        Log::shouldHaveReceived('error')->atLeast()->once()->withArgs(
+            fn (string $message) => str_contains($message, 'ALERT [provider.broken.espn]')
         );
     }
 
@@ -293,7 +306,12 @@ class SportsDataManagerTest extends TestCase
         $this->assertSame(1, $computed->fixturesCalls);
         $this->assertSame(1, $computed->liveCalls);
 
-        Log::shouldHaveReceived('error')->twice();
+        // Ikki marta zaxiraga tushdi (fixtures + liveScores), har biri uchun
+        // texnik yozuv + ALERT yozuvi = 4 ta error. Aniq sonni emas, ikkala
+        // operatsiya ham LOGLANGANINI tekshiramiz — bu testning asl maqsadi.
+        Log::shouldHaveReceived('error')->atLeast()->times(2)->withArgs(
+            fn (string $message) => str_contains($message, 'zaxira')
+        );
     }
 
     /* ─────────────────────────────────────────────────────
