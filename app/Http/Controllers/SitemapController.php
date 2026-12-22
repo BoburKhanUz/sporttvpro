@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Channel;
+use App\Models\League;
 use App\Models\News;
 use App\Models\SportMatch;
 use App\Models\SportsCategory;
@@ -29,6 +30,7 @@ class SitemapController extends Controller
                 url('/sitemap-channels.xml'),
                 url('/sitemap-matches.xml'),
                 url('/sitemap-news.xml'),
+                url('/sitemap-standings.xml'),
             ];
 
             $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
@@ -61,6 +63,7 @@ class SitemapController extends Controller
                 ['name' => 'live.index',    'priority' => '0.9', 'changefreq' => 'always'],
                 ['name' => 'matches.index', 'priority' => '0.8', 'changefreq' => 'hourly'],
                 ['name' => 'news.index',    'priority' => '0.8', 'changefreq' => 'hourly'],
+                ['name' => 'standings.index', 'priority' => '0.8', 'changefreq' => 'daily'],
                 ['name' => 'help',          'priority' => '0.4', 'changefreq' => 'monthly'],
                 ['name' => 'contact',       'priority' => '0.4', 'changefreq' => 'monthly'],
                 ['name' => 'privacy',       'priority' => '0.3', 'changefreq' => 'yearly'],
@@ -231,6 +234,51 @@ class SitemapController extends Controller
                             ]);
                             $xml .= "    <xhtml:link rel=\"alternate\" hreflang=\"{$altLang->code}\" href=\"".htmlspecialchars($href)."\" />\n";
                         }
+                    }
+
+                    $xml .= "  </url>\n";
+                }
+            }
+
+            $xml .= '</urlset>';
+
+            return $xml;
+        });
+
+        return response($xml, 200, ['Content-Type' => 'application/xml']);
+    }
+
+    /**
+     * Standings sitemap.
+     *
+     * Faqat `is_active` va `has_standings` bo'lgan ligalar uchun URL beriladi.
+     * Mavsum bo'yicha alohida URL yaratilmaydi — ?season=... faqat filtr,
+     * kanonik sahifa esa joriy mavsumni ko'rsatadi.
+     */
+    public function standings(): Response
+    {
+        $xml = Cache::remember('sitemap.standings', $this->cacheTtl, function () {
+            $languages = $this->languageService->getEnabled();
+            $leagues = League::active()
+                ->withStandings()
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->cursor();
+
+            $xml = $this->openUrlset(true);
+
+            foreach ($leagues as $league) {
+                foreach ($languages as $lang) {
+                    $loc = route('standings.show', ['locale' => $lang->code, 'league' => $league->slug]);
+                    $xml .= "  <url>\n";
+                    $xml .= "    <loc>{$loc}</loc>\n";
+                    $xml .= '    <lastmod>'.($league->updated_at?->toDateString() ?? now()->toDateString())."</lastmod>\n";
+                    $xml .= "    <changefreq>daily</changefreq>\n";
+                    $xml .= "    <priority>0.7</priority>\n";
+
+                    foreach ($languages as $altLang) {
+                        $href = route('standings.show', ['locale' => $altLang->code, 'league' => $league->slug]);
+                        $xml .= "    <xhtml:link rel=\"alternate\" hreflang=\"{$altLang->code}\" href=\"{$href}\" />\n";
                     }
 
                     $xml .= "  </url>\n";

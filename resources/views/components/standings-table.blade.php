@@ -1,0 +1,229 @@
+{{-- Turnir jadvali komponenti --}}
+{{-- Ishlatilishi: <x-standings-table :groups="$groups" :league="$league" :compact="false" /> --}}
+@props([
+    'groups',
+    'league' => null,
+    'compact' => false,
+])
+
+@php
+    // $groups: Collection<string $groupName, Collection<Standing>>
+    // collect() bilan o'raymiz — massiv kelsa ham isNotEmpty() ishlashi uchun (kalitlar saqlanadi).
+    $groupList = collect($groups ?? []);
+
+    // __() topilmagan kalitning O'ZINI qaytaradi. Ustun sarlavhalari qisqartma
+    // bo'lgani uchun tarjima yo'q bo'lsa "Played (abbr)" deb chiqib ketardi —
+    // shuning uchun har biriga zaxira (fallback) qiymat beramiz.
+    $abbr = function (string $key, string $fallback): string {
+        $value = __($key);
+
+        return (is_string($value) && $value !== $key) ? $value : $fallback;
+    };
+
+    // Zona legendasi faqat haqiqatan zona bor bo'lsa ko'rsatiladi.
+    $hasZones = false;
+    foreach ($groupList as $zoneProbeRows) {
+        foreach ($zoneProbeRows as $zoneProbeRow) {
+            if ($zoneProbeRow->zone !== null) {
+                $hasZones = true;
+                break 2;
+            }
+        }
+    }
+
+    // Yopishqoq (sticky) ustunlar uchun QATTIQ fon ranglari.
+    // Shaffof bg-white/[0.02] bu yerda ishlamaydi — scroll paytida matn ustma-ust tushadi.
+    // Qiymatlar #060918 asos ustiga oq qatlamning hisoblangan natijasi.
+    $stickyBg = 'bg-[#0b0e1d] group-hover:bg-[#0d101f]';
+    $stickyHeadBg = 'bg-[#0e1120]';
+
+    // Sticky ofsetlar inline style bilan beriladi — '#' ustuni kengligi va jamoa
+    // ustunining left qiymati PIKSELGACHA mos kelishi shart, aks holda scroll
+    // paytida ustunlar orasida bo'shliq yoki ustma-ustlik paydo bo'ladi.
+    // border-box tufayli border-l-2 kenglik ICHIDA hisoblanadi.
+    $posWidth = '2.25rem';
+@endphp
+
+@if($groupList->isNotEmpty())
+<div class="space-y-6">
+    @foreach($groupList as $groupName => $rows)
+    <div>
+        {{-- Guruh sarlavhasi — kalit '' bo'lsa ko'rsatilmaydi --}}
+        @if(filled($groupName))
+        <div class="flex items-center gap-2 mb-3">
+            <i class="fa-solid fa-layer-group text-[10px] text-red-500/60"></i>
+            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">{{ $groupName }}</h3>
+        </div>
+        @endif
+
+        <div class="rounded-2xl bg-white/[0.02] border border-white/[0.04] overflow-hidden">
+            {{-- MOBIL: gorizontal scroll + jamoa ustuni yopishqoq --}}
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm {{ $compact ? '' : 'min-w-[620px]' }}">
+                    <thead>
+                        <tr class="{{ $stickyHeadBg }} border-b border-white/[0.06]">
+                            <th scope="col"
+                                style="width: {{ $posWidth }}; left: 0;"
+                                class="sticky z-20 {{ $stickyHeadBg }} px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500 border-l-2 border-l-transparent">
+                                <span aria-hidden="true">#</span>
+                                <span class="sr-only">{{ __('Position') }}</span>
+                            </th>
+                            <th scope="col"
+                                style="left: {{ $posWidth }};"
+                                class="sticky z-20 {{ $stickyHeadBg }} px-3 py-2.5 text-start text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                {{ __('Team') }}
+                            </th>
+                            <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Played') }}">
+                                <span aria-hidden="true">{{ $abbr('Played (abbr)', 'P') }}</span>
+                                <span class="sr-only">{{ __('Played') }}</span>
+                            </th>
+
+                            @unless($compact)
+                            <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Won') }}">
+                                <span aria-hidden="true">{{ $abbr('Won (abbr)', 'W') }}</span>
+                                <span class="sr-only">{{ __('Won') }}</span>
+                            </th>
+                            <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Drawn') }}">
+                                <span aria-hidden="true">{{ $abbr('Drawn (abbr)', 'D') }}</span>
+                                <span class="sr-only">{{ __('Drawn') }}</span>
+                            </th>
+                            <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Lost') }}">
+                                <span aria-hidden="true">{{ $abbr('Lost (abbr)', 'L') }}</span>
+                                <span class="sr-only">{{ __('Lost') }}</span>
+                            </th>
+                            <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500 hidden sm:table-cell" title="{{ __('Goals') }}">
+                                <span aria-hidden="true">{{ $abbr('Goals (abbr)', 'G') }}</span>
+                                <span class="sr-only">{{ __('Goals') }}</span>
+                            </th>
+                            <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Goal Difference') }}">
+                                <span aria-hidden="true">{{ $abbr('Goal Difference (abbr)', 'GD') }}</span>
+                                <span class="sr-only">{{ __('Goal Difference') }}</span>
+                            </th>
+                            @endunless
+
+                            <th scope="col" class="px-3 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-300" title="{{ __('Points') }}">
+                                <span aria-hidden="true">{{ $abbr('Points (abbr)', 'Pts') }}</span>
+                                <span class="sr-only">{{ __('Points') }}</span>
+                            </th>
+
+                            @unless($compact)
+                            <th scope="col" class="px-3 py-2.5 text-start text-[10px] font-bold uppercase tracking-wider text-slate-500 hidden md:table-cell">
+                                {{ __('Form') }}
+                            </th>
+                            @endunless
+                        </tr>
+                    </thead>
+
+                    <tbody class="divide-y divide-white/[0.03]">
+                        @foreach($rows as $standing)
+                        @php
+                            // Himoya: relation yuklanmagan bo'lsa preventLazyLoading otib yubormasin.
+                            $team = $standing->relationLoaded('team') ? $standing->team : null;
+                            $teamName = $team?->display_name ?: ($team?->name ?: __('Team'));
+                            $teamLogo = $team?->logo_url;
+
+                            $zone = $standing->zone;
+                            $zoneBorder = match ($zone) {
+                                'promotion' => 'border-l-emerald-500/70',
+                                'relegation' => 'border-l-red-500/70',
+                                default => 'border-l-transparent',
+                            };
+
+                            $gd = (int) $standing->goal_diff;
+                            $gdLabel = ($gd > 0 ? '+' : '').$gd;
+                            $gdColor = $gd > 0 ? 'text-emerald-400/90' : ($gd < 0 ? 'text-red-400/90' : 'text-slate-500');
+
+                            $formArray = $standing->form_array;
+                        @endphp
+                        <tr class="group hover:bg-white/[0.03] transition-colors">
+                            {{-- # (position) — zona rangi shu yerda --}}
+                            <td style="width: {{ $posWidth }}; left: 0;"
+                                class="sticky z-10 {{ $stickyBg }} {{ $zoneBorder }} border-l-2 px-2 py-2.5 text-center transition-colors">
+                                <span class="text-xs font-bold text-slate-400 tabular-nums">{{ $standing->position }}</span>
+                            </td>
+
+                            {{-- Jamoa (logo + nom) --}}
+                            <td style="left: {{ $posWidth }};" class="sticky z-10 {{ $stickyBg }} px-3 py-2.5 transition-colors">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    @if($teamLogo)
+                                    <img src="{{ $teamLogo }}"
+                                         alt="{{ $teamName }}"
+                                         loading="lazy"
+                                         class="w-5 h-5 object-contain flex-shrink-0">
+                                    @else
+                                    <div class="w-5 h-5 rounded bg-white/[0.04] flex items-center justify-center flex-shrink-0" aria-hidden="true">
+                                        <i class="fa-solid fa-shield text-slate-700 text-[8px]"></i>
+                                    </div>
+                                    @endif
+                                    <span class="text-sm font-medium text-white truncate max-w-[9rem] sm:max-w-none">{{ $teamName }}</span>
+                                </div>
+                            </td>
+
+                            {{-- Played --}}
+                            <td class="px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->played }}</td>
+
+                            @unless($compact)
+                            <td class="px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->won }}</td>
+                            <td class="px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->drawn }}</td>
+                            <td class="px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->lost }}</td>
+                            <td class="px-2 py-2.5 text-center text-xs text-slate-500 tabular-nums whitespace-nowrap hidden sm:table-cell">
+                                {{ $standing->goals_for }}<span class="text-slate-700">:</span>{{ $standing->goals_against }}
+                            </td>
+                            <td class="px-2 py-2.5 text-center text-xs font-medium tabular-nums {{ $gdColor }}">{{ $gdLabel }}</td>
+                            @endunless
+
+                            {{-- Points --}}
+                            <td class="px-3 py-2.5 text-center">
+                                <span class="text-sm font-black text-white tabular-nums">{{ $standing->points }}</span>
+                            </td>
+
+                            @unless($compact)
+                            {{-- Forma — ESPN form bermaydi, bo'sh bo'lishi NORMAL --}}
+                            <td class="px-3 py-2.5 hidden md:table-cell">
+                                @if(count($formArray))
+                                <div class="flex items-center gap-1">
+                                    @foreach($formArray as $result)
+                                    @php
+                                        $formColor = match ($result) {
+                                            'W' => 'bg-emerald-500',
+                                            'D' => 'bg-slate-500',
+                                            default => 'bg-red-500',
+                                        };
+                                        $formLabel = match ($result) {
+                                            'W' => __('Won'),
+                                            'D' => __('Drawn'),
+                                            default => __('Lost'),
+                                        };
+                                    @endphp
+                                    <span class="w-2 h-2 rounded-full {{ $formColor }} flex-shrink-0" title="{{ $formLabel }}">
+                                        <span class="sr-only">{{ $formLabel }}</span>
+                                    </span>
+                                    @endforeach
+                                </div>
+                                @endif
+                            </td>
+                            @endunless
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    @endforeach
+
+    {{-- Zona legendasi --}}
+    @if($hasZones && ! $compact)
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-[11px] text-slate-500">
+        <span class="inline-flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/70" aria-hidden="true"></span>
+            {{ __('Promotion') }}
+        </span>
+        <span class="inline-flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-sm bg-red-500/70" aria-hidden="true"></span>
+            {{ __('Relegation') }}
+        </span>
+    </div>
+    @endif
+</div>
+@endif

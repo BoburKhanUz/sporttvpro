@@ -3,9 +3,11 @@
 namespace App\Observers;
 
 use App\Models\Channel;
+use App\Models\League;
 use App\Models\News;
 use App\Models\SportMatch;
 use App\Models\SportsCategory;
+use App\Models\Standing;
 use Illuminate\Support\Facades\Cache;
 
 class SitemapCacheObserver
@@ -17,6 +19,10 @@ class SitemapCacheObserver
         News::class => [
             'sitemap.news', 'sitemap.index',
             'home.news.*', 'home.featured.*',
+            // AUDIT: HomeController kategoriyalarni 3600s cache'laydi. Yangi
+            // maqola chiqqanda uning sport kategoriyasi bosh sahifada bir
+            // soatgacha ko'rinmay turardi — shuning uchun bu kalit ham tozalanadi.
+            'home.categories',
         ],
         SportMatch::class => [
             'sitemap.matches', 'sitemap.index',
@@ -29,6 +35,17 @@ class SitemapCacheObserver
         SportsCategory::class => [
             'sitemap.pages', 'sitemap.index',
             'home.categories',
+        ],
+        // Liga o'zgarsa (is_active / has_standings / slug / nom) sitemap'dagi
+        // URL ro'yxati ham, ro'yxat sahifasi ham eskiradi.
+        League::class => [
+            'sitemap.standings', 'sitemap.index',
+            'standings.index',
+        ],
+        // Standing qatorlari sitemap URL ro'yxatiga ta'sir qilmaydi (u League'ning
+        // has_standings ustuniga tayanadi), faqat jadval sahifalari eskiradi.
+        Standing::class => [
+            'standings.index',
         ],
     ];
 
@@ -71,15 +88,80 @@ class SitemapCacheObserver
                 Cache::forget($key);
             }
         }
+
+        foreach ($this->leagueStandingKeys($model) as $key) {
+            Cache::forget($key);
+        }
+    }
+
+    /**
+     * Liga sahifasining "standings.{slug}.{season}" kalitlarini hisoblab beradi.
+     *
+     * DIQQAT: preventLazyLoading() yoqilgani uchun $standing->league ni O'QIMAYMIZ —
+     * slug va mavsumlar to'g'ridan-to'g'ri so'rov bilan olinadi.
+     * Shuni ham bilib qo'ying: Standing qatorlari ko'pincha upsert() bilan
+     * yoziladi, upsert esa model eventlarini UMUMAN ishga tushirmaydi. Shuning
+     * uchun sinxronizatsiya buyrug'i o'zi ham cache'ni tozalashi kerak.
+     *
+     * @return array<int, string>
+     */
+    protected function leagueStandingKeys($model): array
+    {
+        if ($model instanceof League) {
+            $leagueId = $model->getKey();
+            $slugs = array_filter([
+                $model->slug,
+                // slug o'zgargan bo'lsa eski kalit ham tozalanishi kerak
+                $model->getOriginal('slug'),
+            ]);
+        } elseif ($model instanceof Standing) {
+            $leagueId = $model->league_id;
+            $slugs = array_filter([League::whereKey($leagueId)->value('slug')]);
+        } else {
+            return [];
+        }
+
+        if (! $leagueId || ! $slugs) {
+            return [];
+        }
+
+        $seasons = Standing::where('league_id', $leagueId)
+            ->distinct()
+            ->pluck('season')
+            ->all();
+
+        if ($model instanceof Standing && $model->season) {
+            $seasons[] = $model->season;
+        }
+        if ($model instanceof League && $model->current_season) {
+            $seasons[] = $model->current_season;
+        }
+
+        $keys = [];
+        foreach (array_unique($slugs) as $slug) {
+            // mavsumsiz (standart) kalit
+            $keys[] = "standings.{$slug}";
+            foreach (array_unique($seasons) as $season) {
+                $keys[] = "standings.{$slug}.{$season}";
+            }
+        }
+
+        return $keys;
     }
 
     /**
      * Clear all sitemap + page caches.
+     *
+     * ESLATMA: hozircha hech qayerdan chaqirilmaydi. Ataylab saqlanmoqda —
+     * FinishMatchesCommand (va boshqa ommaviy sinxronizatsiya buyruqlari)
+     * uni ishlatishi rejalashtirilgan, chunki ular yozuvlarni ommaviy
+     * (upsert/update) yangilaydi va model eventlari ishga tushmaydi.
+     * O'CHIRMANG.
      */
     public static function clearAll(): void
     {
         $keys = ['sitemap.index', 'sitemap.pages', 'sitemap.channels', 'sitemap.matches', 'sitemap.news',
-            'home.matches', 'home.categories'];
+            'sitemap.standings', 'home.matches', 'home.categories', 'standings.index'];
 
         $localeCodes = Cache::get('languages.enabled_codes', ['en', 'uz', 'ru', 'es', 'ar']);
         foreach ($localeCodes as $code) {

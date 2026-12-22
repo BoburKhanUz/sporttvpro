@@ -4,13 +4,19 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ChannelController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LiveController;
 use App\Http\Controllers\MatchController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\StandingsController;
 use App\Http\Controllers\StreamProxyController;
+use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\StreamCors;
+use App\Services\LanguageService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -18,9 +24,10 @@ use Illuminate\Support\Facades\Route;
 | Redirect root to default locale
 |--------------------------------------------------------------------------
 */
-Route::get('/', function (\Illuminate\Http\Request $request) {
-    $langService = app(\App\Services\LanguageService::class);
+Route::get('/', function (Request $request) {
+    $langService = app(LanguageService::class);
     $locale = $langService->detectFromRequest($request);
+
     return redirect()->route('home', ['locale' => $locale]);
 });
 
@@ -34,6 +41,7 @@ Route::get('/sitemap-pages.xml', [SitemapController::class, 'pages'])->name('sit
 Route::get('/sitemap-channels.xml', [SitemapController::class, 'channels'])->name('sitemap.channels');
 Route::get('/sitemap-matches.xml', [SitemapController::class, 'matches'])->name('sitemap.matches');
 Route::get('/sitemap-news.xml', [SitemapController::class, 'news'])->name('sitemap.news');
+Route::get('/sitemap-standings.xml', [SitemapController::class, 'standings'])->name('sitemap.standings');
 Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
 /*
@@ -42,7 +50,7 @@ Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 |--------------------------------------------------------------------------
 */
 Route::prefix('stream-proxy')
-    ->middleware(['throttle:120,1', \App\Http\Middleware\StreamCors::class])
+    ->middleware(['throttle:120,1', StreamCors::class])
     ->group(function () {
         Route::get('/{stream}/manifest.m3u8', [StreamProxyController::class, 'manifest'])->name('stream.proxy.manifest');
         Route::get('/{stream}/segment', [StreamProxyController::class, 'segment'])->name('stream.proxy.segment');
@@ -80,6 +88,10 @@ Route::prefix('{locale}')
         // Matches
         Route::get('/matches/{sport?}', [MatchController::class, 'index'])->name('matches.index');
         Route::get('/match/{match:slug}', [MatchController::class, 'show'])->name('matches.show');
+
+        // Standings (turnir jadvallari)
+        Route::get('/standings', [StandingsController::class, 'index'])->name('standings.index');
+        Route::get('/standings/{league:slug}', [StandingsController::class, 'show'])->name('standings.show');
 
         // News
         Route::get('/news', [NewsController::class, 'index'])->name('news.index');
@@ -125,7 +137,7 @@ Route::prefix('{locale}')
                 'canonicalUrl' => url()->current(),
             ]);
         })->name('contact');
-        Route::post('/contact', [\App\Http\Controllers\ContactController::class, 'send'])->middleware('throttle:5,10')->name('contact.send');
+        Route::post('/contact', [ContactController::class, 'send'])->middleware('throttle:5,10')->name('contact.send');
     });
 
 /*
@@ -145,12 +157,13 @@ Route::prefix('admin')->name('admin.')->middleware(['web'])->group(function () {
     });
 
     // Protected routes (admin only)
-    Route::middleware(['auth', \App\Http\Middleware\EnsureUserIsAdmin::class])->group(function () {
+    Route::middleware(['auth', EnsureUserIsAdmin::class])->group(function () {
         Route::post('/logout', [Admin\AuthController::class, 'logout'])->name('logout');
         Route::post('/locale/{locale}', function (string $locale) {
             if (in_array($locale, ['en', 'uz', 'ru', 'es', 'ar'])) {
                 session(['admin_locale' => $locale]);
             }
+
             return back();
         })->name('locale');
 

@@ -3,9 +3,11 @@
 namespace App\Providers;
 
 use App\Models\Channel;
+use App\Models\League;
 use App\Models\News;
 use App\Models\SportMatch;
 use App\Models\SportsCategory;
+use App\Models\Standing;
 use App\Observers\SitemapCacheObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -62,5 +64,11 @@ class AppServiceProvider extends ServiceProvider
         SportMatch::observe($observer);
         Channel::observe($observer);
         SportsCategory::observe($observer);
+        // DIQQAT: Standing qatorlari `standings:sync` da upsert() bilan yoziladi,
+        // upsert esa model eventlarini ISHGA TUSHIRMAYDI. Shuning uchun bu kuzatuv
+        // faqat admin paneli / qo'lda tahrirlash uchun; ommaviy sinxronizatsiyada
+        // cache'ni SyncStandingsCommand o'zi tozalaydi.
+        League::observe($observer);
+        Standing::observe($observer);
     }
 }
