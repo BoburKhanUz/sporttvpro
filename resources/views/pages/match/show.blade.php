@@ -201,6 +201,27 @@
                 @endif
             </section>
             @endif
+
+            {{-- Tafsilot bloklari — `matches:sync-details` cron to'ldiradi.
+                 $detail null bo'lishi NORMAL: cron hali yurmagan, yoki o'yin
+                 ESPN qoplamagan ligada. Har bir komponent o'z blokini
+                 bo'sh bo'lsa umuman chizmaydi. --}}
+            @if($detail)
+                @if($detail->hasForm())
+                    <x-match-form :detail="$detail" />
+                @endif
+
+                @if($detail->hasH2h())
+                    <x-match-h2h :detail="$detail" :match="$match" />
+                @endif
+
+                {{-- Sostav ko'pincha bo'sh: ESPN uni kikoffga ~1 soat
+                     qolganda beradi. hasLineups() haqiqiy o'yinchi borligini
+                     tekshiradi, shunchaki massiv bo'shligini emas. --}}
+                @if($detail->hasLineups())
+                    <x-match-lineups :detail="$detail" />
+                @endif
+            @endif
         </div>
 
         {{-- Sidebar --}}

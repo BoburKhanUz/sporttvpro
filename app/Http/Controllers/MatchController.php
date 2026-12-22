@@ -7,6 +7,7 @@ use App\Models\SportMatch;
 use App\Models\SportsCategory;
 use App\Models\Standing;
 use App\Services\SeoService;
+use App\Services\SportsData\DTO\MatchDetailData;
 use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -18,6 +19,9 @@ class MatchController extends Controller
 
     /** O'ynayotgan jamoa atrofidan olinadigan qatorlar soni (± o'rin). */
     protected const MINI_STANDINGS_SPREAD = 2;
+
+    /** Tafsilot (forma/H2H/sostav) sahifa keshi — tashqi so'rov EMAS, DB o'qishi. */
+    protected const MATCH_DETAIL_TTL = 300;
 
     public function __construct(
         protected SeoService $seoService,
@@ -86,6 +90,10 @@ class MatchController extends Controller
             'league',
             'primaryChannel.activeStreams',
             'channels' => fn ($q) => $q->active()->with('activeStreams'),
+            // Sostav/forma/H2H — `matches:sync-details` cron tomonidan to'ldiriladi.
+            // Yo'q bo'lishi XATO EMAS: cron hali yurmagan yoki o'yin ESPN
+            // qoplamagan ligada bo'lishi mumkin.
+            'detail',
         ]);
 
         abort_if(in_array($match->status, ['cancelled']), 404);
@@ -143,6 +151,11 @@ class MatchController extends Controller
             ? $this->highlightedTeamNames($miniStandings, $match)
             : [];
 
+        // Tafsilot bloklari: forma, H2H, sostav, voqealar.
+        // DTO qaytadi (model emas) — view'lar bir xil shakl bilan ishlashi uchun.
+        // null = cron hali tafsilot saqlamagan yoki hamma blok bo'sh.
+        $detail = $this->matchDetail($match);
+
         $title = $match->meta_title ?? __(':home vs :away Live Stream', ['home' => $match->home_team, 'away' => $match->away_team]);
         $description = $match->meta_description ?? __('Watch :home vs :away live stream on SPORTTV.PRO', ['home' => $match->home_team, 'away' => $match->away_team]);
 
@@ -151,8 +164,39 @@ class MatchController extends Controller
 
         return view('pages.match.show', compact(
             'match', 'streams', 'watchChannel', 'relatedMatches', 'seo', 'hreflangs',
-            'miniStandings', 'miniStandingsTeams', 'standingsLeague'
+            'miniStandings', 'miniStandingsTeams', 'standingsLeague', 'detail'
         ));
+    }
+
+    /* ──────────────────── O'yin tafsiloti ──────────────────── */
+
+    /**
+     * Saqlangan tafsilotni DTO sifatida qaytaradi.
+     *
+     * Ma'lumot `match_details` jadvalidan o'qiladi — bu yerda TASHQI SO'ROV
+     * YO'Q. Tashqi so'rovni `matches:sync-details` cron bajaradi, aks holda
+     * har bir tashrif ESPN'ga so'rov bo'lib, `PoliteClient` ning daqiqasiga
+     * 20 so'rov chegarasi darhol tugardi.
+     *
+     * Cache kaliti `matches:sync-details` tomonidan tozalanadi — yangi
+     * tafsilot TTL kutmasdan darhol ko'rinadi.
+     */
+    protected function matchDetail(SportMatch $match): ?MatchDetailData
+    {
+        if (! $match->relationLoaded('detail') || $match->detail === null) {
+            return null;
+        }
+
+        $data = $this->cached(
+            "match.detail.{$match->id}",
+            self::MATCH_DETAIL_TTL,
+            fn () => $match->detail->toData()->toArray(),
+        );
+
+        $detail = MatchDetailData::fromArray((array) $data);
+
+        // Hamma blok bo'sh bo'lsa view uchun null — bo'sh karta chiqmasin
+        return $detail->isEmpty() ? null : $detail;
     }
 
     /* ──────────────────── Mini turnir jadvali ──────────────────── */
