@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 class SportMatch extends Model
@@ -141,6 +142,18 @@ class SportMatch extends Model
     public function awayTeam(): BelongsTo
     {
         return $this->belongsTo(Team::class, 'away_team_id');
+    }
+
+    /**
+     * Batafsil ma'lumot (sostav, forma, H2H, voqealar).
+     *
+     * ALOHIDA jadvalda: bitta o'yin uchun ~40 KB JSON, va u faqat match
+     * sahifasida kerak. `matches` ga qo'shilsa har bir ro'yxat so'rovi
+     * o'sha blob'ni ham sudrab yurardi.
+     */
+    public function detail(): HasOne
+    {
+        return $this->hasOne(MatchDetail::class, 'match_id');
     }
 
     /* ── Helpers ── */

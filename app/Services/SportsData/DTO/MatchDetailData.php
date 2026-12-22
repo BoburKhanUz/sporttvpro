@@ -55,6 +55,18 @@ final readonly class MatchDetailData
         // Qonuniy sabablarga ko'ra ba'zi hududlarda ko'rsatilmasligi mumkin —
         // shuning uchun bo'sh massiv emas, alohida nullable maydon.
         public ?array $odds = null,
+
+        // Ikki jamoaning o'zaro uchrashuvlari (head-to-head).
+        // ESPN: `seasonseries[]` — jonli tekshirilgan (2026-12-22), tuzilishi:
+        //   summary       "AVL leads series 3-0-2"
+        //   seriesScore   "3-2-0"
+        //   shortSummary  "Last 5 Matchups"
+        //   events[]      har birida `date`, `statusType`, va `competitors[]`
+        //                 (`homeAway`, `score`, `winner`, `team.displayName`)
+        // DIQQAT: `lastFiveGames` dan FARQ QILADI — u har bir jamoaning
+        // IXTIYORIY raqibga qarshi oxirgi 5 o'yini, bu esa faqat shu IKKI
+        // jamoa o'rtasidagi uchrashuvlar.
+        public array $h2h = [],
     ) {}
 
     /**
@@ -64,22 +76,57 @@ final readonly class MatchDetailData
      */
     public function isEmpty(): bool
     {
-        return $this->lineups === []
+        // lineups uchun hasLineups() — chunki ESPN o'yinchisiz "jamoa qobig'ini"
+        // ham qaytaradi va sodda `=== []` tekshiruvi uni to'la deb hisoblardi
+        return ! $this->hasLineups()
             && $this->lastFiveGames === []
             && $this->broadcasts === []
             && $this->standings === []
             && $this->events === []
+            && $this->h2h === []
             && ($this->odds === null || $this->odds === []);
     }
 
+    /**
+     * Sostavda HAQIQATAN o'yinchi bormi.
+     *
+     * DIQQAT: `lineups !== []` ni tekshirish YETARLI EMAS. ESPN kelajakdagi
+     * o'yinda ham `rosters` massivini qaytaradi — ichida har bir jamoa uchun
+     * bittadan element bo'ladi, lekin `roster` kaliti UMUMAN BO'LMAYDI
+     * (jonli tekshirilgan 2026-12-22: 2 ta element, 0 ta o'yinchi).
+     * Sodda tekshiruv natijasida sahifada bo'sh sostav bloki chiqardi.
+     */
     public function hasLineups(): bool
     {
-        return $this->lineups !== [];
+        foreach ($this->lineups as $team) {
+            if (! is_array($team)) {
+                continue;
+            }
+
+            // Futbol: rosters[].roster[] · ba'zi sportlarda athletes[]
+            $players = $team['roster'] ?? $team['athletes'] ?? [];
+
+            if (is_array($players) && $players !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function hasEvents(): bool
     {
         return $this->events !== [];
+    }
+
+    public function hasH2h(): bool
+    {
+        return $this->h2h !== [];
+    }
+
+    public function hasForm(): bool
+    {
+        return $this->lastFiveGames !== [];
     }
 
     /**
@@ -96,6 +143,7 @@ final readonly class MatchDetailData
             'standings' => $this->standings,
             'events' => $this->events,
             'odds' => $this->odds,
+            'h2h' => $this->h2h,
         ];
     }
 
@@ -114,6 +162,7 @@ final readonly class MatchDetailData
             standings: (array) ($data['standings'] ?? []),
             events: (array) ($data['events'] ?? []),
             odds: isset($data['odds']) ? (array) $data['odds'] : null,
+            h2h: (array) ($data['h2h'] ?? []),
         );
     }
 }

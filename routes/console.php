@@ -167,3 +167,28 @@ $monitor(
     'standings:compute',
     'standings_compute',
 );
+
+// ── O'yin tafsilotlari: sostav, forma, H2H ────────────────────────────────
+// Yaqin boshlanadigan o'yinlar uchun har 15 daqiqada. ESPN sostavni kikoffga
+// ~1 soat qolganda beradi, shuning uchun undan oldin so'rash deyarli bekor —
+// qamrov config('sports_data.details.soon_hours') bilan cheklangan.
+$monitor(
+    Schedule::command('matches:sync-details')
+        ->everyFifteenMinutes()
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground(),
+    'matches:sync-details',
+    'match_details',
+);
+
+// ── Jonli o'yinlar tafsiloti — voqealar lentasi tez o'zgaradi ─────────────
+$monitor(
+    Schedule::command('matches:sync-details --live')
+        ->everyTwoMinutes()
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground(),
+    'matches:sync-details --live',
+    'match_details_live',
+);

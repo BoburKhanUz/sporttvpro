@@ -83,6 +83,8 @@ return [
         'standings_sync' => env('HEARTBEAT_STANDINGS_SYNC'),
         'standings_priority' => env('HEARTBEAT_STANDINGS_PRIORITY'),
         'standings_compute' => env('HEARTBEAT_STANDINGS_COMPUTE'),
+        'match_details' => env('HEARTBEAT_MATCH_DETAILS'),
+        'match_details_live' => env('HEARTBEAT_MATCH_DETAILS_LIVE'),
     ],
 
     /*

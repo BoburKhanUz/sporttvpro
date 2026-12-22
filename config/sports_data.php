@@ -346,4 +346,31 @@ return [
         'max_days' => 30,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | O'yin tafsilotlari (matches:sync-details)
+    |--------------------------------------------------------------------------
+    |
+    | Tafsilot = sostav, forma, H2H, voqealar. Har bir o'yin uchun ALOHIDA
+    | tashqi so'rov kerak, shuning uchun qamrov ataylab tor:
+    |
+    |   soon_hours    — necha soat ichida boshlanadigan o'yinlar olinadi.
+    |                   ESPN sostavni kikoffga ~1 soat qolganda beradi
+    |                   (jonli tekshirilgan: kelajakdagi o'yinda rosters bo'sh),
+    |                   shuning uchun undan oldin so'rash deyarli bekor.
+    |   stale_minutes — shuncha vaqtdan eski tafsilot qayta so'raladi.
+    |   max_per_run   — bitta ishga tushishdagi so'rov chegarasi.
+    |                   providers.espn.rate_limit (daqiqasiga ~20) bilan solishtiring.
+    |
+    */
+
+    'details' => [
+        'soon_hours' => env('SPORTS_DATA_DETAILS_SOON_HOURS', 6),
+        'stale_minutes' => env('SPORTS_DATA_DETAILS_STALE_MINUTES', 10),
+        'max_per_run' => env('SPORTS_DATA_DETAILS_MAX_PER_RUN', 30),
+        // Match sahifasi tafsilotni bazadan o'qiydi; bu TTL faqat o'sha
+        // o'qishni keshlaydi (tashqi so'rov EMAS)
+        'page_cache_ttl' => env('SPORTS_DATA_DETAILS_PAGE_TTL', 300),
+    ],
+
 ];

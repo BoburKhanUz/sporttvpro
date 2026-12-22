@@ -988,6 +988,10 @@ class EspnProvider implements SportsDataProvider
             standings: $this->detailStandings($payload),
             events: (array) (data_get($payload, 'keyEvents') ?? data_get($payload, 'commentary') ?? []),
             odds: $this->detailOdds($payload),
+            // H2H — `seasonseries`. Jonli tekshirilgan (2026-12-22): har bir
+            // element `summary` ("AVL leads series 3-0-2"), `seriesScore` va
+            // `events[]` (ichida `competitors[]` + `score`) beradi.
+            h2h: (array) (data_get($payload, 'seasonseries') ?? []),
         );
     }
 
