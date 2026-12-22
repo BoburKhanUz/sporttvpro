@@ -58,6 +58,10 @@ php artisan analytics:cleanup --days=30         # eski analitika ma'lumotini toz
 # Yangiliklar
 php artisan news:parse                          # RSS manbalardan news_imports ga
 php artisan news:check-sources                  # 53 ta RSS manba URL ini tekshiradi
+php artisan news:translate                      # pending importlarni navbatga tashlaydi
+php artisan news:translate --limit=1 --sync     # bitta maqolani navbatsiz, shu yerda (sinov)
+php artisan imports:reap                        # 'processing' da qotgan importlarni tiklaydi
+php artisan imports:reap --dry-run
 
 php artisan migrate
 php artisan cache:clear
@@ -104,9 +108,94 @@ enum — `ar` uchun `rtl`), **`status`** (boolean, indeksli), `is_default`, `sor
 
 ### Ko'p tilli yangiliklar
 `News` — ota yozuv (kategoriya, status, rasm, published_at). Har bir til uchun kontent
-`NewsTranslation` da (title, slug, body), `language_id` bo'yicha kalitlanadi.
-Tarjimalarni doim eager-load qiling:
+`NewsTranslation` da (`title`, `slug`, `content`, `meta_description`), `language_id`
+bo'yicha kalitlanadi. Tarjimalarni doim eager-load qiling:
 `->with(['translations' => fn($q) => $q->where('language_id', $langId)])`.
+
+### Yangilik tarjimasi (`app/Services/Translation/`)
+To'liq hujjat: **[docs/TRANSLATION.md](docs/TRANSLATION.md)**.
+
+```
+news:parse → news_imports(status=pending) → news:translate (dispatcher)
+  → TranslateNewsImportJob (queue) → Claude API (1 so'rov = BARCHA tillar)
+  → News + NewsTranslation × N til → status=completed
+```
+
+> ⚠️ **n8n ESKIRGAN.** Ilgari `pending` dan keyingi bo'g'in tashqi n8n
+> workflow'ida edi va **repoda umuman yo'q edi** — CI'da sinab bo'lmasdi,
+> monitoring qamramasdi va n8n o'chganda `pending` qatorlar **jimgina
+> to'planaverardi**. Endi tarjima Laravel ichida. Eski API
+> (`app/Http/Controllers/Api/NewsImportController.php`) orqaga moslik uchun
+> **hali ishlaydi** — buzmang; o'chirish shartlari `docs/n8n-integration.md`
+> boshidagi banner'da. Ikkala yo'lni bir vaqtda yoqmang (ikki marta tarjima =
+> ikki marta to'lov).
+
+Sport provider qatlami bilan bir xil naqsh: job va controller API klientiga
+**hech qachon to'g'ridan-to'g'ri bog'lanmaydi**, faqat `Translator` interfeysi,
+`TranslationRequest` va `TranslatedArticle` bilan ishlaydi.
+
+```
+app/Services/Translation/
+├── Contracts/Translator.php        // translate / supports / name
+├── DTO/TranslationRequest.php      // news_imports qatori → normallashtirilgan so'rov
+├── DTO/TranslatedArticle.php       // til → title/slug/body/meta_description + meta
+├── Exceptions/TranslationException.php
+└── ClaudeTranslator.php            // anthropic-ai/sdk driveri
+```
+
+Yagona sozlama nuqtasi — `config/translation.php` (enabled, driver, model,
+max_tokens, timeout, target_languages, cache_ttl, style, glossary, retry, batch).
+
+**Ikkita qoida, ikkalasi ham jimgina sinishga qarshi:**
+
+1. **`catch { return null; }` TAQIQLANGAN.** Bu qatlamda "bo'sh natija" degan
+   tushuncha YO'Q: tarjima ya bo'ldi, ya `TranslationException` otildi.
+   `isRetryable()` ni tekshiring — `true` → `release($e->retryAfter())`,
+   `false` → `fail()`. `TranslatedArticle` qaytsa, so'ralgan **har bir** til
+   to'liq kelgani kafolatlangan (aks holda `incompleteResponse()` otiladi).
+2. **System prompt har so'rovda bayt-ma-bayt bir xil bo'lsin.** `glossary` va
+   `style` promptga o'zgarishsiz tushadi; ularni maqolaga qarab o'zgartirsangiz
+   prompt keshi o'qilmaydi. Maqolaga xos narsalar user xabariga boradi.
+   Opus 4.8 da keshlanadigan minimal prefiks — **4096 token**; undan qisqa
+   prompt **jimgina** keshlanmaydi (xato bermaydi, `cache_creation_input_tokens
+   = 0`). `glossary` ataylab katta — u promptni shu chegaradan o'tkazadi.
+
+**DTO → ustun nomlari mos kelmaydi:** `body` → `content`, `metaDescription` →
+`meta_description`. Bazaga yozishda `toArray()` emas,
+`TranslatedArticle::toTranslationAttributes()` ishlating.
+
+**Xarajat:** har bir maqola barcha faol tillarga (hozir 5 ta til, manba
+chiqarilganda 4 ta tarjima) o'girilganda Claude API'ga **haqiqiy pul** ketadi.
+Dispatcher har 10 daqiqada ishlaydi, asosiy cheklovchi —
+`TRANSLATION_DISPATCH_LIMIT`. Modelni almashtirish narxni sezilarli
+o'zgartiradi (va prompt keshini bekor qiladi). To'xtatish tugmasi:
+`TRANSLATION_ENABLED=false`.
+
+> **Sozlama HAR DOIM config fayliga qo'shilsin, `env()` bilan o'qilmasin.**
+> `AppServiceProvider::register()` config fayllaridan tashqarida, va
+> `php artisan config:cache` ishlatilgan production'da u yerdagi `env()` doim
+> `null` qaytaradi. Anthropic kaliti shu sababli `config/services.php`
+> (`services.anthropic.key`) ga ko'chirildi — ilgari u to'g'ridan-to'g'ri
+> `env('ANTHROPIC_API_KEY')` dan o'qilardi va keshlangan config'da bo'sh ketib
+> har bir tarjimani 401 bilan yiqitardi.
+
+**Testlar tarmoqqa CHIQMAYDI — uch qavatda soxtalashtiriladi:**
+- `tests/Feature/TranslateNewsImportJobTest.php` — `FakeTranslator implements
+  Translator` job'ning `handle()` iga QO'LDA uzatiladi (job mantig'i: status
+  o'tishlari, release/fail, DB yozish).
+- `tests/Feature/TranslationPipelineTest.php` — tarjimon KONTEYNERGA
+  bog'lanadi (`$this->app->instance(Translator::class, ...)`) va job
+  `dispatchSync()` bilan ishga tushadi, ya'ni binding + buyruq + job + DB
+  birgalikda tekshiriladi. Shu yerda **atomarlik** testi bor: bitta import ikki
+  marta dispatch qilinsa, tarjima faqat BIR MARTA chaqirilishi shart (aks holda
+  har maqola uchun ikki marta pul to'laymiz).
+- `tests/Unit/Translation/ClaudeTranslatorTest.php` — SDK ning haqiqiy
+  `Anthropic\Client` i ishlatiladi, lekin unga soxta **PSR-18 transport**
+  (`ClientInterface`) beriladi. Sabab: `Client::$messages` `final` tipda
+  e'lon qilingan, ya'ni uni Mockery bilan ham, meros bilan ham almashtirib
+  bo'lmaydi — soxtalashtirish eng pastki, HTTP qatlamida qilinadi.
+
+Claude API'ga haqiqiy so'rov yuboradigan test YOZMANG.
 
 ### Sport ma'lumot provider qatlami (`app/Services/SportsData/`)
 Barcha tashqi sport ma'lumoti shu qatlamdan o'tadi. Controller, view va command'lar

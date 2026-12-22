@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Anthropic\Client as AnthropicClient;
 use App\Models\Channel;
 use App\Models\League;
 use App\Models\News;
@@ -9,6 +10,8 @@ use App\Models\SportMatch;
 use App\Models\SportsCategory;
 use App\Models\Standing;
 use App\Observers\SitemapCacheObserver;
+use App\Services\Translation\ClaudeTranslator;
+use App\Services\Translation\Contracts\Translator;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -24,7 +27,37 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // ── Tarjima qatlami ──
+        // SINGLETON EMAS, bind: har bir job (va har bir test) yangi nusxa
+        // oladi. Uzoq ishlaydigan queue worker'da singleton bo'lsa, bitta
+        // ClaudeTranslator obyekti maqoladan maqolaga holat olib yurardi.
+        $this->app->bind(Translator::class, fn () => new ClaudeTranslator(
+            client: $this->app->make(AnthropicClient::class),
+            config: (array) config('translation', []),
+        ));
+
+        // SDK klienti alohida bog'lanadi, chunki ClaudeTranslator uni
+        // KONSTRUKTOR orqali oladi — testda shu bitta bindingni almashtirib
+        // tarmoqqa umuman chiqmaslik mumkin.
         //
+        // apiKey ATAYLAB har doim uzatiladi (bo'sh bo'lsa ham): parametrsiz
+        // chaqirilsa SDK `DefaultCredentials::resolve()` ga tushadi va
+        // kalitni tashqaridan qidira boshlaydi — bu testda keraksiz.
+        //
+        // DIQQAT — KALIT FAQAT CONFIG'DAN O'QILADI, `env()` DAN EMAS.
+        // Bu yer `register()` ichida, ya'ni config fayllaridan TASHQARIDA.
+        // `php artisan config:cache` ishlatilgan production'da bunday joydagi
+        // `env()` DOIM null qaytaradi — ilgari shu sababli kalit bo'sh ketib,
+        // har bir tarjima 401 (AuthenticationException) bilan yiqilardi.
+        // Kalit endi config/services.php da (`ANTHROPIC_API_KEY`) va keshga
+        // birga tushadi.
+        //
+        // Kalit umuman yo'q bo'lsa ham konteyner BUZILMAYDI: binding lazy va
+        // bo'sh kalit bilan klient muammosiz quriladi. Tarjima o'chirilgan
+        // loyiha (TRANSLATION_ENABLED=false) normal ishlayveradi.
+        $this->app->bind(AnthropicClient::class, fn () => new AnthropicClient(
+            apiKey: (string) (config('services.anthropic.key') ?? ''),
+        ));
     }
 
     /**

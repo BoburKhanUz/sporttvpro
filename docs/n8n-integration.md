@@ -1,4 +1,45 @@
-# SPORTTV.PRO — n8n + Gemini Integration Guide
+> # ⛔ ESKIRGAN (DEPRECATED) — 2026-12-22
+>
+> **Bu integratsiya endi asosiy yo'l EMAS.** Yangilik tarjimasi Laravel queue
+> ichiga ko'chirildi: **[docs/TRANSLATION.md](TRANSLATION.md)**.
+>
+> Yangi zanjir:
+> `news:parse` → `news_imports(pending)` → **`news:translate` (dispatcher)** →
+> `TranslateNewsImportJob` (queue) → Claude API → `News` + `NewsTranslation`
+>
+> **Nega ko'chirildi:** quyida tasvirlangan n8n workflow repozitoriyada umuman
+> yo'q edi — biznesning eng muhim bo'g'ini versiya nazoratidan tashqarida
+> turardi. Uni CI'da sinab bo'lmasdi, monitoring qamramasdi va n8n o'chganda
+> `status=pending` qatorlar **jimgina to'planaverardi**.
+>
+> ## Hozirgi holat
+>
+> * Quyidagi API endpointlari **hali ishlaydi** va ataylab buzilmadi —
+>   `app/Http/Controllers/Api/NewsImportController.php` (index, check, store,
+>   markProcessing, publish, markFailed), marshrutlar `routes/api.php` da.
+> * Yangi Laravel yo'li n8n'ga **PARALLEL** ishlaydi. Ikkalasi bir vaqtda
+>   yoqilsa bitta importni ikki marta tarjima qilish xavfi bor (ikki marta
+>   pul to'lanadi), shuning uchun **ikkovidan faqat bittasi yoqilgan bo'lsin**:
+>   n8n workflow'ini to'xtating yoki `TRANSLATION_ENABLED=false` qoldiring.
+>
+> ## Qachon butunlay o'chirish mumkin
+>
+> Bu faylni va `NewsImportController` ni o'chirish **faqat quyidagi shartlar
+> bajarilgandan keyin**:
+>
+> 1. `TRANSLATION_ENABLED=true` bilan yangi yo'l **production'da** kamida bir
+>    hafta ishlagan va `news_imports` da `pending`/`processing` qatorlar
+>    to'planib qolmagani tasdiqlangan;
+> 2. `HEARTBEAT_NEWS_TRANSLATE` ping'lari uzluksiz kelayotgani tekshirilgan;
+> 3. n8n workflow **o'chirilgan** va u ishlatgan `API_SECRET_TOKEN` boshqa
+>    hech qayerda (webhook, tashqi skript) kerak emasligi aniqlangan.
+>
+> Shu paytgacha fayl **orqaga moslik va tarixiy ma'lumot uchun** qoladi —
+> o'chirmang.
+
+---
+
+# SPORTTV.PRO — n8n + Gemini Integration Guide (arxiv)
 
 ## To'liq arxitektura
 

@@ -99,6 +99,38 @@ $monitor(
     'news_parse',
 );
 
+// ── Yangilik tarjimasi — pending importlarni queue job'iga uzatadi ─────────
+// news:parse qatorni 'pending' qilib qoldiradi; ilgari undan keyingi bo'g'in
+// TASHQI n8n da edi va repoda yo'q edi. Bu vazifa shu bo'g'inni ichkariga
+// qaytaradi. Har 10 daqiqa — maqola tez chiqsin, lekin --limit xarajatni
+// cheklab tursin. Nima uzatilgani logga yoziladi: bu Claude xarajatining
+// yagona auditi.
+$monitor(
+    Schedule::command('news:translate')
+        ->everyTenMinutes()
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/news-translate.log')),
+    'news:translate',
+    'news_translate',
+);
+
+// ── Qotgan importlarni tiklash — soatiga bir marta ────────────────────────
+// 'processing' holatida osilib qolgan qator NA pending, NA failed bo'lib
+// ko'rinmay ketadi. Bu vazifa ularni qaytaradi yoki urinishlar tugagach
+// failed qiladi. Ko'p qator birdan qotsa — AlertService signal beradi.
+$monitor(
+    Schedule::command('imports:reap')
+        ->hourly()
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/news-translate.log')),
+    'imports:reap',
+    'imports_reap',
+);
+
 // ── O'yin jadvali — ESPN provider qatlami orqali (har 6 soat) ──────────────
 $monitor(
     Schedule::command('matches:fetch')

@@ -14,6 +14,20 @@ return [
     |
     */
 
+    /*
+    | Anthropic (Claude) — yangilik tarjimasi uchun.
+    |
+    | NEGA AYNAN SHU YERDA: AppServiceProvider ilgari kalitni to'g'ridan-to'g'ri
+    | `env('ANTHROPIC_API_KEY')` bilan o'qirdi. `php artisan config:cache`
+    | ishlatilgan PRODUCTION'da config fayllaridan TASHQARIDAGI `env()`
+    | chaqiruvi DOIM null qaytaradi — natijada kalit bo'sh ketib, har bir
+    | tarjima 401 bilan yiqilardi. Kalit config orqali o'qilsa, u kesh ichiga
+    | tushadi va bu xato yo'qoladi.
+    */
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

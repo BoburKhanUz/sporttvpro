@@ -77,6 +77,8 @@ return [
         'analytics_aggregate' => env('HEARTBEAT_ANALYTICS_AGGREGATE'),
         'analytics_cleanup' => env('HEARTBEAT_ANALYTICS_CLEANUP'),
         'news_parse' => env('HEARTBEAT_NEWS_PARSE'),
+        'news_translate' => env('HEARTBEAT_NEWS_TRANSLATE'),
+        'imports_reap' => env('HEARTBEAT_IMPORTS_REAP'),
         'matches_fetch' => env('HEARTBEAT_MATCHES_FETCH'),
         'matches_scores' => env('HEARTBEAT_MATCHES_SCORES'),
         'matches_finish' => env('HEARTBEAT_MATCHES_FINISH'),
