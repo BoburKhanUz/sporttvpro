@@ -2,385 +2,419 @@
 
 namespace App\Console\Commands;
 
+use App\Models\League;
 use App\Models\SportMatch;
+use App\Models\Team;
+use App\Services\SportsData\DTO\FixtureData;
+use App\Services\SportsData\Exceptions\ProviderException;
+use App\Services\SportsData\SportsDataManager;
+use Carbon\CarbonPeriod;
 use Illuminate\Console\Command;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
+/**
+ * O'yin jadvalini (fixture) va jonli hisobni tashqi manbadan tortib oladi.
+ *
+ * ──────────────────────── NIMA O'ZGARDI ────────────────────────
+ * Ilgari bu buyruq to'g'ridan-to'g'ri TheSportsDB v1 ga HTTP so'rov yuborardi
+ * va ligalarni `config/match_sources.php` dan olardi. TheSportsDB'ning bepul
+ * kaliti `3` BUTUNLAY O'CHIRILGAN, yangi test kaliti `123` esa qattiq kesilgan
+ * (`eventsnextleague` -> 1 ta match). Shuning uchun endi:
+ *   • ligalar DB dagi `leagues` jadvalidan olinadi (LeaguesSeeder);
+ *   • barcha tashqi murojaat `SportsDataManager` (provider qatlami) orqali —
+ *     asosiy driver ESPN, u kalitsiz va to'liq ma'lumot beradi.
+ * Manba almashtirilishi endi bu faylga umuman tegmaydi.
+ *
+ * ──────────────────────── external_id KONVENSIYASI ────────────────────────
+ * `FixtureData->externalId` provider prefiksi bilan keladi:
+ *   ESPN            -> "espn:401671800"   (EspnProvider::ID_PREFIX)
+ *   ComputedProvider -> "local:{match_id}"
+ * Eski TheSportsDB yozuvlari esa "sportsdb_{idEvent}" ko'rinishida. Prefikslar
+ * turlicha bo'lgani uchun eski va yangi yozuvlar TO'QNASHMAYDI — `matches.external_id`
+ * ustuni unique va upsert kaliti sifatida xavfsiz ishlatiladi. `external_source`
+ * ustuniga driver nomi ('espn', 'wikipedia', ...) yoziladi.
+ *
+ * ──────────────────────── MUHIM QOIDALAR ────────────────────────
+ * • Mass `update()` ISHLATILMAYDI — faqat Eloquent `save()`. Aks holda
+ *   `SitemapCacheObserver` ishga tushmaydi va sitemap/bosh sahifa cache'i
+ *   eskirib qoladi (`FinishMatchesCommand` da aynan shu xato bor edi).
+ * • Tashqi manba `null` bergan maydon mavjud qiymat USTIDAN YOZILMAYDI
+ *   (`standings:sync` dagi `form` bilan bir xil printsip).
+ * • Xato YUTILMAYDI: bitta liga yiqilsa qolgani davom etadi, lekin birorta
+ *   ham muvaffaqiyatli bo'lmasa `FAILURE` qaytadi — cron alert bera olsin.
+ */
 class FetchMatchesCommand extends Command
 {
     protected $signature = 'matches:fetch
-                            {--league=  : Faqat bitta liga ID (masalan: 4328)}
-                            {--days=    : Necha kunlik fixture (default: config dagi fetch_days)}
-                            {--scores   : Faqat bugungi natijalarni yangilash}
+                            {--league=  : Faqat bitta liga — slug yoki id}
+                            {--days=    : Necha kunlik fixture (default: config sports_data.fixtures.default_days)}
+                            {--scores   : Faqat jonli hisobni yangilaydi (yangi yozuv yaratmaydi)}
+                            {--all      : --scores bilan: bugun o\'yini yo\'q ligalarni ham so\'raydi}
                             {--dry-run  : DB ga yozmasdan nima topilishini ko\'rsatadi}';
 
-    protected $description = 'TheSportsDB dan matchlar tortib oladi, logo va score larni saqlaydi';
+    protected $description = 'O\'yin jadvali va jonli hisobni provider qatlami orqali tortib oladi';
 
-    private string $base;
+    private bool $dryRun = false;
 
-    private int $timeout;
+    private int $created = 0;
 
-    /** Muvaffaqiyatli (to'g'ri JSON qaytargan) so'rovlar soni */
-    private int $okFetches = 0;
+    private int $updated = 0;
 
-    /** Xato bilan tugagan so'rovlar soni */
-    private int $failedFetches = 0;
+    private int $skipped = 0;
 
-    public function handle(): int
+    private int $createdTeams = 0;
+
+    private int $okLeagues = 0;
+
+    private int $failedLeagues = 0;
+
+    /**
+     * Buyruq nusxasi Artisan tomonidan QAYTA ISHLATILADI — bitta jarayonda
+     * ikkinchi chaqiruvda oldingi holat qolib ketadi va hisobot yolg'on
+     * bo'ladi. `teams:backfill` da aynan shu xato jonli sinovda topilgan.
+     */
+    private function resetState(): void
     {
-        $this->base = config('match_sources.api_base');
-        $this->timeout = (int) config('match_sources.timeout', 15);
+        $this->dryRun = false;
+        $this->created = 0;
+        $this->updated = 0;
+        $this->skipped = 0;
+        $this->createdTeams = 0;
+        $this->okLeagues = 0;
+        $this->failedLeagues = 0;
+    }
 
-        $leagues = collect(config('match_sources.leagues'));
+    public function handle(SportsDataManager $manager): int
+    {
+        $this->resetState();
+        $this->dryRun = (bool) $this->option('dry-run');
 
-        if ($leagueId = $this->option('league')) {
-            $leagues = $leagues->filter(fn ($l) => (string) $l['id'] === (string) $leagueId);
-            if ($leagues->isEmpty()) {
-                $this->error("Liga topilmadi: {$leagueId}");
+        $leagues = $this->resolveLeagues();
 
-                return self::FAILURE;
-            }
+        if ($leagues === null) {
+            return self::FAILURE;
         }
 
-        // --scores: faqat bugun va kecha natijalarni yangilash
-        if ($this->option('scores')) {
-            return $this->updateTodayScores($leagues);
-        }
-
-        $days = (int) ($this->option('days') ?: config('match_sources.fetch_days', 7));
-        $saved = $updated = $skipped = 0;
-
-        try {
-            foreach ($leagues as $league) {
-                $this->line("⏳ <fg=cyan>{$league['name']}</> (ID: {$league['id']}) ...");
-
-                // Avval bugundan {days} kun oldingacha bo'lgan kunlar bo'yicha fixture
-                $foundByDate = false;
-                for ($i = 0; $i < $days; $i++) {
-                    $date = now()->addDays($i)->format('Y-m-d');
-                    $events = $this->fetch("{$this->base}/eventsday.php?d={$date}&l=".urlencode($league['name']));
-
-                    foreach ($events as $event) {
-                        [$s, $u, $sk] = $this->processEvent($event, $league);
-                        $saved += $s;
-                        $updated += $u;
-                        $skipped += $sk;
-                        if ($s || $u) {
-                            $foundByDate = true;
-                        }
-                    }
-                }
-
-                // eventsday bo'sh qaytsa — eventsnextleague bilan fallback
-                if (! $foundByDate) {
-                    $events = $this->fetch("{$this->base}/eventsnextleague.php?id={$league['id']}");
-                    foreach ($events as $event) {
-                        [$s, $u, $sk] = $this->processEvent($event, $league);
-                        $saved += $s;
-                        $updated += $u;
-                        $skipped += $sk;
-                    }
-                }
-
-                // Oxirgi o'yinlarni ham tortib — natijalarni yangilash
-                $lastEvents = $this->fetch("{$this->base}/eventslast.php?id={$league['id']}");
-                foreach ($lastEvents as $event) {
-                    $this->updateScoreOnly($event);
-                }
-            }
-        } catch (\RuntimeException $e) {
-            // Manba butunlay yaroqsiz (masalan API kaliti o'chirilgan) — davom etish ma'nosiz
-            $this->error($e->getMessage());
+        if ($leagues->isEmpty()) {
+            $this->warn('Faol liga topilmadi — avval `php artisan db:seed --class=LeaguesSeeder` ni ishlating.');
 
             return self::FAILURE;
         }
 
-        $this->info("Jami: {$saved} yangi  |  {$updated} yangilandi  |  {$skipped} o'tkazildi");
+        $live = (bool) $this->option('scores');
 
-        return $this->finalStatus();
+        if ($live && ! $this->option('all')) {
+            $leagues = $this->leaguesPlayingToday($leagues);
+
+            if ($leagues->isEmpty()) {
+                $this->info('Bugun o\'yini bor liga yo\'q — so\'rov yuborilmadi.');
+
+                return self::SUCCESS;
+            }
+        }
+
+        $this->info(($this->dryRun ? '[DRY-RUN] ' : '')
+            .($live ? 'Jonli hisob' : 'O\'yin jadvali')." yangilanmoqda: {$leagues->count()} ta liga...");
+
+        foreach ($leagues as $league) {
+            try {
+                $count = $live
+                    ? $this->syncLive($manager, $league)
+                    : $this->syncFixtures($manager, $league);
+
+                $this->okLeagues++;
+                $this->line("  <fg=green>✔</> {$league->name}: {$count} ta o'yin");
+            } catch (ProviderException|Throwable $e) {
+                $this->failedLeagues++;
+
+                // Xatoni YUTMAYMIZ — jimgina [] qaytarish aynan shu pipeline'ni
+                // oylab o'lik holatda ushlab turgan edi.
+                Log::error('matches:fetch — liga yangilanmadi', [
+                    'league' => $league->slug,
+                    'provider' => $league->provider,
+                    'mode' => $live ? 'live' : 'fixtures',
+                    'error' => $e->getMessage(),
+                    'exception' => $e::class,
+                ]);
+
+                $this->error("  ✖ {$league->name}: ".Str::limit($e->getMessage(), 160));
+            }
+        }
+
+        $this->report();
+
+        return $this->okLeagues === 0 ? self::FAILURE : self::SUCCESS;
     }
 
-    // ── Faqat bugungi natijalar ───────────────────────────────────────────────
+    /* ─────────────────────────── liga tanlash ─────────────────────────── */
 
-    private function updateTodayScores($leagues): int
+    /** @return Collection<int, League>|null null — --league berildi, lekin topilmadi */
+    private function resolveLeagues(): ?Collection
     {
-        $this->line('Bugungi natijalar yangilanmoqda...');
+        $query = League::query()->active()->orderBy('sort_order');
+
+        if ($filter = $this->option('league')) {
+            $query->where(fn ($q) => $q->where('slug', $filter)->orWhere('id', (int) $filter));
+
+            $leagues = $query->get();
+
+            if ($leagues->isEmpty()) {
+                $this->error("Liga topilmadi: {$filter}");
+
+                return null;
+            }
+
+            return $leagues;
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * Jonli rejimda faqat bugun o'yini bor ligalarni so'raymiz.
+     *
+     * Sabab: `PoliteClient` har bir host uchun daqiqasiga ~20 so'rov beradi,
+     * cron esa `--scores` ni har 5 daqiqada ishga tushiradi. 16 ta liganing
+     * hammasini so'rash kunlik ~4600 so'rov bo'lardi va ko'pchiligi bo'sh.
+     * `--all` bayrog'i bu filtrni o'chiradi.
+     *
+     * @param  Collection<int, League>  $leagues
+     * @return Collection<int, League>
+     */
+    private function leaguesPlayingToday(Collection $leagues): Collection
+    {
+        $withMatches = SportMatch::query()
+            ->whereIn('league_id', $leagues->pluck('id'))
+            ->whereIn('status', ['scheduled', 'live'])
+            ->whereBetween('kickoff_at', [now()->subHours(6), now()->addHours(6)])
+            ->distinct()
+            ->pluck('league_id')
+            ->all();
+
+        return $leagues->whereIn('id', $withMatches)->values();
+    }
+
+    /* ─────────────────────────── fixture sinxroni ─────────────────────── */
+
+    private function syncFixtures(SportsDataManager $manager, League $league): int
+    {
+        $days = (int) ($this->option('days') ?: config('sports_data.fixtures.default_days', 7));
+        $days = max(1, $days);
+
+        $period = CarbonPeriod::create(today(), today()->addDays($days - 1));
+
+        $fixtures = $manager->fixtures($league, $period);
         $count = 0;
 
-        try {
-            // Bugun va kechagi o'yinlar
-            foreach ([now()->subDay()->format('Y-m-d'), now()->format('Y-m-d')] as $date) {
-                $events = $this->fetch("{$this->base}/eventsday.php?d={$date}");
-                foreach ($events as $event) {
-                    if ($this->updateScoreOnly($event)) {
-                        $count++;
-                    }
-                }
+        foreach ($fixtures as $fixture) {
+            if ($this->writeFixture($fixture, $league)) {
+                $count++;
             }
-
-            // Har bir liganing oxirgi natijalari
-            foreach ($leagues as $league) {
-                $events = $this->fetch("{$this->base}/eventslast.php?id={$league['id']}");
-                foreach ($events as $event) {
-                    if ($this->updateScoreOnly($event)) {
-                        $count++;
-                    }
-                }
-            }
-        } catch (\RuntimeException $e) {
-            $this->error($e->getMessage());
-
-            return self::FAILURE;
         }
 
-        $this->info("{$count} ta match yangilandi.");
-
-        return $this->finalStatus();
+        return $count;
     }
 
-    // ── Event processing ─────────────────────────────────────────────────────
-
-    private function processEvent(array $event, array $league): array
+    /**
+     * Bitta fixture'ni yozadi. Yangi yozuv yaratilsa yoki mavjudi o'zgarsa true.
+     */
+    private function writeFixture(FixtureData $fixture, League $league): bool
     {
-        $externalId = 'sportsdb_'.$event['idEvent'];
-        $kickoffAt = $this->parseKickoff($event['dateEvent'] ?? null, $event['strTime'] ?? null);
+        $externalId = trim($fixture->externalId);
 
-        if (! $kickoffAt) {
-            return [0, 0, 1];
-        }
+        if ($externalId === '') {
+            $this->skipped++;
 
-        $status = $this->mapStatus($event['strStatus'] ?? 'NS', $kickoffAt);
-        $score = $this->formatScore($event);
-
-        $data = [
-            'external_source' => 'thesportsdb',
-            'sports_category_id' => $league['sports_category_id'],
-            'home_team' => $event['strHomeTeam'] ?? 'TBD',
-            'away_team' => $event['strAwayTeam'] ?? 'TBD',
-            'home_team_logo' => $event['strHomeTeamBadge'] ?: null,
-            'away_team_logo' => $event['strAwayTeamBadge'] ?: null,
-            'league' => $event['strLeague'] ?? $league['name'],
-            'league_logo' => $event['strLeagueBadge'] ?: null,
-            'kickoff_at' => $kickoffAt,
-            'status' => $status,
-            'score' => $score,
-        ];
-
-        if ($this->option('dry-run')) {
-            $this->line(sprintf(
-                '   [dry-run] %s  %s vs %s  (%s)%s',
-                $kickoffAt->format('d.m H:i'),
-                $data['home_team'],
-                $data['away_team'],
-                $status,
-                $score ? "  $score" : '',
-            ));
-
-            return [1, 0, 0];
-        }
-
-        $existing = SportMatch::where('external_id', $externalId)->first();
-
-        if ($existing) {
-            $existing->update([
-                'status' => $status,
-                'score' => $score,
-                'home_team_logo' => $data['home_team_logo'] ?? $existing->home_team_logo,
-                'away_team_logo' => $data['away_team_logo'] ?? $existing->away_team_logo,
-                'league_logo' => $data['league_logo'] ?? $existing->league_logo,
-            ]);
-
-            return [0, 1, 0];
-        }
-
-        try {
-            SportMatch::create(array_merge($data, ['external_id' => $externalId]));
-            $this->line(sprintf(
-                '   <fg=green>+</> %s vs %s  (%s)',
-                $data['home_team'], $data['away_team'], $kickoffAt->format('d.m H:i'),
-            ));
-
-            return [1, 0, 0];
-        } catch (\Throwable $e) {
-            Log::warning('matches:fetch save error', [
-                'event' => $event['idEvent'],
-                'error' => $e->getMessage(),
-            ]);
-
-            return [0, 0, 1];
-        }
-    }
-
-    private function updateScoreOnly(array $event): bool
-    {
-        $match = SportMatch::where('external_id', 'sportsdb_'.$event['idEvent'])->first();
-        if (! $match) {
             return false;
         }
 
-        // API sanani bermasa — DB dagi kickoff_at ga suyanamiz (now() emas, aks holda
-        // mapStatus() sanasiz o'yinni noo'rin 'finished' qilib qo'yardi)
-        $kickoffAt = $this->parseKickoff($event['dateEvent'] ?? null, $event['strTime'] ?? null)
-            ?? $match->kickoff_at;
-        $status = $this->mapStatus($event['strStatus'] ?? 'NS', $kickoffAt);
-        $score = $this->formatScore($event);
+        $match = SportMatch::query()->where('external_id', $externalId)->first();
+        $isNew = $match === null;
 
-        if ($match->status !== $status || $match->score !== $score) {
-            $match->update(['status' => $status, 'score' => $score]);
+        if ($this->dryRun) {
+            $this->line(sprintf(
+                '   [dry-run] %s  %s vs %s  (%s)%s',
+                $fixture->kickoffAt->format('d.m H:i'),
+                $fixture->homeTeamName,
+                $fixture->awayTeamName,
+                $fixture->status,
+                $fixture->scoreText() ? '  '.$fixture->scoreText() : '',
+            ));
+
+            $isNew ? $this->created++ : $this->updated++;
 
             return true;
         }
 
-        return false;
+        $match ??= new SportMatch(['external_id' => $externalId]);
+
+        // Tashqi manba null bergan maydon mavjud qiymat ustidan yozilmaydi
+        foreach ($fixture->toArray() as $column => $value) {
+            if ($column === 'external_id') {
+                continue;
+            }
+
+            if ($value === null && $match->exists && $match->{$column} !== null) {
+                continue;
+            }
+
+            $match->{$column} = $value;
+        }
+
+        $match->external_source = $league->provider;
+        $match->league_id = $league->id;
+        $match->sports_category_id ??= $league->sports_category_id;
+
+        $match->home_team_id = $this->resolveTeamId(
+            $fixture->homeTeamName, $fixture->homeTeamLogo, $league
+        ) ?? $match->home_team_id;
+
+        $match->away_team_id = $this->resolveTeamId(
+            $fixture->awayTeamName, $fixture->awayTeamLogo, $league
+        ) ?? $match->away_team_id;
+
+        if (! $isNew && ! $match->isDirty()) {
+            $this->skipped++;
+
+            return false;
+        }
+
+        // Mass update() EMAS — observer ishga tushishi kerak
+        $match->save();
+
+        $isNew ? $this->created++ : $this->updated++;
+
+        return true;
     }
 
-    // ── Helpers ──────────────────────────────────────────────────────────────
+    /* ─────────────────────────── jonli hisob ──────────────────────────── */
 
     /**
-     * API dan events ro'yxatini oladi.
-     *
-     * Ilgari bu metod HAR QANDAY xatoni yutib bo'sh [] qaytarardi — aynan shuning uchun
-     * API kaliti o'lgani sezilmagan, log esa xotirjam "0 ta match yangilandi" deb yozgan.
-     * Endi har bir nosozlik Log::error() ga tushadi va hisoblanadi; manba butunlay
-     * yaroqsiz bo'lsa (kalit o'chirilgan) — RuntimeException tashlanadi.
-     *
-     * @throws \RuntimeException Manba tuzatib bo'lmaydigan darajada yaroqsiz bo'lsa
+     * Jonli hisobni yangilaydi. YANGI yozuv YARATMAYDI: live endpoint o'yin
+     * haqida to'liq ma'lumot bermaydi (logo, venue, round), shuning uchun
+     * yarim to'ldirilgan yozuv yasash o'rniga fixture sinxroniga qoldiramiz.
      */
-    private function fetch(string $url): array
+    private function syncLive(SportsDataManager $manager, League $league): int
     {
-        try {
-            $response = Http::timeout($this->timeout)->get($url);
-        } catch (\Throwable $e) {
-            $this->failedFetches++;
-            Log::error('matches:fetch HTTP so\'rov xatosi', ['url' => $url, 'error' => $e->getMessage()]);
-            $this->warn("   ✗ So'rov bajarilmadi: {$e->getMessage()}");
+        $live = $manager->liveScores($league);
+        $count = 0;
 
-            return [];
+        foreach ($live as $fixture) {
+            $externalId = trim($fixture->externalId);
+
+            if ($externalId === '') {
+                continue;
+            }
+
+            $match = SportMatch::query()->where('external_id', $externalId)->first();
+
+            if ($match === null) {
+                $this->skipped++;
+
+                continue;
+            }
+
+            if ($this->dryRun) {
+                $this->updated++;
+                $count++;
+
+                continue;
+            }
+
+            foreach ($fixture->toLiveArray() as $column => $value) {
+                if ($value === null && $match->{$column} !== null) {
+                    continue;
+                }
+
+                $match->{$column} = $value;
+            }
+
+            if (! $match->isDirty()) {
+                continue;
+            }
+
+            $match->save();
+            $this->updated++;
+            $count++;
         }
 
-        $body = trim((string) $response->body());
-
-        // TheSportsDB o'lik kalit haqida oddiy matn qaytaradi — buni darhol fosh qilamiz
-        if (Str::contains($body, ['permanently disabled', 'Free Sports API key'], ignoreCase: true)) {
-            Log::error('matches:fetch: TheSportsDB API kaliti yaroqsiz', [
-                'url' => $url,
-                'body' => Str::limit($body, 200),
-            ]);
-
-            throw new \RuntimeException(
-                'TheSportsDB API kaliti yaroqsiz yoki o\'chirilgan: '.Str::limit($body, 200)
-                .' — THESPORTSDB_BASE ni .env da yangilang.'
-            );
-        }
-
-        // HTTP status xatosi (4xx/5xx)
-        if (! $response->ok()) {
-            $this->failedFetches++;
-            Log::error('matches:fetch HTTP status xatosi', [
-                'url' => $url,
-                'status' => $response->status(),
-                'body' => Str::limit($body, 200),
-            ]);
-            $this->warn("   ✗ HTTP {$response->status()}: {$url}");
-
-            return [];
-        }
-
-        // Bo'sh javob — 200 bo'lsa ham bu nosozlik
-        if ($body === '') {
-            $this->failedFetches++;
-            Log::error('matches:fetch bo\'sh javob qaytdi', ['url' => $url]);
-            $this->warn("   ✗ Bo'sh javob: {$url}");
-
-            return [];
-        }
-
-        // Javob JSON emas, oddiy matn bo'lsa — alohida xabar beramiz
-        $json = $response->json();
-        if (! is_array($json)) {
-            $this->failedFetches++;
-            Log::error('matches:fetch: javob JSON emas, matnli xato javobi', [
-                'url' => $url,
-                'body' => Str::limit($body, 200),
-            ]);
-            $this->warn('   ✗ Javob JSON emas (matnli xato): '.Str::limit($body, 120));
-
-            return [];
-        }
-
-        // Shu yergacha yetib kelgan so'rov muvaffaqiyatli hisoblanadi.
-        // events = null bo'lishi normal holat (o'sha kunda o'yin yo'q).
-        $this->okFetches++;
-
-        return $json['events'] ?? [];
+        return $count;
     }
+
+    /* ─────────────────────────── jamoalar ─────────────────────────────── */
 
     /**
-     * Yakuniy exit-kod. Agar birorta ham so'rov muvaffaqiyatli bo'lmagan bo'lsa,
-     * cron alert bera olishi uchun FAILURE qaytaramiz (ilgari jim SUCCESS edi).
-     */
-    private function finalStatus(): int
-    {
-        if ($this->okFetches === 0) {
-            $message = 'Birorta ham manba javob bermadi — API o\'lik yoki kalit yaroqsiz.';
-            $this->error($message);
-            Log::error('matches:fetch: '.$message, [
-                'base' => $this->base,
-                'failed_requests' => $this->failedFetches,
-            ]);
-
-            return self::FAILURE;
-        }
-
-        if ($this->failedFetches > 0) {
-            $this->warn("{$this->failedFetches} ta so'rov xato bilan tugadi — log ni tekshiring.");
-        }
-
-        return self::SUCCESS;
-    }
-
-    private function parseKickoff(?string $date, ?string $time): ?Carbon
-    {
-        if (! $date) {
-            return null;
-        }
-        try {
-            return Carbon::parse("{$date} ".($time ?: '00:00:00'), 'UTC');
-        } catch (\Throwable) {
-            return null;
-        }
-    }
-
-    /**
-     * API statusini bizning status ga o'giradi.
+     * Jamoa nomidan `teams.id`.
      *
-     * $kickoff ilgari qabul qilinardi-yu, hech qachon o'qilmasdi — shuning uchun status
-     * tebranardi: matches:finish 'finished' qilgandan keyin matches:fetch --scores
-     * API dan "NS" ko'rib yana 'scheduled' ga qaytarardi. Endi noma'lum status uchun
-     * kickoff vaqtiga qaraymiz: o'tib ketgan o'yin qayta 'scheduled' bo'lmaydi.
+     * CHEKLOV: `FixtureData` jamoaning tashqi id'sini olib yurmaydi (faqat nom
+     * va logo), shuning uchun moslashtirish NOM bo'yicha ketadi —
+     * `Team::matchByName()` "Arsenal" / "Arsenal FC" / "&" va "and"
+     * variantlarini hal qiladi. `StandingRow` da tashqi id bor, shuning uchun
+     * `standings:sync` aniqroq ishlaydi; ikkala buyruq bir xil `teams`
+     * jadvaliga yozgani uchun vaqt o'tib yozuvlar birlashadi.
      */
-    private function mapStatus(string $apiStatus, Carbon $kickoff): string
+    private function resolveTeamId(?string $name, ?string $logo, League $league): ?int
     {
-        return match (strtoupper(trim($apiStatus))) {
-            'LIVE', 'IN PROGRESS', '1H', '2H', 'HT', 'ET', 'PEN' => 'live',
-            'FT', 'AET', 'PEN_FT', 'FINISHED', 'FT_PEN' => 'finished',
-            'POSTP', 'POSTPONED' => 'postponed',
-            'CANCL', 'CANCELLED', 'ABD' => 'cancelled',
-            default => $kickoff->isPast() ? 'finished' : 'scheduled',
-        };
-    }
+        $name = trim(preg_replace('/\s+/u', ' ', (string) $name) ?? '');
 
-    private function formatScore(array $event): ?string
-    {
-        $home = $event['intHomeScore'] ?? null;
-        $away = $event['intAwayScore'] ?? null;
-        if ($home === null || $away === null) {
+        if ($name === '' || Str::upper($name) === 'TBD') {
             return null;
         }
 
-        return "{$home} - {$away}";
+        $team = Team::matchByName($name, $league->sports_category_id);
+
+        if ($team) {
+            // Logotipni EHTIYOTKOR yangilaymiz: admin qo'lda yuklagan fayl
+            // yo'lini provider URL'i bilan ustidan yozmaymiz
+            if (filled($logo) && $logo !== $team->logo
+                && (blank($team->logo) || str_starts_with((string) $team->logo, 'http'))) {
+                $team->logo = $logo;
+                $team->save();
+            }
+
+            return $team->getKey();
+        }
+
+        if ($this->dryRun) {
+            return null;
+        }
+
+        $this->createdTeams++;
+
+        return Team::create([
+            'sports_category_id' => $league->sports_category_id,
+            'name' => $name,
+            'logo' => filled($logo) ? $logo : null,
+        ])->getKey();
+    }
+
+    /* ─────────────────────────── hisobot ──────────────────────────────── */
+
+    private function report(): void
+    {
+        $this->newLine();
+        $this->table(
+            ['Ko\'rsatkich', 'Soni'],
+            [
+                ['Yangi o\'yin', $this->created],
+                ['Yangilandi', $this->updated],
+                ['O\'zgarmadi / o\'tkazildi', $this->skipped],
+                ['Yangi jamoa', $this->createdTeams],
+                ['Muvaffaqiyatli liga', $this->okLeagues],
+                ['Xato bergan liga', $this->failedLeagues],
+            ],
+        );
+
+        if ($this->failedLeagues > 0) {
+            $this->warn("{$this->failedLeagues} ta liga xato berdi — storage/logs ni tekshiring.");
+        }
+
+        if ($this->dryRun) {
+            $this->newLine();
+            $this->comment('[DRY-RUN] Bazaga hech narsa yozilmadi.');
+        }
     }
 }

@@ -6,16 +6,30 @@ use App\Models\SportMatch;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 
+/**
+ * @deprecated Faqat ESKI TheSportsDB yozuvlari uchun qoldirilgan.
+ *
+ * `matches:fetch` endi ESPN provider qatlami orqali logotiplarni o'zi
+ * to'ldiradi, shuning uchun yangi yozuvlar uchun bu buyruq kerak emas.
+ * Qolaversa TheSportsDB bepul tarifi kesilgan — bu yerdagi so'rovlar
+ * ham ishlamasligi mumkin.
+ */
 class FixMatchLogosCommand extends Command
 {
     protected $signature = 'matches:fix-logos
                             {--all : Logo bor matchlarni ham yangilash}';
 
-    protected $description = 'TheSportsDB dan logosi yo\'q matchlarga badge URL topib saqlaydi';
+    protected $description = '[ESKIRGAN] Eski TheSportsDB yozuvlariga badge URL topib saqlaydi';
 
     public function handle(): int
     {
-        $query = SportMatch::whereNotNull('external_id');
+        $this->warn('Bu buyruq ESKIRGAN: matches:fetch logotiplarni ESPN dan o\'zi to\'ldiradi.');
+
+        // FAQAT eski TheSportsDB yozuvlari. ESPN yozuvlarining external_id si
+        // "espn:401878737" ko'rinishida — undan sportsdb prefiksini olib
+        // tashlab bo'lmaydi va natijada yaroqsiz id bilan so'rov ketardi.
+        $query = SportMatch::whereNotNull('external_id')
+            ->where('external_id', 'like', 'sportsdb\_%');
 
         if (! $this->option('all')) {
             $query->where(fn ($q) => $q->whereNull('home_team_logo')
@@ -39,8 +53,12 @@ class FixMatchLogosCommand extends Command
             $eventId = str_replace('sportsdb_', '', $match->external_id);
 
             try {
+                // Bazani config dan olamiz — kalit "3" BUTUNLAY O'CHIRILGAN,
+                // hardcode qilingani uchun bu buyruq jimgina yiqilardi.
+                $base = rtrim((string) config('match_sources.api_base'), '/');
+
                 $response = Http::timeout(10)
-                    ->get("https://www.thesportsdb.com/api/v1/json/3/lookupevent.php?id={$eventId}");
+                    ->get("{$base}/lookupevent.php?id={$eventId}");
 
                 $event = ($response->json('events') ?? [])[0] ?? null;
 

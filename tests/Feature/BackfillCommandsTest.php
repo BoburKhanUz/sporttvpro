@@ -9,6 +9,7 @@ use App\Models\SportsCategory;
 use App\Models\Team;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -172,7 +173,7 @@ class BackfillCommandsTest extends TestCase
         ];
     }
 
-    /** @dataProvider scoreProvider */
+    #[DataProvider('scoreProvider')]
     public function test_hisob_formatlari_ajratiladi(string $raw, int $home, int $away): void
     {
         $this->assertSame([$home, $away], SplitMatchScoresCommand::parseScore($raw));
@@ -183,7 +184,7 @@ class BackfillCommandsTest extends TestCase
         return [[''], ['—'], ['vs'], ['TBD'], ['? - ?'], ['   ']];
     }
 
-    /** @dataProvider unparsableProvider */
+    #[DataProvider('unparsableProvider')]
     public function test_tanilmagan_format_null_qaytaradi(string $raw): void
     {
         $this->assertNull(SplitMatchScoresCommand::parseScore($raw));
