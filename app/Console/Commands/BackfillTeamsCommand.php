@@ -102,8 +102,42 @@ class BackfillTeamsCommand extends Command
 
     private int $failed = 0;
 
+    /**
+     * Buyruq nusxasi qayta ishlatilganda oldingi ishga tushishdan qolgan
+     * holatni tozalaydi. handle() ning ENG BIRINCHI qadami bo'lishi shart.
+     */
+    private function resetState(): void
+    {
+        $this->dryRun = false;
+        $this->teamCache = [];
+        $this->leagueExact = [];
+        $this->leagueNormalized = [];
+        $this->unresolvedLeagues = [];
+        $this->scanned = 0;
+        $this->updated = 0;
+        $this->linkedTeams = 0;
+        $this->createdTeams = 0;
+        $this->addedAliases = 0;
+        $this->linkedLeagues = 0;
+        $this->unresolvedLeagueRows = 0;
+        $this->emptyNames = 0;
+        $this->failed = 0;
+    }
+
     public function handle(): int
     {
+        // MUHIM: Artisan buyruq nusxasini konteynerdan QAYTA ISHLATADI, shuning
+        // uchun bitta jarayonda ikkinchi marta chaqirilganda oldingi ishga
+        // tushishning holati qolib ketadi. Tozalamasak:
+        //   • hisoblagichlar qo'shilib ketadi (7 ta yozuv -> "14 ta tekshirildi");
+        //   • $teamCache --dry-run dan SAQLANMAGAN (exists=false) modellarni
+        //     ushlab qoladi va keyingi HAQIQIY run o'shalarni qaytaradi —
+        //     natijada bironta jamoa yaratilmaydi, FK lar bog'lanmaydi,
+        //     buyruq esa "10 ta jamoa yaratildi" deb YOLG'ON hisobot beradi.
+        // Jonli sinovda aniqlangan (2026-12-22): dry-run'dan keyingi haqiqiy
+        // run 0 ta jamoa yaratgan, lekin exit kodi 0 va hisobot "muvaffaqiyat".
+        $this->resetState();
+
         $this->dryRun = (bool) $this->option('dry-run');
         $chunk = max(1, (int) $this->option('chunk'));
 
