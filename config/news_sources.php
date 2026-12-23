@@ -162,8 +162,15 @@ return [
             'default_tags' => [],
         ],
         [
+            // ⚠ O'CHIRILGAN — URL NOTO'G'RI.
+            // 'https://www.skysports.com/rss/12040' — bu Sky Sports'ning
+            // FUTBOL lentasi ("Sky Sports – Football" bilan bir xil URL).
+            // Nusxa-ko'chirishda URL almashtirilmagan: basketbol maqolalari
+            // HECH QACHON kelmagan, futbol maqolalari esa ikki marta
+            // so'ralib, "Basketball" deb teglanardi.
+            // To'g'ri URL topilgandan keyin enabled => true qilinsin.
             'name' => 'Sky Sports – Basketball',
-            'rss' => 'https://www.skysports.com/rss/12040',
+            'rss' => 'https://www.skysports.com/rss/12040-BROKEN',
             'language' => 'en',
             'sports_category_id' => 2,
             'news_category_id' => null,
@@ -181,7 +188,7 @@ return [
             'language' => 'en',
             'sports_category_id' => 3,
             'news_category_id' => null,
-            'enabled' => true,
+            'enabled' => false,
             'default_tags' => [],
         ],
         [
@@ -537,12 +544,16 @@ return [
             'default_tags' => ['nhl'],
         ],
         [
+            // ⚠ O'CHIRILGAN — URL NOTO'G'RI.
+            // Bu BBC'ning QISHKI SPORT lentasi ("BBC Sport – Winter Sports"
+            // bilan bir xil URL). Xokkey maqolalari hech qachon kelmagan.
+            // To'g'ri URL topilgandan keyin enabled => true qilinsin.
             'name' => 'BBC Sport – Ice Hockey',
-            'rss' => 'https://feeds.bbci.co.uk/sport/winter-sports/rss.xml',
+            'rss' => 'https://feeds.bbci.co.uk/sport/winter-sports/rss.xml-BROKEN',
             'language' => 'en',
             'sports_category_id' => 4,
             'news_category_id' => null,
-            'enabled' => true,
+            'enabled' => false,
             'default_tags' => [],
         ],
         [

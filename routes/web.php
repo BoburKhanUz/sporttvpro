@@ -180,6 +180,13 @@ Route::prefix('admin')->name('admin.')->middleware(['web'])->group(function () {
         Route::resource('channels', Admin\ChannelController::class)->except('show');
         Route::resource('streams', Admin\StreamController::class)->except('show');
         Route::resource('news-categories', Admin\NewsCategoryController::class)->except('show');
+
+        // RSS manbalar — ilgari config/news_sources.php da qattiq yozilgan edi,
+        // ya'ni manba qo'shish yoki URL tuzatish uchun deploy kerak bo'lardi.
+        Route::resource('news-sources', Admin\NewsSourceController::class)->except('show');
+        Route::post('news-sources/{newsSource}/reset-health', [Admin\NewsSourceController::class, 'resetHealth'])
+            ->name('news-sources.reset-health');
+
         Route::resource('news', Admin\NewsController::class)->except('show');
         Route::resource('matches', Admin\MatchController::class)->except('show');
         Route::resource('users', Admin\UserController::class)->except('show');

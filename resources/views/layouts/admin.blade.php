@@ -73,6 +73,20 @@
                       {{ request()->routeIs('admin.news-categories.*') ? 'bg-red-600 text-white shadow-lg shadow-red-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800' }}">
                 <i class="fa-solid fa-folder-open w-5 text-center"></i> {{ __('News Categories') }}
             </a>
+            {{-- RSS manbalar: ilgari config faylida edi, ya'ni manba qo'shish
+                 uchun deploy kerak bo'lardi. Nosog'lom manbalar soni
+                 yonidagi belgida ko'rinadi. --}}
+            <a href="{{ route('admin.news-sources.index') }}"
+               class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200
+                      {{ request()->routeIs('admin.news-sources.*') ? 'bg-red-600 text-white shadow-lg shadow-red-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800' }}">
+                <i class="fa-solid fa-rss w-5 text-center"></i> {{ __('RSS Sources') }}
+                @php $unhealthySources = \App\Models\NewsSource::unhealthy()->count(); @endphp
+                @if($unhealthySources > 0)
+                    <span class="ml-auto px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-500/20 text-red-400">
+                        {{ $unhealthySources }}
+                    </span>
+                @endif
+            </a>
 
             <p class="px-4 pt-4 pb-2 text-xs font-semibold text-slate-600 uppercase tracking-wider">{{ __('System') }}</p>
 

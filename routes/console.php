@@ -99,6 +99,28 @@ $monitor(
     'news_parse',
 );
 
+// ── RSS manbalar salomatligi — haftada bir marta ───────────────────────────
+//
+// NEGA HAFTADA BIR: tekshiruv 51 ta tashqi hostga so'rov yuboradi, lekin RSS
+// URL lari kamdan-kam o'zgaradi. Tez-tez tekshirish manbalarni bekorga
+// bezovta qiladi va bizni bloklanishga yaqinlashtiradi.
+//
+// NEGA UMUMAN KERAK: ilgari bu buyruq SCHEDULE QILINMAGAN edi va natijani
+// hech qayerga yozmasdi — faqat konsolga chiqarardi. Ya'ni manba URL'i
+// o'zgarsa yoki sayt bizni bloklasa, buni faqat kimdir qo'lda
+// tekshirgandagina bilardik. Birinchi yurishdayoq 2 ta 403 va 12 YILDAN
+// BERI yangi maqola bermagan uchta lenta topildi.
+$monitor(
+    Schedule::command('news:check-sources')
+        ->weeklyOn(1, '04:00')          // dushanba 04:00 — eng kam yuk payti
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/news-sources.log')),
+    'news:check-sources',
+    'news_check_sources',
+);
+
 // ── Yangilik tarjimasi — pending importlarni queue job'iga uzatadi ─────────
 // news:parse qatorni 'pending' qilib qoldiradi; ilgari undan keyingi bo'g'in
 // TASHQI n8n da edi va repoda yo'q edi. Bu vazifa shu bo'g'inni ichkariga

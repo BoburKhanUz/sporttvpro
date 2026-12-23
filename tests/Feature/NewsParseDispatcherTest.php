@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\ParseFeedJob;
 use App\Models\NewsCategory;
 use App\Models\NewsImport;
+use App\Models\NewsSource;
 use App\Services\News\FeedParser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -59,12 +60,13 @@ XML;
             'news_sources.min_content_length' => 50,
             'news_sources.max_items_per_source' => 5,
             'news_sources.keyword_tags' => ['arsenal' => 'arsenal', 'nba' => 'nba'],
-            'news_sources.sources' => [
-                ['name' => 'Feed A', 'rss' => 'https://feed.test/a.xml', 'language' => 'en', 'enabled' => true],
-                ['name' => 'Feed B', 'rss' => 'https://feed.test/b.xml', 'language' => 'en', 'enabled' => true],
-                ['name' => 'Feed OFF', 'rss' => 'https://feed.test/off.xml', 'enabled' => false],
-            ],
         ]);
+
+        // Manbalar BAZADAN o'qiladi (config'dan emas) — 7.5 da ko'chirilgan.
+        // Shuning uchun testlar ham qator yaratadi, config'ga yozmaydi.
+        NewsSource::create(['name' => 'Feed A', 'rss' => 'https://feed.test/a.xml', 'language' => 'en', 'enabled' => true, 'sort_order' => 1]);
+        NewsSource::create(['name' => 'Feed B', 'rss' => 'https://feed.test/b.xml', 'language' => 'en', 'enabled' => true, 'sort_order' => 2]);
+        NewsSource::create(['name' => 'Feed OFF', 'rss' => 'https://feed.test/off.xml', 'language' => 'en', 'enabled' => false, 'sort_order' => 3]);
     }
 
     private function fakeFeed(): void

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Jobs\ParseFeedJob;
+use App\Models\NewsSource;
 use App\Services\News\FeedParser;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
@@ -35,13 +36,23 @@ class ParseNewsCommand extends Command
 
     public function handle(FeedParser $parser): int
     {
-        $sources = collect(config('news_sources.sources'))
-            ->filter(fn ($s) => $s['enabled'] ?? true)
+        // Manbalar BAZADAN o'qiladi, config'dan emas.
+        //
+        // Ilgari 63 ta manba `config/news_sources.php` da qattiq yozilgan edi,
+        // ya'ni manba qo'shish yoki URL tuzatish uchun DEPLOY kerak bo'lardi.
+        // Config fayli o'chirilmadi — u `NewsSourcesSeeder` uchun manba
+        // bo'lib qoladi va yangi muhitni nolda ko'tarishga imkon beradi.
+        $sources = NewsSource::query()
+            ->enabled()
             ->when(
                 $this->option('source'),
-                fn ($col) => $col->filter(fn ($s) => $s['name'] === $this->option('source')),
+                fn ($q) => $q->where('name', $this->option('source')),
             )
-            ->values();
+            ->ordered()
+            ->get()
+            // `FeedParser` massiv bilan ishlaydi — u Eloquent'ga
+            // bog'lanmasligi kerak (testda oddiy massiv bilan chaqiriladi).
+            ->map(fn (NewsSource $source) => $source->toParserArray());
 
         if ($sources->isEmpty()) {
             $this->warn('Hech qanday manba topilmadi.');
