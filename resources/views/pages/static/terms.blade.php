@@ -54,7 +54,7 @@
                         {{ __('Intellectual Property') }}
                     </h2>
                     <div class="bg-slate-900/40 rounded-2xl p-6 border border-slate-700/30">
-                        <p>{!! __('Sports broadcasts may be protected by copyright. SPORTTV.PRO only indexes publicly available streams. If you believe a stream infringes your copyright, please refer to our :linkDMCA policy:/link.', ['link' => '<a href="' . route('dmca', ['locale' => app()->getLocale()]) . '" class="text-red-400 hover:text-red-300 underline underline-offset-4 decoration-red-500/30 hover:decoration-red-400 transition-all">', ':/link' => '</a>']) !!}</p>
+                        <p>{!! __('Sports broadcasts may be protected by copyright. SPORTTV.PRO only indexes publicly available streams. If you believe a stream infringes your copyright, please refer to our :linkDMCA policy:/link.', ['link' => '<a href="' . route('dmca', ['locale' => app()->getLocale()]) . '" class="text-red-400 hover:text-red-300 underline underline-offset-4 decoration-red-500/30 hover:decoration-red-400 transition-all">', '/link' => '</a>']) !!}</p>
                     </div>
                 </section>
 
@@ -84,7 +84,7 @@
                         {{ __('Contact') }}
                     </h2>
                     <div class="bg-slate-900/40 rounded-2xl p-6 border border-slate-700/30">
-                        <p>{!! __('For questions about these terms, please use our :linkcontact form:/link.', ['link' => '<a href="' . route('contact', ['locale' => app()->getLocale()]) . '" class="text-red-400 hover:text-red-300 underline underline-offset-4 decoration-red-500/30 hover:decoration-red-400 transition-all">', ':/link' => '</a>']) !!}</p>
+                        <p>{!! __('For questions about these terms, please use our :linkcontact form:/link.', ['link' => '<a href="' . route('contact', ['locale' => app()->getLocale()]) . '" class="text-red-400 hover:text-red-300 underline underline-offset-4 decoration-red-500/30 hover:decoration-red-400 transition-all">', '/link' => '</a>']) !!}</p>
                     </div>
                 </section>
             </div>

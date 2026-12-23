@@ -109,7 +109,7 @@
                 @else
                 <h2 class="text-lg sm:text-xl font-bold">{{ $match->home_team }}</h2>
                 @endif
-                <p class="text-xs text-slate-500 mt-0.5">{{ __('Home') }}</p>
+                <p class="text-xs text-slate-500 mt-0.5">{{ __('match.home') }}</p>
             </div>
 
             <div class="flex flex-col items-center gap-1 flex-shrink-0">
@@ -142,7 +142,7 @@
                 @else
                 <h2 class="text-lg sm:text-xl font-bold">{{ $match->away_team }}</h2>
                 @endif
-                <p class="text-xs text-slate-500 mt-0.5">{{ __('Away') }}</p>
+                <p class="text-xs text-slate-500 mt-0.5">{{ __('match.away') }}</p>
             </div>
         </div>
     </div>

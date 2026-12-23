@@ -24,7 +24,12 @@
                     </h2>
                     <div class="bg-slate-900/40 rounded-2xl p-6 border border-slate-700/30">
                         <p class="mb-3">{{ __('SPORTTV.PRO collects minimal data necessary to provide our live sports streaming service. We collect anonymized session identifiers for analytics purposes, browser type and operating system for compatibility, and pages visited and streams watched for improving our service.') }}</p>
-                        <p>{{ __('We do :strongnot:/strong collect personally identifiable information from visitors who browse the site without registering.', ['strong' => '<strong class="text-white">', '/strong' => '</strong>']) }}</p>
+                        {{-- {!! !!} SHART: o'rin egallagich <strong> tegiga aylanadi, {{ }} esa
+                             uni ekranlab, sahifada `<strong class="text-white">not</strong>` degan
+                             MATNNI ko'rsatardi. Mazmun — qattiq yozilgan tarjima satri va qattiq
+                             yozilgan HTML, foydalanuvchi kiritmasi yo'q, shuning uchun xavfsiz
+                             (quyidagi :link bloklari ham aynan shunday). --}}
+                        <p>{!! __('We do :strongnot:/strong collect personally identifiable information from visitors who browse the site without registering.', ['strong' => '<strong class="text-white">', '/strong' => '</strong>']) !!}</p>
                     </div>
                 </section>
 
@@ -84,7 +89,7 @@
                         {{ __('Contact') }}
                     </h2>
                     <div class="bg-slate-900/40 rounded-2xl p-6 border border-slate-700/30">
-                        <p>{!! __('For privacy-related inquiries, please use our :linkcontact form:/link.', ['link' => '<a href="' . route('contact', ['locale' => app()->getLocale()]) . '" class="text-red-400 hover:text-red-300 underline underline-offset-4 decoration-red-500/30 hover:decoration-red-400 transition-all">', ':/link' => '</a>']) !!}</p>
+                        <p>{!! __('For privacy-related inquiries, please use our :linkcontact form:/link.', ['link' => '<a href="' . route('contact', ['locale' => app()->getLocale()]) . '" class="text-red-400 hover:text-red-300 underline underline-offset-4 decoration-red-500/30 hover:decoration-red-400 transition-all">', '/link' => '</a>']) !!}</p>
                     </div>
                 </section>
             </div>

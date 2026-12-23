@@ -113,7 +113,7 @@
                                     @endif
                                 </div>
                                 <h3 class="font-bold text-white text-sm md:text-base">{{ $heroMatch->home_team }}</h3>
-                                <span class="text-[10px] text-slate-600 uppercase tracking-wider">{{ __('Home') }}</span>
+                                <span class="text-[10px] text-slate-600 uppercase tracking-wider">{{ __('match.home') }}</span>
                             </div>
 
                             <div class="flex-shrink-0 text-center">
@@ -143,7 +143,7 @@
                                     @endif
                                 </div>
                                 <h3 class="font-bold text-white text-sm md:text-base">{{ $heroMatch->away_team }}</h3>
-                                <span class="text-[10px] text-slate-600 uppercase tracking-wider">{{ __('Away') }}</span>
+                                <span class="text-[10px] text-slate-600 uppercase tracking-wider">{{ __('match.away') }}</span>
                             </div>
                         </div>
 

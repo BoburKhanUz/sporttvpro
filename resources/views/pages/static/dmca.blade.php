@@ -61,7 +61,7 @@
                         {{ __('Submit DMCA Notice') }}
                     </h2>
                     <div class="bg-slate-900/40 rounded-2xl p-6 border border-slate-700/30">
-                        <p>{!! __('Please use our :linkcontact form:/link to submit DMCA takedown requests. Please include "DMCA" in the subject.', ['link' => '<a href="' . route('contact', ['locale' => app()->getLocale()]) . '" class="text-red-400 hover:text-red-300 underline underline-offset-4 decoration-red-500/30 hover:decoration-red-400 transition-all">', ':/link' => '</a>']) !!}</p>
+                        <p>{!! __('Please use our :linkcontact form:/link to submit DMCA takedown requests. Please include "DMCA" in the subject.', ['link' => '<a href="' . route('contact', ['locale' => app()->getLocale()]) . '" class="text-red-400 hover:text-red-300 underline underline-offset-4 decoration-red-500/30 hover:decoration-red-400 transition-all">', '/link' => '</a>']) !!}</p>
                     </div>
                 </section>
             </div>

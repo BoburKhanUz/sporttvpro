@@ -35,7 +35,7 @@
         {{ $match->kickoff_at->format('d.m') }}
     </span>
 
-    <span class="text-[10px] uppercase text-slate-600 shrink-0 w-8" title="{{ $isHome ? __('Home') : __('Away') }}">
+    <span class="text-[10px] uppercase text-slate-600 shrink-0 w-8" title="{{ $isHome ? __('match.home') : __('match.away') }}">
         {{ $isHome ? __('H') : __('A') }}
     </span>
 
