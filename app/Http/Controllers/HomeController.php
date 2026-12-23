@@ -16,6 +16,16 @@ use Illuminate\Support\Facades\Cache;
 
 class HomeController extends Controller
 {
+    /**
+     * Bosh sahifadagi turnir jadvali vidjetining cache kaliti.
+     *
+     * KONSTANTA, chunki uni UCH joy tozalashi kerak: SitemapCacheObserver
+     * (model hodisalarida), `standings:sync` va `standings:compute` (ular
+     * `upsert()` ishlatadi — upsert model hodisasini OTMAYDI). Satrni har
+     * joyda qo'lda yozsak, biri yangilanmay qolib vidjet eskirardi.
+     */
+    public const CACHE_KEY_STANDINGS = 'home.standings';
+
     public function __construct(
         protected LanguageService $languageService,
         protected SeoService $seoService,
@@ -93,7 +103,7 @@ class HomeController extends Controller
         // saqlanadi, ulardagi nomlar xom ustunlardan keladi. Tarjima qilinadigan
         // yagona narsa — ustun sarlavhalari, ular esa view'da, cache'dan
         // TASHQARIDA hosil bo'ladi.
-        $standingsWidget = $this->cached('home.standings', 300, function (): array {
+        $standingsWidget = $this->cached(self::CACHE_KEY_STANDINGS, 300, function (): array {
             // Jadvali BO'SH liga tanlanmasligi kerak — aks holda vidjet
             // "sarlavha bor, jadval yo'q" holatiga tushardi.
             $league = League::active()

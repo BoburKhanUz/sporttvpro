@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\HomeController;
 use App\Models\League;
 use App\Models\Standing;
 use App\Models\Team;
@@ -127,6 +128,12 @@ class SyncStandingsCommand extends Command
 
         if ($ok > 0) {
             Cache::forget(self::CACHE_KEY_INDEX);
+
+            // Bosh sahifadagi mini-jadval. SitemapCacheObserver buni Standing
+            // modeli hodisalarida tozalaydi, LEKIN bu yerda `upsert()`
+            // ishlatiladi va upsert MODEL HODISASINI UMUMAN OTMAYDI — demak
+            // observer'ga tayanib bo'lmaydi, kalitni o'zimiz tozalaymiz.
+            Cache::forget(HomeController::CACHE_KEY_STANDINGS);
         }
 
         $this->newLine();

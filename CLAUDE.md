@@ -343,6 +343,18 @@ alohida.
 > ishga tushirmaydi.** Shuning uchun `standings:sync` va `standings:compute` cache'ni
 > o'zi tozalaydi. Mass `update()` dan ham shu sababdan qoching.
 
+**Yangi cache kaliti qo'shsangiz — uni KIM tozalashini ham yozing.** Jonli sinovda
+topilgan xato: `home.standings` (bosh sahifadagi mini-jadval) `HomeController` da
+yozilardi, lekin na observer'da, na buyruqlarda tozalanmasdi. Natijada bo'sh bazaga
+birinchi `standings:sync` dan keyin vidjet **5 daqiqa umuman chiqmasdi** — kesh
+undan oldingi "liga topilmadi" javobini ushlab turardi, ya'ni deploydan keyin
+"jadval ishlamayapti" degan taassurot paydo bo'lardi.
+
+Kalit endi `HomeController::CACHE_KEY_STANDINGS` konstantasi (literal emas) va uni
+**uch joy** tozalaydi: `SitemapCacheObserver` (`League` va `Standing` tarmoqlari),
+`standings:sync`, `standings:compute`. Qamrov —
+`tests/Feature/HomeStandingsWidgetTest.php` dagi invalidation bo'limi.
+
 ### Admin panel
 `/admin` manzilida. Autentifikatsiya — standart `auth` guard + `EnsureUserIsAdmin`
 middleware (`users.is_admin` ni tekshiradi). `roles`/`permissions` tizimi mavjud

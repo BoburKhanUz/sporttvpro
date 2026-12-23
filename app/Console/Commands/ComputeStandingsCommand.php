@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\HomeController;
 use App\Models\League;
 use App\Models\Standing;
 use App\Models\Team;
@@ -137,6 +138,13 @@ class ComputeStandingsCommand extends Command
 
         if ($ok > 0) {
             Cache::forget(SyncStandingsCommand::CACHE_KEY_INDEX);
+
+            // Bosh sahifadagi mini-jadval — `standings:sync` dagi bilan bir xil
+            // sabab: bu buyruq ham `upsert()` ishlatadi, upsert esa model
+            // hodisasini otmaydi, ya'ni observer ishga tushmaydi.
+            // Ayniqsa muhim: `form` ustunini FAQAT shu buyruq to'ldiradi,
+            // ya'ni tozalamasak vidjetda forma 5 daqiqa bo'sh turardi.
+            Cache::forget(HomeController::CACHE_KEY_STANDINGS);
         }
 
         $this->newLine();

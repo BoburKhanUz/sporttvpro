@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Http\Controllers\HomeController;
 use App\Models\Channel;
 use App\Models\League;
 use App\Models\News;
@@ -46,14 +47,27 @@ class SitemapCacheObserver
         ],
         // Liga o'zgarsa (is_active / has_standings / slug / nom) sitemap'dagi
         // URL ro'yxati ham, ro'yxat sahifasi ham eskiradi.
+        //
+        // `home.standings` — bosh sahifadagi mini-jadval. U "jadvali bo'sh
+        // BO'LMAGAN birinchi faol liga" ni tanlaydi, ya'ni `is_active` yoki
+        // `has_standings` o'zgarishi vidjet QAYSI ligani ko'rsatishini
+        // butunlay o'zgartiradi.
         League::class => [
             'sitemap.standings', 'sitemap.index',
-            'standings.index',
+            'standings.index', HomeController::CACHE_KEY_STANDINGS,
         ],
         // Standing qatorlari sitemap URL ro'yxatiga ta'sir qilmaydi (u League'ning
         // has_standings ustuniga tayanadi), faqat jadval sahifalari eskiradi.
+        //
+        // `home.standings` SHU YERDA HAM kerak: vidjet top-5 qatorni chiqaradi,
+        // ya'ni har bir ochko o'zgarishi unga tegishli.
+        //
+        // JONLI SINOVDA TOPILGAN: ilgari bu kalit HECH QAYERDA tozalanmasdi.
+        // Birinchi `standings:sync` dan keyin bosh sahifada vidjet 5 daqiqa
+        // davomida umuman chiqmasdi — kesh undan oldingi "liga topilmadi"
+        // javobini ushlab turardi.
         Standing::class => [
-            'standings.index',
+            'standings.index', HomeController::CACHE_KEY_STANDINGS,
         ],
     ];
 

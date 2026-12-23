@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\HomeController;
 use App\Models\League;
 use App\Models\Standing;
 use App\Models\Team;
@@ -25,8 +26,15 @@ class HomeStandingsWidgetTest extends TestCase
     /** Vidjet blokining HTML dagi belgisi — home.blade.php dagi section atributi. */
     private const WIDGET_MARKER = 'data-widget="home-standings"';
 
-    /** Controller'dagi cache kaliti (tilga bog'liq emas). */
-    private const CACHE_KEY = 'home.standings';
+    /**
+     * Controller'dagi cache kaliti (tilga bog'liq emas).
+     *
+     * Satr QO'LDA yozilmaydi — konstantadan olinadi. Ilgari bu yerda
+     * `'home.standings'` literal turardi, ya'ni controller kalitni
+     * o'zgartirsa test baribir yashil qolar va bekor qilish (invalidation)
+     * sinovlari hech narsani tekshirmay qo'yardi.
+     */
+    private const CACHE_KEY = HomeController::CACHE_KEY_STANDINGS;
 
     protected function setUp(): void
     {
@@ -203,5 +211,122 @@ class HomeStandingsWidgetTest extends TestCase
         $this->get('/en')->assertOk()->assertDontSee(self::WIDGET_MARKER, false);
 
         $this->assertSame(0, $this->standingsQueryCount($log), 'Bo\'sh natija cache\'dan o\'qilmadi.');
+    }
+
+    /* ─────────────── cache BEKOR QILINISHI (invalidation) ─────────────── */
+
+    /**
+     * JONLI SINOVDA TOPILGAN XATO.
+     *
+     * `home.standings` kaliti HECH QAYERDA tozalanmasdi. Eng og'rituvchi
+     * ssenariy aynan shu: bo'sh baza → birinchi `standings:sync` → bosh
+     * sahifada vidjet 5 daqiqa davomida UMUMAN chiqmaydi, chunki kesh undan
+     * oldingi "liga topilmadi" javobini ushlab turadi. Deploydan keyin
+     * administrator "jadval ishlamadi" deb o'ylaydi.
+     */
+    public function test_yangi_jadval_qoshilganda_vidjet_darhol_chiqadi(): void
+    {
+        // 1) Bo'sh holat cache'ga tushadi.
+        $this->get('/en')->assertOk()->assertDontSee(self::WIDGET_MARKER, false);
+        $this->assertTrue(Cache::has(self::CACHE_KEY));
+
+        // 2) Jadval paydo bo'ldi (Standing::create → observer ishlashi shart).
+        [$league, $names] = $this->makeLeagueWithStandings(5);
+
+        // 3) Vidjet DARHOL ko'rinishi kerak — kesh kutmasdan.
+        $html = $this->get('/en')->assertOk()->getContent();
+
+        $this->assertStringContainsString(
+            self::WIDGET_MARKER,
+            $html,
+            'Jadval qo\'shilgandan keyin ham vidjet chiqmadi — home.standings keshi bekor qilinmayapti.'
+        );
+        $this->assertStringContainsString(e($names[0]), $html);
+        $this->assertStringContainsString('/en/standings/'.$league->slug, $html);
+    }
+
+    /** Ochko o'zgarsa vidjetdagi raqam ham o'zgarishi kerak. */
+    public function test_ochko_ozgarsa_vidjet_yangilanadi(): void
+    {
+        [$league] = $this->makeLeagueWithStandings(5);
+
+        $this->get('/en')->assertOk();
+
+        $top = Standing::where('league_id', $league->id)->orderBy('position')->firstOrFail();
+        $top->update(['points' => 999]);
+
+        $this->assertStringContainsString(
+            '999',
+            $this->get('/en')->assertOk()->getContent(),
+            'Ochko yangilandi, lekin vidjet eski qiymatni ko\'rsatyapti.'
+        );
+    }
+
+    /** Liga o'chirilsa (is_active=false) vidjet ham yo'qolishi kerak. */
+    public function test_liga_ochirilsa_vidjet_yoqoladi(): void
+    {
+        [$league] = $this->makeLeagueWithStandings(5);
+
+        $this->get('/en')->assertOk()->assertSee(self::WIDGET_MARKER, false);
+
+        $league->update(['is_active' => false]);
+
+        $this->get('/en')->assertOk()->assertDontSee(
+            self::WIDGET_MARKER,
+            false,
+        );
+    }
+
+    /**
+     * `standings:sync` va `standings:compute` `upsert()` ishlatadi, upsert esa
+     * model hodisasini UMUMAN otmaydi — ya'ni observer ishga tushmaydi va
+     * buyruqlar keshni O'ZLARI tozalashi shart.
+     *
+     * Bu yerda buyruq ishga tushirilmaydi (u tashqi manbaga chiqardi); aynan
+     * shu shartnoma tekshiriladi: upsert'dan keyin kalit tozalangan bo'lsin.
+     */
+    public function test_upsert_observerni_otmaydi_shuning_uchun_kalit_qolda_tozalanadi(): void
+    {
+        [$league] = $this->makeLeagueWithStandings(5);
+
+        $this->get('/en')->assertOk();
+        $this->assertTrue(Cache::has(self::CACHE_KEY));
+
+        // Upsert — observer ishga TUSHMAYDI (shartnomaning birinchi yarmi).
+        Standing::upsert(
+            [[
+                'league_id' => $league->id,
+                'team_id' => Standing::where('league_id', $league->id)->value('team_id'),
+                'season' => '2026-2027',
+                'group' => '',
+                'position' => 1,
+                'played' => 11,
+                'won' => 9,
+                'drawn' => 1,
+                'lost' => 1,
+                'goals_for' => 30,
+                'goals_against' => 8,
+                'goal_diff' => 22,
+                'points' => 28,
+                'source' => 'test',
+            ]],
+            ['league_id', 'season', 'group', 'team_id'],
+            ['points', 'played', 'won', 'drawn', 'lost', 'goals_for', 'goals_against', 'goal_diff'],
+        );
+
+        $this->assertTrue(
+            Cache::has(self::CACHE_KEY),
+            'Upsert observer\'ni ishga tushirdi — agar shunday bo\'lsa, buyruqlardagi '
+            .'qo\'lda Cache::forget() ortiqcha va bu izohlar yangilanishi kerak.'
+        );
+
+        // Shartnomaning ikkinchi yarmi: buyruqlar aynan shu kalitni tozalaydi.
+        Cache::forget(HomeController::CACHE_KEY_STANDINGS);
+
+        $this->assertStringContainsString(
+            '28',
+            $this->get('/en')->assertOk()->getContent(),
+            'Kalit tozalangandan keyin ham eski qiymat chiqyapti.'
+        );
     }
 }
