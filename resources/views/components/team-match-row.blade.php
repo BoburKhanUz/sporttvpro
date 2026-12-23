@@ -32,7 +32,7 @@
 
 <div class="flex items-center gap-3 py-2.5 border-b border-slate-800/60 last:border-0">
     <span class="text-xs text-slate-500 tabular-nums shrink-0 w-14">
-        {{ $match->kickoff_at->format('d.m') }}
+        <x-local-time :at="$match->kickoff_at" variant="date-numeric" />
     </span>
 
     <span class="text-[10px] uppercase text-slate-600 shrink-0 w-8" title="{{ $isHome ? __('match.home') : __('match.away') }}">
@@ -65,7 +65,7 @@
         ])>{{ $outcome }}</span>
     @else
         <span class="text-xs text-slate-500 tabular-nums shrink-0">
-            {{ $match->kickoff_at->format('H:i') }}
+            <x-local-time :at="$match->kickoff_at" variant="time" />
         </span>
         @if($match->status === 'live')
             <span class="px-1.5 py-0.5 rounded bg-red-600/20 text-red-400 text-[10px] font-bold shrink-0">

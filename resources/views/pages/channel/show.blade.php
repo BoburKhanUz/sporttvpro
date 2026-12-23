@@ -104,7 +104,7 @@
                             <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded {{ $badge['class'] }}">{{ $badge['label'] }}</span>
                             <span class="text-sm font-medium">{{ $match->home_team }} vs {{ $match->away_team }}</span>
                         </div>
-                        <span class="text-xs text-slate-500">{{ $match->kickoff_at->format('H:i') }}</span>
+                        <span class="text-xs text-slate-500"><x-local-time :at="$match->kickoff_at" variant="time" /></span>
                     </a>
                     @endforeach
                 </div>

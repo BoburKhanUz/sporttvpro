@@ -119,10 +119,10 @@
                 <span class="text-xl font-extrabold text-slate-500">VS</span>
                 @endif
                 <span class="text-xs text-slate-500">
-                    {{ $match->kickoff_at->format('M j, Y') }}
+                    <x-local-time :at="$match->kickoff_at" variant="date" />
                 </span>
                 <span class="text-xs text-slate-600">
-                    {{ $match->kickoff_at->format('H:i') }} UTC
+                    <x-local-time :at="$match->kickoff_at" variant="time" />
                 </span>
             </div>
 
@@ -170,7 +170,7 @@
             <div class="aspect-video bg-slate-900 border border-slate-800 rounded-2xl flex flex-col items-center justify-center">
                 <i class="fa-solid fa-tv text-4xl text-slate-700 mb-3"></i>
                 @if($match->status === 'scheduled')
-                <p class="text-slate-400 font-medium">{{ __('Match starts at :time', ['time' => $match->kickoff_at->format('H:i')]) }}</p>
+                <p class="text-slate-400 font-medium">{{ __('Match starts at') }} <x-local-time :at="$match->kickoff_at" variant="time" class="font-semibold text-white" /></p>
                 <p class="text-slate-500 text-sm mt-1">{{ $match->kickoff_at->diffForHumans() }}</p>
                 @elseif($match->status === 'finished')
                 <p class="text-slate-400 font-medium">{{ __('Match has ended') }}</p>
@@ -282,11 +282,11 @@
                     @endif
                     <div class="flex justify-between">
                         <dt class="text-slate-500">{{ __('Date') }}</dt>
-                        <dd class="text-white">{{ $match->kickoff_at->format('M j, Y') }}</dd>
+                        <dd class="text-white"><x-local-time :at="$match->kickoff_at" variant="date" /></dd>
                     </div>
                     <div class="flex justify-between">
                         <dt class="text-slate-500">{{ __('Kickoff') }}</dt>
-                        <dd class="text-white">{{ $match->kickoff_at->format('H:i') }} UTC</dd>
+                        <dd class="text-white"><x-local-time :at="$match->kickoff_at" variant="time" /></dd>
                     </div>
                     <div class="flex justify-between">
                         <dt class="text-slate-500">{{ __('Status') }}</dt>
@@ -315,7 +315,7 @@
                         <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded {{ $relBadge['class'] }} flex-shrink-0">{{ $relBadge['label'] }}</span>
                         <div class="flex-1 min-w-0">
                             <p class="text-xs font-medium truncate">{{ $related->home_team }} vs {{ $related->away_team }}</p>
-                            <p class="text-[10px] text-slate-500">{{ $related->kickoff_at->format('M j, H:i') }}</p>
+                            <p class="text-[10px] text-slate-500"><x-local-time :at="$related->kickoff_at" variant="datetime-short" /></p>
                         </div>
                     </a>
                     @endforeach

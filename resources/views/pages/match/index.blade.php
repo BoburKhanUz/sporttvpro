@@ -137,7 +137,7 @@
 
                 {{-- Time --}}
                 <div class="w-10 flex-shrink-0">
-                    <span class="text-sm font-bold text-slate-300 tabular-nums">{{ $match->kickoff_at->format('H:i') }}</span>
+                    <span class="text-sm font-bold text-slate-300 tabular-nums"><x-local-time :at="$match->kickoff_at" variant="time" /></span>
                 </div>
 
                 {{-- Home --}}

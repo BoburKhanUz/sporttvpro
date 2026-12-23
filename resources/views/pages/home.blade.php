@@ -87,7 +87,7 @@
                                 @else
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-700/80 text-slate-300 text-[11px] font-semibold rounded-lg">
                                     <i class="fa-regular fa-clock text-[10px]"></i>
-                                    {{ $heroMatch->kickoff_at ? $heroMatch->kickoff_at->format('d M, H:i') : 'TBD' }}
+                                    @if($heroMatch->kickoff_at)<x-local-time :at="$heroMatch->kickoff_at" variant="datetime-short" />@else{{ __('TBD') }}@endif
                                 </span>
                                 @endif
                                 @if($heroMatch->league)
@@ -130,7 +130,7 @@
                                 <div class="text-2xl md:text-3xl font-extrabold text-slate-600">VS</div>
                                 @endif
                                 @if($heroMatch->kickoff_at && $heroMatch->status !== 'live')
-                                <div class="text-[10px] text-slate-600 mt-1">{{ $heroMatch->kickoff_at->format('H:i') }}</div>
+                                <div class="text-[10px] text-slate-600 mt-1"><x-local-time :at="$heroMatch->kickoff_at" variant="time" /></div>
                                 @endif
                             </div>
 
@@ -176,7 +176,7 @@
                             @if($match->status === 'live')
                             <span class="text-[10px] font-bold text-red-400 uppercase">{{ __('LIVE') }}</span>
                             @else
-                            <span class="text-[11px] font-semibold text-slate-500">{{ $match->kickoff_at ? $match->kickoff_at->format('H:i') : 'TBD' }}</span>
+                            <span class="text-[11px] font-semibold text-slate-500">@if($match->kickoff_at)<x-local-time :at="$match->kickoff_at" variant="time" />@else{{ __('TBD') }}@endif</span>
                             @endif
                         </div>
 

@@ -18,7 +18,7 @@
             {{ __('Live') }}
         </span>
         @else
-        <span class="flex-shrink-0 text-[11px] text-slate-600">{{ $match->kickoff_at->format('H:i') }}</span>
+        <span class="flex-shrink-0 text-[11px] text-slate-600"><x-local-time :at="$match->kickoff_at" variant="time" /></span>
         @endif
     </div>
 
@@ -45,7 +45,7 @@
                 @else
                 <div class="space-y-0.5">
                     <p class="text-xs text-slate-600 font-bold">VS</p>
-                    <p class="text-[10px] text-slate-700">{{ $match->kickoff_at->format('d M') }}</p>
+                    <p class="text-[10px] text-slate-700"><x-local-time :at="$match->kickoff_at" variant="date-short" /></p>
                 </div>
                 @endif
             </div>

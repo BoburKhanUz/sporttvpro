@@ -166,7 +166,7 @@
                     <a href="{{ route('matches.show', ['locale' => app()->getLocale(), 'match' => $match->slug]) }}"
                        class="flex items-center gap-4 px-5 py-4 hover:bg-white/[0.02] transition-colors group">
                         <div class="text-center w-14 flex-shrink-0">
-                            <span class="text-sm font-bold text-white bg-white/[0.04] px-2.5 py-1 rounded-lg">{{ $match->kickoff_at->format('H:i') }}</span>
+                            <span class="text-sm font-bold text-white bg-white/[0.04] px-2.5 py-1 rounded-lg"><x-local-time :at="$match->kickoff_at" variant="time" /></span>
                         </div>
                         <div class="flex-1 min-w-0">
                             <p class="text-sm font-semibold truncate">{{ $match->home_team }} <span class="text-slate-600 mx-1">{{ __('vs') }}</span> {{ $match->away_team }}</p>
