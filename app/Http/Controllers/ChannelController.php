@@ -71,7 +71,7 @@ class ChannelController extends Controller
                 $q->where('channel_id', $channel->id)
                     ->orWhereHas('channels', fn ($sq) => $sq->where('channels.id', $channel->id));
             })
-            ->with('sport:id,name,icon')
+            ->with(['sport:id,name,icon', 'homeTeam:id,name,short_name,slug,logo', 'awayTeam:id,name,short_name,slug,logo', 'league:id,name,short_name,slug'])
             ->orderBy('kickoff_at')
             ->limit(3)
             ->get();

@@ -115,8 +115,8 @@
                         </span>
                     </div>
 
-                    @if($match->league)
-                    <div class="text-[11px] text-slate-600 mb-4">{{ $match->league }}</div>
+                    @if($match->displayLeague())
+                    <div class="text-[11px] text-slate-600 mb-4">{{ $match->displayLeague() }}</div>
                     @endif
 
                     <div class="flex items-center justify-between gap-3">
@@ -124,11 +124,11 @@
                             <div class="w-11 h-11 mx-auto bg-white/[0.04] rounded-xl flex items-center justify-center mb-2 border border-white/[0.06]">
                                 <i class="fa-solid fa-shield text-slate-600 text-sm"></i>
                             </div>
-                            <p class="text-sm font-bold truncate">{{ $match->home_team }}</p>
+                            <p class="text-sm font-bold truncate">{{ $match->displayHomeTeam() }}</p>
                         </div>
                         <div class="flex flex-col items-center gap-0.5 flex-shrink-0 px-2">
-                            @if($match->score)
-                            <span class="text-xl font-black text-red-400 tracking-wide">{{ $match->score }}</span>
+                            @if($match->score_display)
+                            <span class="text-xl font-black text-red-400 tracking-wide">{{ $match->score_display }}</span>
                             @else
                             <span class="text-xs font-bold text-slate-500 bg-white/[0.04] px-3 py-1.5 rounded-lg">VS</span>
                             @endif
@@ -137,7 +137,7 @@
                             <div class="w-11 h-11 mx-auto bg-white/[0.04] rounded-xl flex items-center justify-center mb-2 border border-white/[0.06]">
                                 <i class="fa-solid fa-shield text-slate-600 text-sm"></i>
                             </div>
-                            <p class="text-sm font-bold truncate">{{ $match->away_team }}</p>
+                            <p class="text-sm font-bold truncate">{{ $match->displayAwayTeam() }}</p>
                         </div>
                     </div>
 
@@ -169,9 +169,9 @@
                             <span class="text-sm font-bold text-white bg-white/[0.04] px-2.5 py-1 rounded-lg"><x-local-time :at="$match->kickoff_at" variant="time" /></span>
                         </div>
                         <div class="flex-1 min-w-0">
-                            <p class="text-sm font-semibold truncate">{{ $match->home_team }} <span class="text-slate-600 mx-1">{{ __('vs') }}</span> {{ $match->away_team }}</p>
-                            @if($match->league)
-                            <span class="text-[11px] text-slate-600">{{ $match->league }}</span>
+                            <p class="text-sm font-semibold truncate">{{ $match->displayHomeTeam() }} <span class="text-slate-600 mx-1">{{ __('vs') }}</span> {{ $match->displayAwayTeam() }}</p>
+                            @if($match->displayLeague())
+                            <span class="text-[11px] text-slate-600">{{ $match->displayLeague() }}</span>
                             @endif
                         </div>
                         @if($match->primaryChannel)

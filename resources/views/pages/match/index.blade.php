@@ -142,7 +142,7 @@
 
                 {{-- Home --}}
                 <div class="flex-1 flex items-center gap-2 justify-end min-w-0">
-                    <span class="text-sm font-medium text-white truncate text-right">{{ $match->home_team }}</span>
+                    <span class="text-sm font-medium text-white truncate text-right">{{ $match->displayHomeTeam() }}</span>
                     @if($match->home_team_logo_url)
                     <img src="{{ $match->home_team_logo_url }}" class="w-5 h-5 object-contain flex-shrink-0" alt="">
                     @else
@@ -154,8 +154,8 @@
 
                 {{-- Score / VS --}}
                 <div class="flex-shrink-0 w-10 text-center">
-                    @if($match->score)
-                    <span class="text-sm font-black text-red-400 font-mono tabular-nums">{{ $match->score }}</span>
+                    @if($match->score_display)
+                    <span class="text-sm font-black text-red-400 font-mono tabular-nums">{{ $match->score_display }}</span>
                     @else
                     <span class="text-xs font-bold text-slate-600">VS</span>
                     @endif
@@ -170,14 +170,14 @@
                         <i class="fa-solid fa-shield text-slate-700 text-[8px]"></i>
                     </div>
                     @endif
-                    <span class="text-sm font-medium text-white truncate">{{ $match->away_team }}</span>
+                    <span class="text-sm font-medium text-white truncate">{{ $match->displayAwayTeam() }}</span>
                 </div>
 
                 {{-- League + Channel + Arrow --}}
                 <div class="flex-shrink-0 hidden md:flex items-center gap-2">
-                    @if($match->league)
+                    @if($match->displayLeague())
                     <span class="text-[10px] text-slate-600 bg-white/[0.03] border border-white/[0.04] px-2 py-0.5 rounded truncate max-w-[110px]">
-                        {{ $match->league }}
+                        {{ $match->displayLeague() }}
                     </span>
                     @endif
                     @if($match->primaryChannel)

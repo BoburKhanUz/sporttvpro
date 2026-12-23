@@ -5,7 +5,7 @@
 {
     "@@context": "https://schema.org",
     "@@type": "SportsEvent",
-    "name": {{ Js::from($match->home_team . ' vs ' . $match->away_team) }},
+    "name": {{ Js::from($match->displayHomeTeam() . ' vs ' . $match->displayAwayTeam()) }},
     "description": {{ Js::from($seo['metaDescription'] ?? '') }},
     "startDate": "{{ $match->kickoff_at->toIso8601String() }}",
     "eventStatus": "{{ $match->status === 'postponed' ? 'https://schema.org/EventPostponed' : 'https://schema.org/EventScheduled' }}",
@@ -17,17 +17,17 @@
     "competitor": [
         {
             "@@type": "SportsTeam",
-            "name": {{ Js::from($match->home_team) }}
+            "name": {{ Js::from($match->displayHomeTeam()) }}
         },
         {
             "@@type": "SportsTeam",
-            "name": {{ Js::from($match->away_team) }}
+            "name": {{ Js::from($match->displayAwayTeam()) }}
         }
     ]
-    @if($match->league)
+    @if($match->displayLeague())
     ,"superEvent": {
         "@@type": "SportsEvent",
-        "name": {{ Js::from($match->league) }}
+        "name": {{ Js::from($match->displayLeague()) }}
     }
     @endif
     ,"organizer": {
@@ -63,7 +63,7 @@
         <i class="fa-solid fa-chevron-right text-[10px] text-slate-600"></i>
         <a href="{{ route('matches.index', ['locale' => app()->getLocale()]) }}" class="hover:text-red-400 transition-colors">{{ __('Matches') }}</a>
         <i class="fa-solid fa-chevron-right text-[10px] text-slate-600"></i>
-        <span class="text-slate-300 truncate">{{ $match->home_team }} vs {{ $match->away_team }}</span>
+        <span class="text-slate-300 truncate">{{ $match->displayHomeTeam() }} vs {{ $match->displayAwayTeam() }}</span>
     </nav>
 
     {{-- Match Header --}}
@@ -72,8 +72,8 @@
             @if($match->sport)
             <span class="text-sm text-red-400 font-medium"><i class="fa-solid {{ $match->sport->icon ?? 'fa-medal' }} mr-1"></i> {{ $match->sport->name }}</span>
             @endif
-            @if($match->league)
-            <span class="text-sm text-slate-500">• {{ $match->league }}</span>
+            @if($match->displayLeague())
+            <span class="text-sm text-slate-500">• {{ $match->displayLeague() }}</span>
             @endif
             @if($match->venue)
             <span class="text-sm text-slate-600 hidden sm:inline">• <i class="fa-solid fa-location-dot mr-0.5"></i> {{ $match->venue }}</span>
@@ -92,7 +92,7 @@
         <div class="flex items-center justify-center gap-6 sm:gap-10">
             <div class="flex-1 text-center">
                 @if($match->home_team_logo_url)
-                <img src="{{ $match->home_team_logo_url }}" alt="{{ $match->home_team }}" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-xl object-cover mb-3" loading="eager">
+                <img src="{{ $match->home_team_logo_url }}" alt="{{ $match->displayHomeTeam() }}" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-xl object-cover mb-3" loading="eager">
                 @else
                 <div class="w-16 h-16 sm:w-20 sm:h-20 mx-auto bg-slate-800 rounded-xl flex items-center justify-center mb-3">
                     <i class="fa-solid fa-shield text-2xl text-slate-600"></i>
@@ -107,14 +107,14 @@
                        class="hover:text-red-400 transition-colors">{{ $match->homeTeam->name }}</a>
                 </h2>
                 @else
-                <h2 class="text-lg sm:text-xl font-bold">{{ $match->home_team }}</h2>
+                <h2 class="text-lg sm:text-xl font-bold">{{ $match->displayHomeTeam() }}</h2>
                 @endif
                 <p class="text-xs text-slate-500 mt-0.5">{{ __('match.home') }}</p>
             </div>
 
             <div class="flex flex-col items-center gap-1 flex-shrink-0">
-                @if($match->score)
-                <span class="text-3xl sm:text-4xl font-black text-red-400">{{ $match->score }}</span>
+                @if($match->score_display)
+                <span class="text-3xl sm:text-4xl font-black text-red-400">{{ $match->score_display }}</span>
                 @else
                 <span class="text-xl font-extrabold text-slate-500">VS</span>
                 @endif
@@ -128,7 +128,7 @@
 
             <div class="flex-1 text-center">
                 @if($match->away_team_logo_url)
-                <img src="{{ $match->away_team_logo_url }}" alt="{{ $match->away_team }}" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-xl object-cover mb-3" loading="eager">
+                <img src="{{ $match->away_team_logo_url }}" alt="{{ $match->displayAwayTeam() }}" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-xl object-cover mb-3" loading="eager">
                 @else
                 <div class="w-16 h-16 sm:w-20 sm:h-20 mx-auto bg-slate-800 rounded-xl flex items-center justify-center mb-3">
                     <i class="fa-solid fa-shield text-2xl text-slate-600"></i>
@@ -140,7 +140,7 @@
                        class="hover:text-red-400 transition-colors">{{ $match->awayTeam->name }}</a>
                 </h2>
                 @else
-                <h2 class="text-lg sm:text-xl font-bold">{{ $match->away_team }}</h2>
+                <h2 class="text-lg sm:text-xl font-bold">{{ $match->displayAwayTeam() }}</h2>
                 @endif
                 <p class="text-xs text-slate-500 mt-0.5">{{ __('match.away') }}</p>
             </div>
@@ -268,10 +268,10 @@
                         <dd class="text-white">{{ $match->sport->name }}</dd>
                     </div>
                     @endif
-                    @if($match->league)
+                    @if($match->displayLeague())
                     <div class="flex justify-between">
                         <dt class="text-slate-500">{{ __('League') }}</dt>
-                        <dd class="text-white">{{ $match->league }}</dd>
+                        <dd class="text-white">{{ $match->displayLeague() }}</dd>
                     </div>
                     @endif
                     @if($match->venue)
@@ -292,10 +292,10 @@
                         <dt class="text-slate-500">{{ __('Status') }}</dt>
                         <dd><span class="px-2 py-0.5 text-xs font-semibold rounded {{ $badge['class'] }}">{{ $badge['label'] }}</span></dd>
                     </div>
-                    @if($match->score)
+                    @if($match->score_display)
                     <div class="flex justify-between">
                         <dt class="text-slate-500">{{ __('Score') }}</dt>
-                        <dd class="text-white font-bold text-red-400">{{ $match->score }}</dd>
+                        <dd class="text-white font-bold text-red-400">{{ $match->score_display }}</dd>
                     </div>
                     @endif
                 </dl>
@@ -314,7 +314,7 @@
                         @php $relBadge = $related->status_badge; @endphp
                         <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded {{ $relBadge['class'] }} flex-shrink-0">{{ $relBadge['label'] }}</span>
                         <div class="flex-1 min-w-0">
-                            <p class="text-xs font-medium truncate">{{ $related->home_team }} vs {{ $related->away_team }}</p>
+                            <p class="text-xs font-medium truncate">{{ $related->displayHomeTeam() }} vs {{ $related->displayAwayTeam() }}</p>
                             <p class="text-[10px] text-slate-500"><x-local-time :at="$related->kickoff_at" variant="datetime-short" /></p>
                         </div>
                     </a>

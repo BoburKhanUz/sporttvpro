@@ -102,7 +102,7 @@
                         <div class="flex items-center gap-3">
                             @php $badge = $match->status_badge; @endphp
                             <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded {{ $badge['class'] }}">{{ $badge['label'] }}</span>
-                            <span class="text-sm font-medium">{{ $match->home_team }} vs {{ $match->away_team }}</span>
+                            <span class="text-sm font-medium">{{ $match->displayHomeTeam() }} vs {{ $match->displayAwayTeam() }}</span>
                         </div>
                         <span class="text-xs text-slate-500"><x-local-time :at="$match->kickoff_at" variant="time" /></span>
                     </a>

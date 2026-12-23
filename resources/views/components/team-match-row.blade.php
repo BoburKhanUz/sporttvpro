@@ -18,7 +18,7 @@
         : ($match->relationLoaded('homeTeam') ? $match->homeTeam : null);
 
     // FK bo'sh bo'lsa (backfill yurmagan) eski matn ustuniga tushamiz
-    $opponentName = $opponent?->name ?: ($isHome ? $match->away_team : $match->home_team);
+    $opponentName = $opponent?->name ?: ($isHome ? $match->displayAwayTeam() : $match->displayHomeTeam());
     $opponentSlug = $opponent?->slug;
 
     $ourScore = $isHome ? $match->home_score : $match->away_score;

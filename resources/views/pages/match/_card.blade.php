@@ -5,9 +5,9 @@
     <div class="flex items-center justify-between px-4 pt-3 pb-2">
         <div class="flex items-center gap-2 min-w-0">
             @if($match->league_logo)
-            <img src="{{ $match->league_logo }}" alt="{{ $match->league }}" class="w-4 h-4 object-contain flex-shrink-0">
+            <img src="{{ $match->league_logo }}" alt="{{ $match->displayLeague() }}" class="w-4 h-4 object-contain flex-shrink-0">
             @endif
-            <span class="text-[11px] text-slate-500 truncate">{{ $match->league ?? ($match->sport->name ?? '') }}</span>
+            <span class="text-[11px] text-slate-500 truncate">{{ $match->displayLeague() ?? ($match->sport->name ?? '') }}</span>
         </div>
         @if($isLive ?? false)
         <span class="flex-shrink-0 flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold bg-red-600/20 text-red-400 uppercase tracking-wider">
@@ -29,19 +29,19 @@
             {{-- Home team --}}
             <div class="flex-1 flex flex-col items-center gap-2 min-w-0">
                 @if($match->home_team_logo_url)
-                <img src="{{ $match->home_team_logo_url }}" alt="{{ $match->home_team }}" class="w-10 h-10 object-contain">
+                <img src="{{ $match->home_team_logo_url }}" alt="{{ $match->displayHomeTeam() }}" class="w-10 h-10 object-contain">
                 @else
                 <div class="w-10 h-10 rounded-xl bg-white/[0.04] flex items-center justify-center">
                     <i class="fa-solid fa-shield text-slate-600 text-sm"></i>
                 </div>
                 @endif
-                <span class="text-xs font-semibold text-white text-center leading-tight truncate w-full text-center">{{ $match->home_team }}</span>
+                <span class="text-xs font-semibold text-white text-center leading-tight truncate w-full text-center">{{ $match->displayHomeTeam() }}</span>
             </div>
 
             {{-- Score / VS --}}
             <div class="flex-shrink-0 text-center w-14">
-                @if($match->score)
-                <span class="text-xl font-black text-white font-mono">{{ $match->score }}</span>
+                @if($match->score_display)
+                <span class="text-xl font-black text-white font-mono">{{ $match->score_display }}</span>
                 @else
                 <div class="space-y-0.5">
                     <p class="text-xs text-slate-600 font-bold">VS</p>
@@ -53,13 +53,13 @@
             {{-- Away team --}}
             <div class="flex-1 flex flex-col items-center gap-2 min-w-0">
                 @if($match->away_team_logo_url)
-                <img src="{{ $match->away_team_logo_url }}" alt="{{ $match->away_team }}" class="w-10 h-10 object-contain">
+                <img src="{{ $match->away_team_logo_url }}" alt="{{ $match->displayAwayTeam() }}" class="w-10 h-10 object-contain">
                 @else
                 <div class="w-10 h-10 rounded-xl bg-white/[0.04] flex items-center justify-center">
                     <i class="fa-solid fa-shield text-slate-600 text-sm"></i>
                 </div>
                 @endif
-                <span class="text-xs font-semibold text-white text-center leading-tight truncate w-full text-center">{{ $match->away_team }}</span>
+                <span class="text-xs font-semibold text-white text-center leading-tight truncate w-full text-center">{{ $match->displayAwayTeam() }}</span>
             </div>
 
         </div>

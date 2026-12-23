@@ -35,14 +35,14 @@ class CategoryController extends Controller
         // Live matches for this sport
         $liveMatches = SportMatch::live()
             ->where('sports_category_id', $category->id)
-            ->with(['sport:id,name,icon', 'primaryChannel:id,name,slug'])
+            ->with(['sport:id,name,icon', 'primaryChannel:id,name,slug', 'homeTeam:id,name,short_name,slug,logo', 'awayTeam:id,name,short_name,slug,logo', 'league:id,name,short_name,slug'])
             ->orderBy('kickoff_at')
             ->get();
 
         // Upcoming matches for this sport
         $upcomingMatches = SportMatch::upcoming()
             ->where('sports_category_id', $category->id)
-            ->with(['sport:id,name,icon', 'primaryChannel:id,name,slug'])
+            ->with(['sport:id,name,icon', 'primaryChannel:id,name,slug', 'homeTeam:id,name,short_name,slug,logo', 'awayTeam:id,name,short_name,slug,logo', 'league:id,name,short_name,slug'])
             ->orderBy('kickoff_at')
             ->limit(10)
             ->get();

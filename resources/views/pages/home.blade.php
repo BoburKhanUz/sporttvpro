@@ -90,8 +90,8 @@
                                     @if($heroMatch->kickoff_at)<x-local-time :at="$heroMatch->kickoff_at" variant="datetime-short" />@else{{ __('TBD') }}@endif
                                 </span>
                                 @endif
-                                @if($heroMatch->league)
-                                <span class="text-xs text-slate-500 font-medium">{{ $heroMatch->league }}</span>
+                                @if($heroMatch->displayLeague())
+                                <span class="text-xs text-slate-500 font-medium">{{ $heroMatch->displayLeague() }}</span>
                                 @endif
                             </div>
                             @if($heroMatch->sport)
@@ -107,22 +107,22 @@
                             <div class="text-center flex-1">
                                 <div class="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center mx-auto mb-3 overflow-hidden">
                                     @if($heroMatch->home_team_logo_url)
-                                    <img src="{{ $heroMatch->home_team_logo_url }}" alt="{{ $heroMatch->home_team }}" class="w-12 h-12 md:w-14 md:h-14 object-contain">
+                                    <img src="{{ $heroMatch->home_team_logo_url }}" alt="{{ $heroMatch->displayHomeTeam() }}" class="w-12 h-12 md:w-14 md:h-14 object-contain">
                                     @else
                                     <i class="fa-solid fa-shield-halved text-2xl md:text-3xl text-blue-400/80"></i>
                                     @endif
                                 </div>
-                                <h3 class="font-bold text-white text-sm md:text-base">{{ $heroMatch->home_team }}</h3>
+                                <h3 class="font-bold text-white text-sm md:text-base">{{ $heroMatch->displayHomeTeam() }}</h3>
                                 <span class="text-[10px] text-slate-600 uppercase tracking-wider">{{ __('match.home') }}</span>
                             </div>
 
                             <div class="flex-shrink-0 text-center">
                                 @php
-                                    $scoreParts = $heroMatch->score ? explode('-', str_replace([':', ' - '], '-', $heroMatch->score)) : [];
+                                    $scoreParts = $heroMatch->score_display ? explode('-', str_replace([':', ' - '], '-', $heroMatch->score_display)) : [];
                                     $homeScore = isset($scoreParts[0]) ? trim($scoreParts[0]) : null;
                                     $awayScore = isset($scoreParts[1]) ? trim($scoreParts[1]) : null;
                                 @endphp
-                                @if($heroMatch->status === 'live' && $heroMatch->score)
+                                @if($heroMatch->status === 'live' && $heroMatch->score_display)
                                 <div class="text-3xl md:text-4xl font-black text-white tracking-wider">
                                     {{ $homeScore ?? 0 }} <span class="text-slate-600 mx-1">:</span> {{ $awayScore ?? 0 }}
                                 </div>
@@ -137,12 +137,12 @@
                             <div class="text-center flex-1">
                                 <div class="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center mx-auto mb-3 overflow-hidden">
                                     @if($heroMatch->away_team_logo_url)
-                                    <img src="{{ $heroMatch->away_team_logo_url }}" alt="{{ $heroMatch->away_team }}" class="w-12 h-12 md:w-14 md:h-14 object-contain">
+                                    <img src="{{ $heroMatch->away_team_logo_url }}" alt="{{ $heroMatch->displayAwayTeam() }}" class="w-12 h-12 md:w-14 md:h-14 object-contain">
                                     @else
                                     <i class="fa-solid fa-shield-halved text-2xl md:text-3xl text-emerald-400/80"></i>
                                     @endif
                                 </div>
-                                <h3 class="font-bold text-white text-sm md:text-base">{{ $heroMatch->away_team }}</h3>
+                                <h3 class="font-bold text-white text-sm md:text-base">{{ $heroMatch->displayAwayTeam() }}</h3>
                                 <span class="text-[10px] text-slate-600 uppercase tracking-wider">{{ __('match.away') }}</span>
                             </div>
                         </div>
@@ -190,7 +190,7 @@
                                     <i class="fa-solid fa-shield-halved text-[8px] text-slate-500"></i>
                                 </div>
                                 @endif
-                                <span class="text-sm text-white truncate">{{ $match->home_team }}</span>
+                                <span class="text-sm text-white truncate">{{ $match->displayHomeTeam() }}</span>
                             </div>
                             <div class="flex items-center gap-2">
                                 @if($match->away_team_logo_url)
@@ -200,7 +200,7 @@
                                     <i class="fa-solid fa-shield-halved text-[8px] text-slate-500"></i>
                                 </div>
                                 @endif
-                                <span class="text-sm text-white truncate">{{ $match->away_team }}</span>
+                                <span class="text-sm text-white truncate">{{ $match->displayAwayTeam() }}</span>
                             </div>
                         </div>
 

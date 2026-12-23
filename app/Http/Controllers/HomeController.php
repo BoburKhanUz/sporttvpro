@@ -52,7 +52,7 @@ class HomeController extends Controller
         // Featured / Live Matches (cache 1 min — live data changes fast)
         $featuredMatches = Cache::remember('home.matches', 60, fn () => SportMatch::query()
             ->whereIn('status', ['live', 'scheduled'])
-            ->with(['sport:id,name,icon', 'primaryChannel:id,name,slug'])
+            ->with(['sport:id,name,icon', 'primaryChannel:id,name,slug', 'homeTeam:id,name,short_name,slug,logo', 'awayTeam:id,name,short_name,slug,logo', 'league:id,name,short_name,slug'])
             ->orderByRaw("CASE WHEN status = 'live' THEN 0 ELSE 1 END")
             ->orderBy('kickoff_at')
             ->limit(4)
