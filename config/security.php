@@ -90,14 +90,37 @@ return [
     'csp' => [
         'default-src' => ["'self'"],
 
-        // https: — reklama tarmoqlari va tashqi player skriptlari uchun.
+        /*
+        | script-src — JONLI TEKSHIRILGAN (2026-12-23, barcha asosiy sahifalar)
+        |
+        | `data:` va `blob:` OLIB TASHLANDI. Sayt ulardan bitta ham skript
+        | yuklamaydi (tekshirildi), `script-src data:` esa XSS ni chetlab
+        | o'tishning ma'lum yo'li: hujumchi `data:text/javascript,...` ni
+        | joylay olsa, siyosat uni to'smaydi. Ya'ni bu ikkisi hech narsa
+        | bermasdan himoyani zaiflashtirib turardi.
+        | `blob:` worker uchun kerak, lekin u alohida `worker-src` da.
+        |
+        | `https:` ATAYLAB QOLDIRILDI va bu CHEKLOV: u istalgan HTTPS
+        | hostdan skript yuklashga ruxsat beradi, ya'ni script-src XSS dan
+        | deyarli himoya qilmaydi. Sabab — reklama tizimi: `AdNetwork`
+        | yozuvlari admin paneldan qo'shiladi va ixtiyoriy tashqi skript
+        | olib keladi, ularning hostlarini oldindan sanab bo'lmaydi.
+        |
+        | HAQIQIY HIMOYA KERAK BO'LSA: `https:` va `'unsafe-inline'` ni
+        | olib tashlab, nonce yoki hash ga o'tish kerak. Buning uchun
+        | reklama hostlarini `CSP_EXTRA_SCRIPT_SRC` ga sanab chiqish va
+        | qolgan bitta inline blokni alohida faylga chiqarish lozim.
+        | Sayt o'zi faqat shulardan yuklaydi:
+        |     'self'  va  https://cdn.jsdelivr.net  (hls.js)
+        */
         'script-src' => array_merge([
             "'self'",
+            // Qolgan bitta inline <script> bloki uchun. JSON-LD (4 ta)
+            // bunga kirmaydi — u bajariladigan skript emas.
             "'unsafe-inline'",
+            // Alpine.js x-data/x-on ifodalarini eval qiladi — shartsiz kerak.
             "'unsafe-eval'",
             'https:',
-            'data:',
-            'blob:',
         ], $cspExtra('CSP_EXTRA_SCRIPT_SRC')),
 
         'style-src' => array_merge([
