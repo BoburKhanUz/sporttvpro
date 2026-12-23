@@ -97,6 +97,23 @@ return [
             'timeout' => 15,
             'retries' => 3,
             'rate_limit' => 30,
+
+            /*
+            | O'Z chegaramiz tugaganda eng ko'pi bilan shuncha sekund kutamiz.
+            |
+            | NEGA KERAK: `matches:fetch` 16 liga × 7 kun = 112 so'rov yuboradi
+            | (ESPN sana oralig'ini qo'llamaydi), chegara esa 30/daqiqa. Ilgari
+            | PoliteClient bu holatda darhol exception otardi, manager esa
+            | `computed` driveriga tushardi — u fixture'ni BAZADAGI `matches`
+            | dan o'qiydi, ya'ni biz to'ldirmoqchi bo'lgan jadvaldan. Natija:
+            | bo'sh ro'yxat va buyruqda "✔ NBA: 0 ta o'yin" — nosozlik
+            | muvaffaqiyat belgisi bilan.
+            |
+            | Bu chegara BIZNIKI, ESPN'niki emas: "ruxsat yo'q" emas, "navbat
+            | kelmadi" degani. Shuning uchun to'g'ri xulq — kutish.
+            | 0 qo'ysangiz eski xulq qaytadi (darhol xato).
+            */
+            'max_wait_seconds' => 65,
             'cache' => [
                 'standings' => 3600,  // 1 soat — jadval tez-tez o'zgarmaydi
                 'fixtures' => 900,   // 15 daqiqa

@@ -51,6 +51,7 @@ class FetchMatchesCommand extends Command
     protected $signature = 'matches:fetch
                             {--league=  : Faqat bitta liga — slug yoki id}
                             {--days=    : Necha kunlik fixture (default: config sports_data.fixtures.default_days)}
+                            {--past=0   : Qo\'shimcha ravishda shuncha O\'TGAN kunni ham so\'raydi (form ustuni uchun)}
                             {--scores   : Faqat jonli hisobni yangilaydi (yangi yozuv yaratmaydi)}
                             {--all      : --scores bilan: bugun o\'yini yo\'q ligalarni ham so\'raydi}
                             {--dry-run  : DB ga yozmasdan nima topilishini ko\'rsatadi}';
@@ -204,7 +205,25 @@ class FetchMatchesCommand extends Command
         $days = (int) ($this->option('days') ?: config('sports_data.fixtures.default_days', 7));
         $days = max(1, $days);
 
-        $period = CarbonPeriod::create(today(), today()->addDays($days - 1));
+        // --past: O'TGAN kunlarni ham so'raydi.
+        //
+        // NEGA KERAK: `standings:compute` `form` ustunini ("WWDLW") FAQAT
+        // TUGAGAN o'yinlardan hisoblaydi, ESPN esa `form` maydonini bermaydi.
+        // Buyruq faqat bugundan OLDINGA qaraganida bazada tugagan o'yin
+        // umuman paydo bo'lmasdi — ya'ni `standings:compute` har safar
+        // "hisoblash uchun tugagan o'yin yo'q" deb chiqardi va `form` ustuni
+        // abadiy bo'sh turardi (jonli sinovda: 0/376 qator).
+        //
+        // DIQQAT: har bir kun = har bir liga uchun ALOHIDA so'rov (ESPN sana
+        // oralig'ini qo'llamaydi). --past=30 --days=7 → liga boshiga 37,
+        // 16 liga uchun ~592 so'rov. Shuning uchun sukut bo'yicha 0 va bu
+        // odatda bir martalik to'ldirish uchun qo'lda ishlatiladi.
+        $past = max(0, (int) $this->option('past'));
+
+        $period = CarbonPeriod::create(
+            today()->subDays($past),
+            today()->addDays($days - 1),
+        );
 
         $fixtures = $manager->fixtures($league, $period);
         $count = 0;

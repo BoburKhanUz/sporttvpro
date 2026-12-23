@@ -8,6 +8,7 @@ use App\Services\Monitoring\AlertService;
 use App\Services\SportsData\Contracts\SportsDataProvider;
 use App\Services\SportsData\DTO\MatchDetailData;
 use App\Services\SportsData\Exceptions\ProviderException;
+use App\Services\SportsData\Exceptions\RateLimitedException;
 use App\Services\SportsData\Support\PoliteClient;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
@@ -275,6 +276,32 @@ class SportsDataManager
 
         try {
             return $fn($provider, $league);
+        } catch (RateLimitedException $e) {
+            // ─────────────── JONLI SINOVDA TOPILGAN XATO ───────────────
+            // So'rov chegarasida ZAXIRAGA TUSHMAYMIZ — xatoni yuqoriga
+            // otamiz. Ikki sabab:
+            //
+            //  1. Bu VAQTINCHALIK holat: manba singani emas, shunchaki
+            //     navbat kelmagani. Zaxiraga tushish esa "asosiy manba
+            //     yiqildi" degan signal beradi va Telegram'ga bekorga
+            //     ogohlantirish yuboradi.
+            //  2. `computed` driveri fixture'ni BAZADAGI `matches` dan
+            //     o'qiydi — ya'ni biz aynan to'ldirmoqchi bo'lgan
+            //     jadvaldan. Chegaraga urilganda u bo'sh ro'yxat qaytarardi
+            //     va `matches:fetch` buni "✔ NBA: 0 ta o'yin" deb, NOSOZLIKNI
+            //     MUVAFFAQIYAT BELGISI BILAN ko'rsatardi. 16 liga × 7 kun =
+            //     112 so'rov, chegara 30/daqiqa — demak bu HAR BIR to'liq
+            //     yurishda takrorlanardi.
+            //
+            // PoliteClient endi o'z chegaramiz uchun KUTADI, shuning uchun bu
+            // yergacha faqat kutish haqiqatan uzun bo'lganda yetib kelinadi.
+            Log::error('SportsData: so\'rov chegarasi — zaxiraga TUSHILMADI, xato yuqoriga otildi', array_merge(
+                $e->context(),
+                $context,
+                ['league_id' => $league->id, 'league' => $league->slug, 'provider' => $provider->name()],
+            ));
+
+            throw $e;
         } catch (ProviderException $e) {
             // Allaqachon zaxirada edik — tushadigan joy qolmadi
             if ($provider->name() === $fallback) {
@@ -524,6 +551,7 @@ class SportsDataManager
             timeout: (int) ($config['timeout'] ?? 15),
             defaultTtl: $this->cacheTtl($name, 'fixtures'),
             userAgent: (string) config('sports_data.user_agent', PoliteClient::USER_AGENT),
+            maxWaitSeconds: (int) ($config['max_wait_seconds'] ?? 65),
         );
     }
 

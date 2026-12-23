@@ -63,6 +63,14 @@ class PoliteClient
         protected int $defaultTtl = 60,
         /** User-Agent — sukut bo'yicha self::USER_AGENT. */
         protected ?string $userAgent = null,
+        /**
+         * O'Z chegaramiz tugaganda eng ko'pi bilan shuncha sekund kutamiz
+         * (0 — umuman kutmaymiz, darhol RateLimitedException).
+         *
+         * Pastdagi `fetch()` dagi izohga qarang — bu qiymat jonli sinovda
+         * topilgan xatoning yechimi.
+         */
+        protected int $maxWaitSeconds = 65,
     ) {
         $this->userAgent ??= self::USER_AGENT;
     }
@@ -207,6 +215,14 @@ class PoliteClient
         $limiterKey = "sportsdata:{$host}";
         $maxAttempts = $this->maxRetries + 1;
 
+        // Chegara uchun kutish CHEKLANGAN bo'lishi shart. Aks holda, agar
+        // oyna negadir ochilmasa (soat orqaga ketdi, kesh drayveri timer'ni
+        // saqlamadi, testda Sleep soxtalashtirilgan), sikl ABADIY aylanardi.
+        // Ikki marta kutish = eng yomon holatda ~2 daqiqa, undan keyin
+        // haqiqiy xato otiladi.
+        $maxWaits = 2;
+        $waits = 0;
+
         for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             // DIQQAT: RateLimiter::attempt() hit'ni faqat callback XATOSIZ
             // qaytganda yozadi. Shuning uchun callback ichida hech qachon
@@ -221,13 +237,52 @@ class PoliteClient
 
             if ($outcome === false) {
                 $availableIn = RateLimiter::availableIn($limiterKey);
+
+                // ─────────────── JONLI SINOVDA TOPILGAN XATO ───────────────
+                // Ilgari bu yerda darhol exception otilardi, izohda esa
+                // "chaqiruvchi o'zi hal qilsin" deb yozilgandi. Lekin
+                // chaqiruvchi — SportsDataManager::withFallback() — hech
+                // narsa hal qilmasdi: u `computed` driveriga o'tardi, u esa
+                // fixture'ni BAZADAGI `matches` dan o'qiydi, ya'ni biz
+                // to'ldirmoqchi bo'lgan jadvaldan. Natija: bo'sh ro'yxat va
+                // buyruqda "✔ NBA: 0 ta o'yin" — NOSOZLIK MUVAFFAQIYAT
+                // BELGISI BILAN ko'rsatilardi. `matches:fetch` 16 ta liga ×
+                // 7 kun = 112 so'rov yuboradi, chegara esa 30/daqiqa, ya'ni
+                // bu har bir to'liq yurishda sodir bo'lardi.
+                //
+                // Bu chegara BIZNIKI — ESPN'niki emas. Ya'ni "ruxsat yo'q"
+                // emas, "hali navbat kelmadi" degani. To'g'ri xulq — KUTISH.
+                if ($this->maxWaitSeconds > 0 && $waits < $maxWaits && $availableIn <= $this->maxWaitSeconds) {
+                    $waits++;
+
+                    // availableIn 0 bo'lishi mumkin (oyna aynan hozir yopildi) —
+                    // bunda ham kamida 1 sekund kutamiz, aks holda darhol
+                    // qaytib kelib bekorga tsikl aylantirardik.
+                    $wait = max(1, $availableIn + 1);
+
+                    Log::info('SportsData: o\'z chegaramiz tugadi, kutamiz', [
+                        'host' => $host,
+                        'wait_seconds' => $wait,
+                        'per_minute' => $this->perMinute,
+                        'wait_number' => $waits,
+                    ]);
+
+                    // Sleep::for — Laravel fasadi, testda Sleep::fake() bilan
+                    // soxtalashtiriladi, ya'ni test haqiqatan uxlamaydi.
+                    Sleep::for($wait)->seconds();
+
+                    // Urinishni SARFLAMAYMIZ: kutish nosozlik emas.
+                    $attempt--;
+
+                    continue;
+                }
+
                 $exception = RateLimitedException::forHost($host, $availableIn, $url);
 
-                // Bu yerda kutib o'tirmaymiz — chaqiruvchi (queue job/command)
-                // o'zi qachon qayta urinishni hal qilsin
-                Log::warning('SportsData: ichki so\'rov chegarasi tugadi', $exception->context() + [
+                Log::warning('SportsData: ichki so\'rov chegarasi tugadi, kutish chegarasidan uzun', $exception->context() + [
                     'attempt' => $attempt,
                     'per_minute' => $this->perMinute,
+                    'max_wait_seconds' => $this->maxWaitSeconds,
                 ]);
 
                 throw $exception;
