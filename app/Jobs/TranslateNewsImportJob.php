@@ -2,19 +2,15 @@
 
 namespace App\Jobs;
 
-use App\Models\News;
 use App\Models\NewsImport;
-use App\Models\NewsTag;
-use App\Models\NewsTranslation;
 use App\Services\LanguageService;
 use App\Services\Monitoring\AlertService;
 use App\Services\Translation\Contracts\Translator;
-use App\Services\Translation\DTO\TranslatedArticle;
 use App\Services\Translation\DTO\TranslationRequest;
 use App\Services\Translation\Exceptions\TranslationException;
+use App\Services\Translation\TranslationWriter;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
@@ -83,8 +79,12 @@ class TranslateNewsImportJob implements ShouldQueue
      */
     public function __construct(public int $importId) {}
 
-    public function handle(Translator $translator, LanguageService $languages, AlertService $alerts): void
-    {
+    public function handle(
+        Translator $translator,
+        LanguageService $languages,
+        AlertService $alerts,
+        TranslationWriter $writer,
+    ): void {
         // Tarjima qatlami butunlay o'chirilgan bo'lsa — qatorga TEGMAYMIZ.
         // Uni 'failed' qilish xato bo'lardi: kalit tugaganda yoki xarajat
         // cheklanganda maqolalar 'pending' da kutib tursin, yoqilganda
@@ -147,7 +147,7 @@ class TranslateNewsImportJob implements ShouldQueue
         }
 
         // ── 3) Maqsadli tillar ──
-        $request = $this->buildRequest($import, $languages);
+        $request = $writer->buildRequest($import, $languages);
 
         if ($request === null) {
             // Sabab allaqachon markFailed() ga yozilgan.
@@ -155,35 +155,50 @@ class TranslateNewsImportJob implements ShouldQueue
         }
 
         // ── 4) Tarjima ──
-        try {
-            $article = $translator->translate($request);
-        } catch (TranslationException $e) {
-            $this->handleTranslationFailure($e, $import, $request);
+        //
+        // AVVAL diskdagi oraliq nusxani tekshiramiz. U oldingi urinishda
+        // tarjima MUVAFFAQIYATLI kelib, keyin bazaga yozish yiqilgan bo'lsa
+        // paydo bo'ladi. Bo'lsa — Claude'ga umuman chiqmaymiz, chunki bu
+        // tarjima uchun PUL ALLAQACHON TO'LANGAN.
+        $article = $writer->recallTranslation($import, $request);
 
-            return;
-        } catch (Throwable $e) {
-            // Kutilmagan xato (driver ichidagi bug va h.k.) — YUTMAYMIZ.
-            // Qayta urinishga arziydi: status 'pending' ga qaytadi va
-            // exception yuqoriga ketadi (oxirgi urinishda failed() ishlaydi).
-            Log::error('TranslateNewsImportJob: tarjimada kutilmagan xato', array_merge(
-                $request->logContext(),
-                ['import_id' => $import->id, 'exception' => $e::class, 'error' => $e->getMessage()],
-            ));
+        if ($article === null) {
+            try {
+                $article = $translator->translate($request);
+            } catch (TranslationException $e) {
+                $this->handleTranslationFailure($e, $import, $request);
 
-            $this->resetToPending();
+                return;
+            } catch (Throwable $e) {
+                // Kutilmagan xato (driver ichidagi bug va h.k.) — YUTMAYMIZ.
+                // Qayta urinishga arziydi: status 'pending' ga qaytadi va
+                // exception yuqoriga ketadi (oxirgi urinishda failed() ishlaydi).
+                Log::error('TranslateNewsImportJob: tarjimada kutilmagan xato', array_merge(
+                    $request->logContext(),
+                    ['import_id' => $import->id, 'exception' => $e::class, 'error' => $e->getMessage()],
+                ));
 
-            throw $e;
+                $this->resetToPending();
+
+                throw $e;
+            }
+
+            // ── 4b) Natijani DARHOL diskka qo'yamiz ──
+            //
+            // Shu satrgacha pul ketgan, lekin natija faqat xotirada. Keyingi
+            // qadam yiqilib job qayta urinsa, saqlanmagan natija yo'qoladi va
+            // tarjima IKKINCHI marta so'raladi. Shuning uchun yozishdan OLDIN.
+            $writer->rememberTranslation($import, $request, $article);
         }
 
         // ── 5) Bazaga yozish ──
         try {
-            $newsId = $this->persist($import, $article, $languages);
+            $newsId = $writer->persist($import, $article, $languages);
         } catch (Throwable $e) {
             // DB nosozligi (deadlock, unique buzilishi) — vaqtinchalik bo'lishi
             // mumkin, shuning uchun 'pending' ga qaytarib qayta urinamiz.
-            // DIQQAT: bu yerda tarjima allaqachon qilingan va PULI TO'LANGAN;
-            // qayta urinish uni qaytadan so'raydi. Shuning uchun yozish mantig'i
-            // iloji boricha sodda va transaksiya ichida.
+            // Tarjimaning puli to'langan, lekin u 4b qadamda diskka
+            // qo'yilgan — keyingi urinish uni o'qiydi va QAYTA TO'LAMAYDI.
             Log::error('TranslateNewsImportJob: natijani bazaga yozib bo\'lmadi', [
                 'import_id' => $import->id,
                 'exception' => $e::class,
@@ -271,290 +286,13 @@ class TranslateNewsImportJob implements ShouldQueue
      * Ichki yordamchilar
      * ───────────────────────────────────────────────────── */
 
-    /**
-     * Tarjima so'rovini yig'adi. Tarjima qiladigan narsa bo'lmasa — importni
-     * 'failed' ga o'tkazadi va null qaytaradi (jimgina chiqmaydi).
-     */
-    protected function buildRequest(NewsImport $import, LanguageService $languages): ?TranslationRequest
-    {
-        $targets = $this->targetLanguages($languages);
-
-        if ($targets === []) {
-            $reason = 'Maqsadli tillar ro\'yxati bo\'sh: config(\'translation.target_languages\') ham, '
-                .'`languages` jadvalidagi faol tillar ham tarjima qilishga til bermadi.';
-
-            $import->markFailed($reason);
-
-            Log::error('TranslateNewsImportJob: '.$reason, ['import_id' => $import->id]);
-
-            return null;
-        }
-
-        $request = TranslationRequest::fromImport($import, $targets);
-
-        if ((bool) config('translation.skip_source_language', true)) {
-            $request = $request->withoutSourceLanguage();
-        }
-
-        if ($request->targetLanguages === []) {
-            $reason = "Manba tili ('{$import->source_language}') chiqarib tashlangach tarjima qiladigan til qolmadi.";
-
-            $import->markFailed($reason);
-
-            Log::warning('TranslateNewsImportJob: '.$reason, ['import_id' => $import->id]);
-
-            return null;
-        }
-
-        if ($request->isEmpty()) {
-            $reason = 'Manba maqolasi bo\'sh: sarlavha ham, matn ham yo\'q (parse buzilgan).';
-
-            $import->markFailed($reason);
-
-            Log::error('TranslateNewsImportJob: '.$reason, ['import_id' => $import->id]);
-
-            return null;
-        }
-
-        return $request;
-    }
-
-    /**
-     * Qaysi tillarga tarjima qilamiz: config ustun, bo'sh bo'lsa bazadagi
-     * faol tillar (`languages.status = true`).
+    /* ─────────────────────────────────────────────────────
+     * O'qish/yozish mantig'i TranslationWriter ga ko'chirildi
      *
-     * @return list<string>
-     */
-    protected function targetLanguages(LanguageService $languages): array
-    {
-        /** @var list<string> $configured */
-        $configured = (array) config('translation.target_languages', []);
-
-        $codes = $configured !== []
-            ? $configured
-            : $languages->getEnabled()->pluck('code')->all();
-
-        $normalized = [];
-
-        foreach ($codes as $code) {
-            $code = mb_strtolower(trim((string) $code));
-
-            if ($code !== '' && ! in_array($code, $normalized, true)) {
-                $normalized[] = $code;
-            }
-        }
-
-        return $normalized;
-    }
-
-    /**
-     * News + NewsTranslation qatorlarini yozadi va importni 'completed' qiladi.
-     *
-     * @return int|null News ID; null = birorta til ham bazadagi faol tilga
-     *                  mos kelmadi (News umuman yaratilmaydi).
-     */
-    protected function persist(NewsImport $import, TranslatedArticle $article, LanguageService $languages): ?int
-    {
-        // code => id xaritasi. getEnabled() keshlangan Collection qaytaradi,
-        // shuning uchun til boshiga so'rov yubormaymiz.
-        $languageIds = [];
-
-        foreach ($languages->getEnabled() as $language) {
-            $languageIds[mb_strtolower((string) $language->code)] = (int) $language->id;
-        }
-
-        $writable = array_values(array_filter(
-            $article->languages(),
-            static fn (string $code): bool => isset($languageIds[$code]),
-        ));
-
-        $skipped = array_values(array_diff($article->languages(), $writable));
-
-        if ($skipped !== []) {
-            // Yutmaymiz: tarjima bor, lekin bazada bunday faol til yo'q.
-            Log::warning('TranslateNewsImportJob: tarjima bor, lekin `languages` da faol til yo\'q', [
-                'import_id' => $import->id,
-                'skipped' => $skipped,
-            ]);
-        }
-
-        if ($writable === []) {
-            return null;
-        }
-
-        return DB::transaction(function () use ($import, $article, $languageIds, $writable): int {
-            $news = News::create([
-                'news_category_id' => $import->news_category_id,
-                'sports_category_id' => $import->sports_category_id,
-                'image_path' => $this->imagePathFor($import),
-                'source_name' => $import->source_name,
-                'source_url' => $import->source_url,
-                'status' => (string) config('translation.publish_status', 'published'),
-                'is_featured' => false,
-                'published_at' => $import->source_published_at ?? now(),
-            ]);
-
-            foreach ($writable as $code) {
-                $languageId = $languageIds[$code];
-                $attributes = $article->toTranslationAttributes($code, $languageId);
-
-                // `news_translations` da unique(language_id, slug) bor —
-                // bir xil slug kelsa INSERT yiqiladi va butun transaksiya
-                // bekor bo'ladi. Shuning uchun slugni shu yerda yagonalashtiramiz.
-                $attributes['slug'] = $this->uniqueSlug(
-                    (string) $attributes['slug'],
-                    (string) $attributes['title'],
-                    $languageId,
-                );
-
-                $attributes['title'] = Str::limit((string) $attributes['title'], 250, '');
-                $attributes['meta_title'] = Str::limit((string) $attributes['meta_title'], 250, '');
-
-                NewsTranslation::create(array_merge($attributes, ['news_id' => $news->id]));
-            }
-
-            $this->syncTags($news, $import);
-
-            // Tarjima metasini (model, token, kesh) saqlaymiz — xarajatni
-            // keyinchalik hisoblash va "kim tarjima qilgan" ni bilish uchun.
-            $metadata = (array) ($import->metadata ?? []);
-            $metadata['translation'] = $article->meta;
-
-            if ($this->isAbsoluteUrl((string) $import->source_image_url)) {
-                $metadata['source_image_url'] = $import->source_image_url;
-            }
-
-            $import->update([
-                'status' => 'completed',
-                'news_id' => $news->id,
-                'error_message' => null,
-                'metadata' => $metadata,
-            ]);
-
-            return (int) $news->id;
-        });
-    }
-
-    /**
-     * `news` uchun rasm yo'li.
-     *
-     * DIQQAT — LOYIHADAGI MAVJUD XATO: News::getImageUrlAttribute() shunday:
-     *     asset('storage/'.$this->image_path)
-     * ya'ni qiymat 'http' bilan boshlanishini TEKSHIRMAYDI. NewsImport ning
-     * `source_image_url` esa TO'LIQ URL. n8n yo'li (NewsImportController::publish)
-     * aynan shu to'liq URL ni `image_path` ga yozadi — natijada sahifada
-     * `https://sporttv.pro/storage/https://cdn.../photo.jpg` degan SINGAN
-     * rasm chiqadi.
-     *
-     * Shu xatoni TAKRORLAMASLIK uchun: to'liq URL sukut bo'yicha `image_path`
-     * ga YOZILMAYDI (null qoladi — shablonlar `@if($news->image_path)` bilan
-     * tekshiradi, ya'ni singan rasm o'rniga umuman rasmsiz chiqadi) va URL
-     * `metadata.source_image_url` da saqlanib qoladi.
-     *
-     * News modeli tuzatilgach (yoki rasm storage'ga yuklab olingach)
-     * `TRANSLATION_STORE_REMOTE_IMAGE_URL=true` bilan yoqiladi.
-     */
-    protected function imagePathFor(NewsImport $import): ?string
-    {
-        $url = (string) ($import->source_image_url ?? '');
-
-        if ($url === '') {
-            return null;
-        }
-
-        if (! $this->isAbsoluteUrl($url)) {
-            // Nisbiy yo'l ('news/foo.jpg') — asset('storage/...') bilan to'g'ri ishlaydi.
-            return $url;
-        }
-
-        if ((bool) config('translation.store_remote_image_url', false)) {
-            return $url;
-        }
-
-        Log::warning('TranslateNewsImportJob: to\'liq URL `image_path` ga yozilmadi (singan rasm oldini olish)', [
-            'import_id' => $import->id,
-            'source_image_url' => $url,
-        ]);
-
-        return null;
-    }
-
-    protected function isAbsoluteUrl(string $url): bool
-    {
-        return Str::startsWith(mb_strtolower($url), ['http://', 'https://', '//']);
-    }
-
-    /**
-     * unique(language_id, slug) ni buzmaydigan slug.
-     *
-     * Avval tarjimondan kelgan slug normallashtiriladi (Str::slug lotin bo'lmagan
-     * belgilarni tashlaydi — bizga aynan shu kerak, URL uchun). Bo'sh chiqsa
-     * sarlavhadan, u ham bo'sh chiqsa vaqt belgisidan yasaladi: slug ustuni
-     * NOT NULL va bo'sh slug marshrutni buzadi.
-     */
-    protected function uniqueSlug(string $slug, string $title, int $languageId): string
-    {
-        $base = Str::slug($slug);
-
-        if ($base === '') {
-            $base = Str::slug($title);
-        }
-
-        if ($base === '') {
-            $base = 'news-'.$this->importId.'-'.$languageId;
-        }
-
-        $base = Str::limit($base, 180, '');
-        $candidate = $base;
-        $suffix = 2;
-
-        while (NewsTranslation::query()
-            ->where('language_id', $languageId)
-            ->where('slug', $candidate)
-            ->exists()
-        ) {
-            $candidate = $base.'-'.$suffix;
-            $suffix++;
-
-            if ($suffix > 50) {
-                // Amalda bo'lmaydi, lekin cheksiz tsikl qoldirmaymiz.
-                $candidate = $base.'-'.Str::lower(Str::random(6));
-
-                break;
-            }
-        }
-
-        return $candidate;
-    }
-
-    /**
-     * `news:parse` metadata ichiga yozib qo'ygan teglarni biriktiradi
-     * (n8n yo'lidagi bilan bir xil xulq).
-     */
-    protected function syncTags(News $news, NewsImport $import): void
-    {
-        $slugs = (array) (($import->metadata ?? [])['suggested_tags'] ?? []);
-
-        $slugs = array_values(array_unique(array_filter(array_map(
-            static fn ($slug): string => Str::slug((string) $slug),
-            $slugs,
-        ))));
-
-        if ($slugs === []) {
-            return;
-        }
-
-        $ids = [];
-
-        foreach ($slugs as $slug) {
-            $ids[] = NewsTag::firstOrCreate(
-                ['slug' => $slug],
-                ['name' => ucwords(str_replace('-', ' ', $slug))],
-            )->id;
-        }
-
-        $news->tags()->sync($ids);
-    }
+     * Sabab: AYNAN SHU mantiqni batch yo'l (BatchTranslationService) ham
+     * ishlatadi. Job ichida `protected` qolsa, batch uni takrorlashga
+     * majbur bo'lardi va ikki yo'l vaqt o'tib ajralib ketardi.
+     * ───────────────────────────────────────────────────── */
 
     /**
      * TranslationException ni ikki yo'lga ajratadi:

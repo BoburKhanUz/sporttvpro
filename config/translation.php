@@ -363,6 +363,27 @@ return [
     ],
 
     /*
+    | `imports:reap` — 'processing' holatida qotib qolgan qatorlarni
+    | qaytaruvchi buyruq sozlamalari.
+    |
+    | Bu kalit `ReapStuckImportsCommand` tomonidan O'QILADI, lekin config'da
+    | YO'Q edi: ya'ni `REAP_ALERT_THRESHOLD` ni qancha qo'ymang, kod baribir
+    | o'zidagi zaxira qiymatni (5) ishlatardi. Aynan shu turdagi "yolg'on
+    | ishonch" bu loyihada bir necha marta uchragan — shuning uchun kodda
+    | o'qiladigan har bir kalit shu faylda ham bo'lishi SHART.
+    */
+    'reaper' => [
+        /*
+        | Bir yurishda shuncha yoki undan ko'p qotgan qator topilsa,
+        | ogohlantirish yuboriladi (Telegram + log).
+        |
+        | Past qo'ysangiz shovqin ko'payadi, baland qo'ysangiz worker butunlay
+        | o'lgani bilinmay qolishi mumkin.
+        */
+        'alert_threshold' => (int) env('TRANSLATION_REAPER_ALERT_THRESHOLD', 5),
+    ],
+
+    /*
     | Bitta `news:translate` yurishida navbatga qo'yiladigan maqsimal import.
     |
     | XARAJATNI CHEKLAYDIGAN ASOSIY TUTQICH. Dispatcher har 10 daqiqada
@@ -390,37 +411,58 @@ return [
     /*
     | Tashqi (to'liq URL) rasm manzili `news.image_path` ga yozilsinmi.
     |
-    | SUKUT `false` VA BUNING SABABI BOR: News::getImageUrlAttribute()
-    | qiymatni shart tekshirmasdan `asset('storage/'.$this->image_path)` ga
-    | uzatadi. To'liq URL yozilsa sahifada
-    |   https://sporttv.pro/storage/https://cdn.../photo.jpg
-    | degan SINGAN havola chiqadi (n8n yo'lidagi mavjud xato aynan shu).
-    | `false` da URL `news_imports.metadata.source_image_url` da saqlanib
-    | qoladi — ma'lumot yo'qolmaydi, faqat singan rasm chizilmaydi.
+    | SUKUT `true` — News::getImageUrlAttribute() TUZATILGANDAN KEYIN.
     |
-    | News modeli tuzatilgach (yoki rasm storage'ga yuklab olinadigan bo'lgach)
-    | `true` qilinadi. `TranslateNewsImportJob::imagePathFor()` o'qiydi.
+    | Ilgari sukut `false` edi, chunki accessor qiymatni shart tekshirmasdan
+    | `asset('storage/'.$this->image_path)` ga uzatardi va to'liq URL yozilsa
+    | sahifada `https://sporttv.pro/storage/https://cdn.../photo.jpg` degan
+    | SINGAN havola chiqardi. Endi accessor `str_starts_with($path, 'http')`
+    | ni tekshiradi va tashqi URL'ni o'zgartirmasdan qaytaradi.
+    |
+    | `false` qilish MUMKIN — unda URL `news_imports.metadata.source_image_url`
+    | da saqlanib qoladi va maqola rasmsiz chiqadi.
+    |
+    | KELAJAK: eng to'g'ri yechim — rasmni hotlink qilish emas, storage'ga
+    | yuklab olish (DownloadImageJob). Hotlink manba sayti rasmni o'chirsa
+    | yoki referer bo'yicha bloklasa sinadi, va ularning trafigini sarflaydi.
+    |
+    | `TranslateNewsImportJob::imagePathFor()` o'qiydi.
     */
-    'store_remote_image_url' => (bool) env('TRANSLATION_STORE_REMOTE_IMAGE_URL', false),
+    'store_remote_image_url' => (bool) env('TRANSLATION_STORE_REMOTE_IMAGE_URL', true),
 
     /*
-    | Batch API (kelajak uchun, HOZIRCHA O'CHIQ).
+    |--------------------------------------------------------------------------
+    | Batch API — 50% arzon tarjima
+    |--------------------------------------------------------------------------
     |
-    | NEGA JOZIBALI: 50% arzon, bizda esa latency umuman muhim emas —
-    | yangilik 10 daqiqa kechiksa hech narsa bo'lmaydi.
-    | NEGA HOZIR YO'Q: batch asinxron (natija alohida so'rov bilan olinadi),
-    | ya'ni job'ning "yubordim → javob oldim" oqimi butunlay boshqacha
-    | bo'ladi va holat (batch_id) biror joyda saqlanishi kerak.
-    | Shuni alohida fazada qilamiz; interfeys o'zgarmaydi.
+    | Batch barcha token narxini YARMIGA tushiradi. Evaziga natija darhol
+    | kelmaydi (odatda 1 soat, kafolat — 24 soat); bizda bu muhim emas,
+    | chunki `news:parse` baribir davriy ishlaydi.
+    |
+    |   php artisan news:translate --batch        → yuboradi
+    |   php artisan translation:collect-batches   → natijani yozadi (cron)
+    |
+    | OGOHLANTIRISH: `enabled = true` qilsangiz `translation:collect-batches`
+    | cron'da ishlayotgan bo'lishi SHART. Ishlamasa batch yuboriladi, PULI
+    | TO'LANADI, lekin natija saytga hech qachon chiqmaydi. Jadval
+    | `routes/console.php` da — har 15 daqiqada.
     */
     'batch' => [
-        'enabled' => false,
+        /*
+        | true  → `news:translate` bayroqsiz ham batch yo'lidan yuboradi.
+        | false → sync yo'l; `--batch` bayrog'i baribir ishlayveradi.
+        |
+        | Sukut false: to'g'ri ishlashi uchun collect cron'i kerak, shuning
+        | uchun operator uni ONGLI ravishda yoqsin.
+        */
+        'enabled' => (bool) env('TRANSLATION_BATCH_ENABLED', false),
 
-        // Nechta maqola to'planganda batch yuboriladi.
-        'size' => 20,
-
-        // Shuncha kutib ham to'planmasa, bor maqolani baribir yuborish (daqiqa).
-        'max_wait_minutes' => 60,
+        /*
+        | Bitta batch'ga nechta maqola kiradi (`--limit` berilmaganda).
+        | Batch yo'lida `dispatch_limit` emas, aynan shu ishlatiladi: batch
+        | ikki barobar arzon bo'lgani uchun partiya kattaroq bo'lishi mantiqiy.
+        */
+        'size' => (int) env('TRANSLATION_BATCH_SIZE', 20),
     ],
 
 ];

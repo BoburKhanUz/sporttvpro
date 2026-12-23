@@ -131,6 +131,23 @@ $monitor(
     'imports_reap',
 );
 
+// ── Claude batch natijalarini yig'ib olish — har 15 daqiqada ──────────────
+// `news:translate --batch` so'rovni yuboradi va darhol qaytadi; natija odatda
+// 1 soat ichida (kafolat 24 soat) tayyor bo'ladi. MUHIM: batch yuborilgandan
+// keyin PUL KETGAN — natijani yig'ib olmasak ham to'langan. Shuning uchun bu
+// vazifa to'xtamasligi kerak; xato bo'lsa topshiriq 'pending' qoladi va
+// keyingi yurishda qayta o'qiladi (Claude natijani 29 kun saqlaydi).
+$monitor(
+    Schedule::command('translation:collect-batches')
+        ->everyFifteenMinutes()
+        ->withoutOverlapping()
+        ->onOneServer()
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/news-translate.log')),
+    'translation:collect-batches',
+    'translation_collect_batches',
+);
+
 // ── O'yin jadvali — ESPN provider qatlami orqali (har 6 soat) ──────────────
 $monitor(
     Schedule::command('matches:fetch')

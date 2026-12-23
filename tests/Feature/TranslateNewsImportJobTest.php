@@ -8,74 +8,16 @@ use App\Models\News;
 use App\Models\NewsImport;
 use App\Models\NewsTranslation;
 use App\Services\LanguageService;
-use App\Services\Monitoring\AlertService;
 use App\Services\Translation\ClaudeTranslator;
 use App\Services\Translation\Contracts\Translator;
 use App\Services\Translation\DTO\TranslatedArticle;
-use App\Services\Translation\DTO\TranslationRequest;
 use App\Services\Translation\Exceptions\TranslationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Tests\Fakes\FakeTranslator;
 use Tests\TestCase;
-use Throwable;
-
-/**
- * Soxta tarjimon — TARMOQQA CHIQMAYDI.
- *
- * Claude SDK klienti umuman yaratilmaydi: job `Translator` interfeysini
- * konteynerdan oladi, biz esa handle() ga shu soxta nusxani beramiz.
- * Ya'ni test HTTP qatlamiga ham, SDK ga ham tegmaydi.
- */
-final class FakeTranslator implements Translator
-{
-    public int $calls = 0;
-
-    public ?TranslationRequest $lastRequest = null;
-
-    public function __construct(
-        private TranslatedArticle|Throwable|null $result = null,
-    ) {}
-
-    public function translate(TranslationRequest $request): TranslatedArticle
-    {
-        $this->calls++;
-        $this->lastRequest = $request;
-
-        if ($this->result instanceof Throwable) {
-            throw $this->result;
-        }
-
-        if ($this->result instanceof TranslatedArticle) {
-            return $this->result;
-        }
-
-        // Sukut: so'ralgan har bir til uchun to'g'ri tuzilgan natija.
-        $translations = [];
-
-        foreach ($request->targetLanguages as $code) {
-            $translations[$code] = [
-                'title' => "Sarlavha ({$code})",
-                'slug' => "sarlavha-{$code}",
-                'body' => "Matn ({$code})",
-                'meta_description' => "Tavsif ({$code})",
-            ];
-        }
-
-        return new TranslatedArticle($translations, ['driver' => 'fake', 'model' => 'fake-model']);
-    }
-
-    public function supports(string $targetLanguage): bool
-    {
-        return true;
-    }
-
-    public function name(): string
-    {
-        return 'fake';
-    }
-}
 
 class TranslateNewsImportJobTest extends TestCase
 {
@@ -116,9 +58,15 @@ class TranslateNewsImportJobTest extends TestCase
         ], $overrides));
     }
 
+    /**
+     * Job'ni konteyner orqali chaqiradi: `handle()` ga yangi bog'liqlik
+     * qo'shilsa shu yordamchi SINMAYDI (aks holda har safar qo'lda
+     * yangilash kerak bo'lardi). Faqat `Translator` soxtalashtiriladi —
+     * qolganini konteyner o'zi hal qiladi.
+     */
     private function runJob(TranslateNewsImportJob $job, Translator $translator): TranslateNewsImportJob
     {
-        $job->handle($translator, $this->app->make(LanguageService::class), $this->app->make(AlertService::class));
+        $this->app->call([$job, 'handle'], ['translator' => $translator]);
 
         return $job;
     }
@@ -358,7 +306,19 @@ class TranslateNewsImportJobTest extends TestCase
         $this->assertSame('sarlavha-uz-2', $slug);
     }
 
-    public function test_toliq_url_image_path_ga_yozilmaydi(): void
+    /**
+     * TARIX: ilgari bu test `assertNull($news->image_path)` ni tekshirardi,
+     * chunki `News::getImageUrlAttribute()` qiymat 'http' bilan boshlanishini
+     * TEKSHIRMASDAN `asset('storage/'.$path)` qilardi — to'liq URL yozilsa
+     * sahifada `https://sporttv.pro/storage/https://cdn.../photo.jpg` degan
+     * singan manzil chiqardi. O'shanda yagona xavfsiz yo'l rasmni umuman
+     * yozmaslik edi (`store_remote_image_url` sukut bo'yicha false).
+     *
+     * Accessor TUZATILGANDAN keyin cheklov kerak emas: endi tashqi URL
+     * o'zgarishsiz o'tadi. Test shartnomani KUCHAYTIRDI — avval "yozilmaydi"
+     * ni tekshirardi, endi "yoziladi VA to'g'ri chiqadi" ni tekshiradi.
+     */
+    public function test_toliq_url_saqlanadi_va_buzilmay_chiqadi(): void
     {
         $import = $this->makeImport(['source_image_url' => 'https://cdn.example.com/photo.jpg']);
 
@@ -367,9 +327,27 @@ class TranslateNewsImportJobTest extends TestCase
         $import->refresh();
         $news = News::findOrFail($import->news_id);
 
-        // News::getImageUrlAttribute() 'http' ni TEKSHIRMAYDI — to'liq URL
-        // yozilsa sahifada asset('storage/https://...') degan SINGAN rasm chiqadi.
-        $this->assertNull($news->image_path);
+        $this->assertSame('https://cdn.example.com/photo.jpg', $news->image_path);
+
+        // ASOSIY TEKSHIRUV: accessor 'storage/' ni OLDIGA QO'SHMASLIGI kerak.
+        $this->assertSame('https://cdn.example.com/photo.jpg', $news->image_url);
+        $this->assertStringNotContainsString('storage/https', (string) $news->image_url);
+
+        $this->assertSame('https://cdn.example.com/photo.jpg', $import->metadata['source_image_url']);
+    }
+
+    /** Eski, cheklovchi xulq-atvor hamon FLAG bilan qaytariladi. */
+    public function test_flag_ochirilganda_toliq_url_yozilmaydi(): void
+    {
+        config(['translation.store_remote_image_url' => false]);
+
+        $import = $this->makeImport(['source_image_url' => 'https://cdn.example.com/photo.jpg']);
+
+        $this->runJob((new TranslateNewsImportJob($import->id))->withFakeQueueInteractions(), new FakeTranslator);
+
+        $import->refresh();
+
+        $this->assertNull(News::findOrFail($import->news_id)->image_path);
         $this->assertSame('https://cdn.example.com/photo.jpg', $import->metadata['source_image_url']);
     }
 

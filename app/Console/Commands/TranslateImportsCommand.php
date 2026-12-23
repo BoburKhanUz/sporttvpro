@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Jobs\TranslateNewsImportJob;
 use App\Models\NewsImport;
+use App\Services\Translation\BatchTranslationService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -43,7 +44,9 @@ class TranslateImportsCommand extends Command
     protected $signature = 'news:translate
                             {--limit= : Nechta import yuborilsin (sukut: config translation.dispatch_limit)}
                             {--import= : Faqat bitta import — news_imports.id}
-                            {--sync : Queue\'siz, shu yerda darhol bajaradi (debug va test uchun)}';
+                            {--sync : Queue\'siz, shu yerda darhol bajaradi (debug va test uchun)}
+                            {--dry-run : Hech narsa uzatmaydi — faqat nima yuborilishini ko\'rsatadi}
+                            {--batch : Claude Batch API orqali yuboradi (50% arzon, natija soatlardan keyin)}';
 
     protected $description = 'Tarjima kutayotgan news_imports qatorlarini queue job\'iga uzatadi';
 
@@ -111,8 +114,21 @@ class TranslateImportsCommand extends Command
             return self::SUCCESS;
         }
 
-        $mode = $this->option('sync') ? 'sync' : 'queue';
+        $useBatch = $this->batchRequested();
+
+        $mode = match (true) {
+            (bool) $this->option('dry-run') => 'DRY-RUN',
+            $useBatch => 'BATCH',
+            (bool) $this->option('sync') => 'sync',
+            default => 'queue',
+        };
         $this->info("Tarjimaga uzatilmoqda: {$imports->count()} ta import [{$mode}]...");
+
+        // BATCH yo'li tubdan boshqacha: bitta so'rovda HAMMASI yuboriladi,
+        // har bir import uchun alohida emas. Shuning uchun alohida tarmoq.
+        if ($useBatch && ! $this->option('dry-run')) {
+            return $this->submitBatch($imports);
+        }
 
         foreach ($imports as $import) {
             $this->handleImport($import);
@@ -122,6 +138,77 @@ class TranslateImportsCommand extends Command
 
         // Kamida bitta xato bo'lib, birortasi ham uzatilmagan bo'lsa — nosozlik
         return $this->failed > 0 && $this->dispatched === 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    /* ─────────────────────────── batch yo'li ───────────────────────────── */
+
+    /**
+     * Batch yo'lidan foydalanamizmi.
+     *
+     * Ikki manba: `--batch` bayrog'i YOKI `translation.batch.enabled`.
+     * Config varianti cron uchun: `routes/console.php` dagi buyruqni
+     * o'zgartirmasdan, faqat `TRANSLATION_BATCH_ENABLED=true` bilan butun
+     * oqimni arzon rejimga o'tkazish mumkin.
+     *
+     * Bayroq config'ni BOSADI, lekin teskarisi yo'q — ya'ni
+     * `--batch` har doim yoqadi, o'chirish esa config orqali.
+     */
+    private function batchRequested(): bool
+    {
+        return (bool) $this->option('batch')
+            || (bool) config('translation.batch.enabled', false);
+    }
+
+    /**
+     * Barcha importlarni BITTA Claude batch'i qilib yuboradi.
+     *
+     * Natija darhol kelmaydi — `translation:collect-batches` uni keyinroq
+     * (odatda 1 soat ichida) yig'ib oladi. Shuning uchun bu yerda News
+     * yaratilmaydi.
+     *
+     * Qulf QO'YILMAYDI: `submit()` importlarni ATOMAR da'vo qiladi
+     * ('pending' → 'processing'), ya'ni keyingi cron ularni baribir
+     * ko'rmaydi. Qulf qo'shilsa ikki himoya ustma-ust tushardi va qulf
+     * tugaganda qator hamon 'processing' bo'lib, operator sababni
+     * tushunmay qolardi.
+     *
+     * @param  Collection<int, NewsImport>  $imports
+     */
+    private function submitBatch(Collection $imports): int
+    {
+        /** @var list<int> $ids */
+        $ids = $imports->pluck('id')->map(fn ($id): int => (int) $id)->all();
+
+        try {
+            $record = app(BatchTranslationService::class)->submit($ids);
+        } catch (Throwable $e) {
+            $this->error('Batch yuborilmadi: '.Str::limit($e->getMessage(), 120));
+
+            // Xatoni YUTMAYMIZ — aks holda cron "hammasi joyida" deb turadi.
+            Log::error('news:translate --batch — batch yuborilmadi', [
+                'import_ids' => $ids,
+                'error' => $e->getMessage(),
+                'exception' => $e::class,
+            ]);
+
+            return self::FAILURE;
+        }
+
+        if ($record === null) {
+            // Bironta import da'vo qilinmadi (hammasini boshqa worker olib
+            // ketgan yoki hammasi yaroqsiz) — bu xato emas.
+            $this->warn('Batch yuborilmadi: da\'vo qilinadigan import topilmadi.');
+
+            return self::SUCCESS;
+        }
+
+        $this->newLine();
+        $this->info("Batch yuborildi: {$record->external_id}");
+        $this->line("  so'rovlar: {$record->request_count}");
+        $this->line('  natija: php artisan translation:collect-batches');
+        $this->line('  Batch odatda 1 soat ichida tugaydi (kafolat — 24 soat).');
+
+        return self::SUCCESS;
     }
 
     /* ─────────────────────────── qatorlarni tanlash ─────────────────────── */
@@ -208,8 +295,17 @@ class TranslateImportsCommand extends Command
     {
         $option = $this->option('limit');
 
+        // Batch yo'lida boshqa sukut: `batch.size`. Sabab — batch ikki
+        // barobar arzon, shuning uchun partiya kattaroq bo'lishi mantiqiy.
+        // `dispatch_limit` esa har so'rov to'liq narxda bo'lgan sync yo'l
+        // uchun ataylab past qo'yilgan; ikkalasini aralashtirib yuborsak,
+        // operator "20 ta" deb o'ylagan holda boshqa chegara ishlardi.
+        $default = $this->batchRequested()
+            ? (int) config('translation.batch.size', self::DEFAULT_LIMIT)
+            : (int) config('translation.dispatch_limit', self::DEFAULT_LIMIT);
+
         $limit = $option === null || $option === ''
-            ? (int) config('translation.dispatch_limit', self::DEFAULT_LIMIT)
+            ? $default
             : (int) $option;
 
         if ($limit < 1) {
@@ -232,6 +328,17 @@ class TranslateImportsCommand extends Command
         // Qo'lda --import berilganda qulf TEKSHIRILMAYDI: operator nima
         // qilayotganini biladi (masalan, failed qatorni darhol qayta urinish).
         $manual = (bool) $this->option('import');
+
+        // --dry-run: hech narsa uzatilmaydi, QULF HAM QO'YILMAYDI.
+        // Qulf qo'yilsa keyingi haqiqiy yurish shu importni "yaqinda
+        // uzatilgan" deb o'tkazib yuborardi — ya'ni dry-run tarjimani
+        // kechiktirib qo'yardi. Aynan shu sabab bu tekshiruv lock() dan OLDIN.
+        if ($this->option('dry-run')) {
+            $this->dispatched++;
+            $this->rows[] = [(string) $id, $source, $title, '[dry-run] uzatilardi'];
+
+            return;
+        }
 
         if (! $manual && ! $this->lock($id)) {
             $this->skipped++;
@@ -285,12 +392,19 @@ class TranslateImportsCommand extends Command
         $this->newLine();
         $this->table(['ID', 'Manba', 'Sarlavha', 'Natija'], $this->rows);
 
+        $verb = $this->option('dry-run') ? 'uzatilardi' : 'uzatildi';
+
         $this->info(
-            "Natija: {$this->dispatched} uzatildi  |  {$this->skipped} o'tkazildi  |  {$this->failed} xato"
+            "Natija: {$this->dispatched} {$verb}  |  {$this->skipped} o'tkazildi  |  {$this->failed} xato"
         );
 
         if ($this->skipped > 0) {
             $this->line('  O\'tkazilganlar yaqinda uzatilgan — navbat tiqilgan bo\'lishi mumkin (queue worker tirikmi?).');
+        }
+
+        if ($this->option('dry-run')) {
+            $this->newLine();
+            $this->comment('[DRY-RUN] Hech narsa uzatilmadi, qulf qo\'yilmadi, Claude API ga so\'rov ketmadi.');
         }
     }
 }

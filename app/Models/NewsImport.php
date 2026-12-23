@@ -22,11 +22,17 @@ class NewsImport extends Model
         'retry_count',
         'news_id',
         'metadata',
+        'translation_payload',
+        'translation_fingerprint',
     ];
 
     protected $casts = [
         'source_published_at' => 'datetime',
         'metadata' => 'array',
+        // Tarjima natijasi bazaga yozilishidan OLDIN shu yerda turadi —
+        // DB xatosida qayta urinish uni o'qiydi va Claude'ga qayta
+        // to'lamaydi. Batafsil: TranslationWriter::rememberTranslation().
+        'translation_payload' => 'array',
         'retry_count' => 'integer',
     ];
 

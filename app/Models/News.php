@@ -72,8 +72,31 @@ class News extends Model
         return $this->translations->firstWhere('language_id', $languageId);
     }
 
+    /**
+     * Rasm URL'i.
+     *
+     * `image_path` ikki xil bo'lishi mumkin:
+     *   • lokal fayl yo'li  — "news/2026/arsenal.jpg"   -> storage ga qo'shiladi
+     *   • tashqi to'liq URL — "https://cdn.bbc.co.uk/..." -> O'ZGARTIRILMAYDI
+     *
+     * Ilgari bu yerda shart yo'q edi va tashqi URL ham `asset('storage/'.$path)`
+     * ichiga qo'shilardi — natijada `/storage/https://cdn.../photo.jpg` degan
+     * SINGAN havola chiqardi. Import qilingan maqolalar (n8n yo'li ham, yangi
+     * tarjima pipeline'i ham) `source_image_url` ni to'g'ridan-to'g'ri shu
+     * ustunga yozadi, shuning uchun xato BARCHA import qilingan yangiliklarga
+     * tegardi va `og:image` ham buzilardi.
+     *
+     * SportMatch::getHomeTeamLogoUrlAttribute() da bu shart allaqachon to'g'ri
+     * yozilgan — shu naqshga moslashtirildi.
+     */
     public function getImageUrlAttribute(): ?string
     {
-        return $this->image_path ? asset('storage/'.$this->image_path) : null;
+        if (! $this->image_path) {
+            return null;
+        }
+
+        return str_starts_with($this->image_path, 'http')
+            ? $this->image_path
+            : asset('storage/'.$this->image_path);
     }
 }

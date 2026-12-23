@@ -149,39 +149,7 @@ class ClaudeTranslator implements Translator
             );
         }
 
-        // Driver qo'llab-quvvatlamaydigan tillarni oldindan ajratamiz —
-        // yaroqsiz kod bilan API ga so'rov yuborib, keyin 400 olmaslik uchun.
-        $languages = [];
-        $rejected = [];
-
-        foreach ($request->targetLanguages as $code) {
-            $normalized = mb_strtolower(trim($code));
-
-            if ($normalized === '' || in_array($normalized, $languages, true)) {
-                continue;
-            }
-
-            if ($this->supports($normalized)) {
-                $languages[] = $normalized;
-            } else {
-                $rejected[] = $code;
-            }
-        }
-
-        if ($rejected !== []) {
-            // Yutmaymiz, lekin to'xtatmaymiz ham: qolgan tillar tarjima qilinsin.
-            Log::warning('Tarjima: qo\'llab-quvvatlanmaydigan til kodlari tashlab yuborildi', [
-                'rejected' => $rejected,
-                'driver' => $this->name(),
-            ]);
-        }
-
-        if ($languages === []) {
-            throw TranslationException::misconfigured(
-                'maqsadli tillar ro\'yxati bo\'sh (yoki hammasi yaroqsiz) — tarjima qilishga til yo\'q',
-                array_merge($request->logContext(), ['rejected' => $rejected]),
-            );
-        }
+        $languages = $this->resolveLanguages($request);
 
         $model = (string) ($this->config['model'] ?? 'claude-opus-4-8');
         $maxTokens = (int) ($this->config['max_tokens'] ?? 16000);
@@ -224,18 +192,16 @@ class ClaudeTranslator implements Translator
         int $maxTokens,
     ): Message {
         try {
+            $params = $this->messageParams($request, $languages, $model, $maxTokens);
+
             return $this->client->messages->create(
-                maxTokens: $maxTokens,
-                messages: [
-                    ['role' => 'user', 'content' => $this->buildUserPrompt($request, $languages)],
-                ],
-                model: $model,
-                outputConfig: OutputConfig::with(
-                    format: JSONOutputFormat::with(schema: $this->buildSchema($languages)),
-                ),
+                maxTokens: $params['max_tokens'],
+                messages: $params['messages'],
+                model: $params['model'],
+                outputConfig: $params['output_config'],
                 // system — massiv ko'rinishida, chunki oxirgi blokka kesh
                 // nuqtasi qo'yilishi kerak (oddiy stringga qo'yib bo'lmaydi).
-                system: $this->systemBlocks(),
+                system: $params['system'],
                 requestOptions: $this->requestOptions(),
             );
         } catch (RateLimitException $e) {                 // 429
@@ -271,6 +237,161 @@ class ClaudeTranslator implements Translator
             throw TranslationException::connection($model, $e)
                 ->withContext($request->logContext());
         }
+    }
+
+    /**
+     * Qo'llab-quvvatlanadigan, takrorlanmagan, normallashtirilgan til kodlari.
+     *
+     * Yaroqsiz kod bilan API ga so'rov yuborib keyin 400 olmaslik uchun
+     * OLDINDAN ajratiladi. SYNC va BATCH yo'llari uchun bir xil.
+     *
+     * @return list<string>
+     *
+     * @throws TranslationException Bironta yaroqli til qolmasa
+     */
+    protected function resolveLanguages(TranslationRequest $request): array
+    {
+        $languages = [];
+        $rejected = [];
+
+        foreach ($request->targetLanguages as $code) {
+            $normalized = mb_strtolower(trim($code));
+
+            if ($normalized === '' || in_array($normalized, $languages, true)) {
+                continue;
+            }
+
+            if ($this->supports($normalized)) {
+                $languages[] = $normalized;
+            } else {
+                $rejected[] = $code;
+            }
+        }
+
+        if ($rejected !== []) {
+            // Yutmaymiz, lekin to'xtatmaymiz ham: qolgan tillar tarjima qilinsin.
+            Log::warning('Tarjima: qo\'llab-quvvatlanmaydigan til kodlari tashlab yuborildi', [
+                'rejected' => $rejected,
+                'driver' => $this->name(),
+            ]);
+        }
+
+        if ($languages === []) {
+            throw TranslationException::misconfigured(
+                'maqsadli tillar ro\'yxati bo\'sh (yoki hammasi yaroqsiz) — tarjima qilishga til yo\'q',
+                array_merge($request->logContext(), ['rejected' => $rejected]),
+            );
+        }
+
+        return $languages;
+    }
+
+    /* ─────────────────────────────────────────────────────
+     * Batch API — 50% arzon, natija asinxron
+     * ───────────────────────────────────────────────────── */
+
+    /**
+     * Bitta maqola uchun Batch API so'rovi.
+     *
+     * Prompt, sxema va system bloklari SYNC yo'l bilan AYNAN BIR XIL
+     * (`messageParams()` umumiy) — shuning uchun batch natijasi sync natijasi
+     * bilan bir xil shaklda bo'ladi va `parseBatchMessage()` uni o'qiy oladi.
+     *
+     * @return array{custom_id: string, params: array<string, mixed>}
+     *
+     * @throws TranslationException
+     */
+    public function batchRequestFor(TranslationRequest $request, string $customId): array
+    {
+        if ($request->isEmpty()) {
+            throw TranslationException::misconfigured(
+                'manba maqolasi bo\'sh — batch so\'roviga qo\'shilmaydi',
+                $request->logContext(),
+            );
+        }
+
+        $languages = $this->resolveLanguages($request);
+        $params = $this->messageParams(
+            $request,
+            $languages,
+            (string) ($this->config['model'] ?? 'claude-opus-4-8'),
+            (int) ($this->config['max_tokens'] ?? 16000),
+        );
+
+        // DIQQAT: Batch API `requestOptions` ni qabul qilmaydi (timeout va
+        // retry butun batch uchun, alohida so'rov uchun emas).
+        return [
+            'custom_id' => $customId,
+            'params' => [
+                'max_tokens' => $params['max_tokens'],
+                'messages' => $params['messages'],
+                'model' => $params['model'],
+                'output_config' => $params['output_config'],
+                'system' => $params['system'],
+            ],
+        ];
+    }
+
+    /**
+     * Batch javobidagi bitta `Message` ni `TranslatedArticle` ga aylantiradi.
+     *
+     * Sync yo'ldagi `guardStopReason` → `decodeResponse` → `validateTranslations`
+     * zanjiri AYNAN takrorlanadi, shuning uchun batch natijasi ham bir xil
+     * qat'iylik bilan tekshiriladi (til yetishmasa, slug buzuq bo'lsa —
+     * exception).
+     *
+     * @throws TranslationException
+     */
+    public function parseBatchMessage(Message $message, TranslationRequest $request): TranslatedArticle
+    {
+        $languages = $this->resolveLanguages($request);
+        $model = (string) ($this->config['model'] ?? 'claude-opus-4-8');
+        $maxTokens = (int) ($this->config['max_tokens'] ?? 16000);
+
+        $this->guardStopReason($message, $model, $maxTokens);
+
+        $payload = $this->decodeResponse($message, $model);
+        $translations = $this->validateTranslations($payload, $languages, $request, $model);
+
+        $usage = $this->logUsage($message, $model, $languages, 0, $request);
+
+        return new TranslatedArticle($translations, array_merge($usage, [
+            'driver' => $this->name(),
+            'model' => $message->model !== '' ? $message->model : $model,
+            'source_language' => $request->sourceLanguage,
+            'translated_at' => now()->toIso8601String(),
+            'via' => 'batch',
+        ]));
+    }
+
+    /**
+     * Xabar parametrlari — SYNC va BATCH yo'llari uchun BIR XIL manba.
+     *
+     * Ataylab alohida metod: agar batch o'z promptini qursa, ikki yo'l vaqt
+     * o'tib ajralib ketardi (masalan sxema yangilanadi-yu, batch eski sxema
+     * bilan yuboraveradi) va buni hech qanday test ushlamasdi — chunki batch
+     * natijasi faqat soatlardan keyin keladi.
+     *
+     * @param  list<string>  $languages
+     * @return array{max_tokens: int, messages: list<array{role: string, content: string}>, model: string, output_config: OutputConfig, system: list<array<string, mixed>>}
+     */
+    protected function messageParams(
+        TranslationRequest $request,
+        array $languages,
+        string $model,
+        int $maxTokens,
+    ): array {
+        return [
+            'max_tokens' => $maxTokens,
+            'messages' => [
+                ['role' => 'user', 'content' => $this->buildUserPrompt($request, $languages)],
+            ],
+            'model' => $model,
+            'output_config' => OutputConfig::with(
+                format: JSONOutputFormat::with(schema: $this->buildSchema($languages)),
+            ),
+            'system' => $this->systemBlocks(),
+        ];
     }
 
     /**
