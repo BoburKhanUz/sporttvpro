@@ -17,6 +17,13 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('matches', function (Blueprint $table) {
+            // Indeks ustundan OLDIN olib tashlanishi shart.
+            //
+            // Postgres ustun bilan birga unga tegishli indeksni o'zi
+            // o'chiradi, SQLite esa YO'Q — u ustunni o'chirgandan keyin
+            // indeks "no such column: external_id" deb yiqiladi. Testlar
+            // SQLite'da ishlagani uchun bu farq CI'da fosh bo'ladi.
+            $table->dropUnique('matches_external_id_unique');
             $table->dropColumn(['external_id', 'external_source']);
         });
     }

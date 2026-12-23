@@ -1,0 +1,190 @@
+#  SPORTTV.PRO — CI
+#
+#  NEGA BU FAYL BOR: loyihada 380+ test bor edi, lekin ularni HECH KIM
+#  avtomatik ishlatmasdi — faqat qo'lda. Ya'ni test to'plami qo'riqchi emas,
+#  shunchaki hujjat edi.
+#
+#  UCHTA ALOHIDA ISH (job), har biri boshqa narsani ushlaydi:
+#    lint       — formatlash va sintaksis (eng tez, eng arzon)
+#    test       — 380+ test, SQLite :memory: (phpunit.xml dagi sozlama)
+#    postgres   — migratsiyalar HAQIQIY Postgres 16 da
+#
+#  NEGA ALOHIDA POSTGRES ISHI: testlar SQLite'da ishlaydi, production esa
+#  Postgres. Ikkalasining farqlari jimgina yiqitadi va CLAUDE.md da ataylab
+#  hujjatlashtirilgan:
+#    • Postgres FK ustuniga indeksni AVTOMATIK yaratmaydi (MySQL yaratadi);
+#    • Postgres'da NULL != NULL, ya'ni nullable ustun unique indeks
+#      tarkibida bo'lsa indeks ishlamay qoladi va dublikat qator paydo
+#      bo'ladi (`standings.group` shu sababli NOT NULL DEFAULT '').
+#  SQLite bu xatolarning birortasini ham ko'rsatmaydi.
+
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  # Bir branchga ketma-ket push bo'lsa, eskisini bekor qilamiz.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Pint + sintaksis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Composer paketlari
+        uses: ramsey/composer-install@v3
+
+      - name: Laravel Pint (faqat tekshiradi, o'zgartirmaydi)
+        run: ./vendor/bin/pint --test
+
+      - name: PHP sintaksisi
+        # Pint formatlashni tekshiradi, lekin parse xatosini emas —
+        # masalan git conflict markerlari qolib ketgan faylni.
+        run: find app config database routes tests -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /dev/null
+
+  test:
+    name: Testlar (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # composer.json: "php": "^8.2". Ikkalasini ham sinaymiz, aks holda
+        # 8.2 da sinadigan sintaksis 8.3 da sezilmay o'tib ketadi.
+        php: ['8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_sqlite, pdo_pgsql, intl, mbstring, bcmath
+          coverage: none
+
+      - name: Composer paketlari
+        uses: ramsey/composer-install@v3
+
+      - name: .env tayyorlash
+        run: |
+          cp .env.example .env || touch .env
+          php artisan key:generate --force
+
+      - name: Testlar
+        # DB sozlamasi phpunit.xml dan keladi: sqlite :memory:.
+        # TARMOQQA CHIQADIGAN TEST BO'LMASLIGI KERAK — barcha provider
+        # testlari tests/Fixtures/ dagi saqlangan javoblardan o'qiydi.
+        run: php artisan test
+
+  postgres:
+    name: Migratsiyalar (Postgres 16)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: sporttv_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: secret
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql, intl, mbstring, bcmath
+          coverage: none
+
+      - name: Composer paketlari
+        uses: ramsey/composer-install@v3
+
+      - name: .env tayyorlash
+        run: |
+          cp .env.example .env || touch .env
+          php artisan key:generate --force
+
+      - name: migrate — barcha migratsiyalar Postgres'da ishlaydimi
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: sporttv_test
+          DB_USERNAME: postgres
+          DB_PASSWORD: secret
+        run: php artisan migrate --force
+
+      - name: migrate:rollback — down() metodlari ham ishlaydimi
+        # down() ni hech kim sinamaydi va u odatda SINGAN bo'ladi. Buni
+        # production'da emas, shu yerda bilib olgan afzal.
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: sporttv_test
+          DB_USERNAME: postgres
+          DB_PASSWORD: secret
+        run: php artisan migrate:rollback --force
+
+      - name: Seeder — ma'lumotnoma qatorlari yoziladimi
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: sporttv_test
+          DB_USERNAME: postgres
+          DB_PASSWORD: secret
+        run: |
+          php artisan migrate --force
+          php artisan db:seed --class=LanguageSeeder --force
+          php artisan db:seed --class=LeaguesSeeder --force
+
+  frontend:
+    name: Vite build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+  security:
+    name: Xavfsizlik maslahatlari
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Composer paketlari
+        uses: ramsey/composer-install@v3
+
+      # Ma'lum zaifliklar. Yangi maslahat chiqsa CI qizaradi — bu loyihada
+      # ilgari `laravel/framework` dagi KRITIK auth bypass oylab sezilmagan.
+      - name: composer audit
+        run: composer audit --no-dev --format=plain

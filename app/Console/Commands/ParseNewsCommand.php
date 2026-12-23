@@ -2,10 +2,15 @@
 
 namespace App\Console\Commands;
 
-use andreskrey\Readability\Configuration as ReadabilityConfig;
-use andreskrey\Readability\ParseException;
-use andreskrey\Readability\Readability;
 use App\Models\NewsImport;
+// fivefilters/readability.php — `andreskrey/readability.php` ning rasmiy
+// davomchisi (asl paket TASHLAB KETILGAN va `composer audit` shuni xabar
+// qiladi). Bu fork, ya'ni klass nomlari, konstruktor va metodlar bir xil —
+// o'zgargan yagona narsa namespace. Sozlama kalitlari (fixRelativeURLs,
+// originalURL, summonCthulhu) ham o'sha-o'sha; ikkalasi ham tekshirilgan.
+use fivefilters\Readability\Configuration as ReadabilityConfig;
+use fivefilters\Readability\ParseException;
+use fivefilters\Readability\Readability;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;

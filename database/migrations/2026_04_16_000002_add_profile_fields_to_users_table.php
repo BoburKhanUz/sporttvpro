@@ -22,6 +22,11 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
+            // Indeks ustundan OLDIN. Postgres ustun bilan birga indeksni
+            // o'zi o'chiradi, SQLite esa yo'q — "no such column: username"
+            // bilan yiqiladi. Testlar SQLite'da ishlaydi.
+            $table->dropUnique('users_username_unique');
+
             $table->dropColumn([
                 'username',
                 'avatar',
