@@ -220,11 +220,23 @@ class NewsController extends Controller
             ->with('success', 'News deleted successfully.');
     }
 
+    /**
+     * HTML tozalash — HTMLPurifier, `news` profili.
+     *
+     * ILGARI BU YERDA `strip_tags($html, $allowed)` TURARDI va bu xavfli edi:
+     * `strip_tags` TEGLARNI filtrlaydi, ATRIBUTLARNI esa umuman tekshirmaydi.
+     * `<a>` oq ro'yxatda bo'lgani uchun `<a onclick="steal()">` yoki
+     * `<a href="javascript:...">` bemalol o'tardi — maqola matni esa
+     * shablonda `{!! !!}` bilan XOM chiqadi.
+     *
+     * Asosiy himoya endi MODELDA (NewsTranslation::setContentAttribute), u
+     * uchala yozish yo'lini ham qoplaydi. Bu metod esa `excerpt` uchun
+     * kerak (unga mutator qo'yilmagan) va `content` uchun ikkinchi qavat
+     * bo'lib qoladi — purifier idempotent, ya'ni zarar qilmaydi.
+     */
     private function sanitizeHtml(string $html): string
     {
-        $allowed = '<p><br><strong><b><em><i><u><s><ul><ol><li><h2><h3><h4><blockquote><pre><code><a><img><figure><figcaption><table><thead><tbody><tr><th><td>';
-
-        return strip_tags($html, $allowed);
+        return clean($html, 'news');
     }
 
     /**

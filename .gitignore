@@ -22,3 +22,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# HTMLPurifier serializer keshi — yaratilgan fayllar, repoda turmasin
+/storage/app/purifier
