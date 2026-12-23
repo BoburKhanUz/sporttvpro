@@ -238,6 +238,16 @@
                 @if($detail->hasLineups())
                     <x-match-lineups :detail="$detail" />
                 @endif
+
+                {{-- Voqealar lentasi. Kelgusi o'yinda ESPN `keyEvents` ni
+                     BO'SH qaytaradi (o'ynalmagan), ya'ni blok chiqmasligi
+                     normal holat. Komponentning o'zi ham bo'sh lentada
+                     hech narsa chizmaydi. --}}
+                <x-match-events :detail="$detail" />
+
+                {{-- "Qayerda ko'rish": saytdagi oqimlar + ESPN ning rasmiy
+                     translyatsiya ro'yxati. --}}
+                <x-match-broadcasts :detail="$detail" :match="$match" />
             @endif
         </div>
 
