@@ -1,26 +1,45 @@
 # SPORTTV.PRO — Rivojlantirish rejasi
 
 > Tuzilgan: 2026-12-21 · Asos: to'liq kod auditi + jonli API sinovlari
-> Oxirgi yangilanish: 2026-12-22 · Oldingi hujjat: [report.md](../report.md) (2026-05-19)
+> Oxirgi yangilanish: 2026-12-23 · Oldingi hujjat: [report.md](../report.md) (2026-05-19)
 
 ---
 
-## Holat xulosasi (2026-12-22)
+## Holat xulosasi (2026-12-23)
+
+> ⚠️ **Quyidagi fazalar ichidagi `[ ]` belgilariga ISHONMANG.** Ular ish
+> jarayonida yangilanmay qolgan: 48 ta belgilanmagan banddan ~25 tasi aslida
+> bajarilgan. Haqiqiy holat — SHU JADVAL, u koddan tekshirib chiqilgan
+> (2026-12-23). Fazalar matni kontekst va qaror sabablari uchun saqlanyapti.
 
 | Faza | Holat | Izoh |
 |---|---|---|
-| **0** To'xtatuvchi tuzatishlar | ✅ Yakunlandi | 8/8 band, 1 kunda (baholangan 1-2 kun) |
-| **1** Provider qatlami | ✅ Yakunlandi | 6/6 band, ~1 kunda (baholangan 3-4 kun — DTO va fixture naqshi kutilganidan tezroq chiqdi) |
-| **2** Normallashtirish | 🟡 Deyarli | Migratsiya + modellar ✅; **2.4 backfill jarayonda** |
-| **3** Turnir jadvallari | ✅ Yakunlandi | Commit `294cc5a`, ~1 kunda (baholangan 3-4 kun) |
-| **4–10** | ⬜ Boshlanmagan | O'z joyida qoldirildi |
+| **0** To'xtatuvchi tuzatishlar | ✅ Yakunlandi | 8/8. `strip_tags` → HTMLPurifier ham qo'shildi (quyida) |
+| **1** Provider qatlami | ✅ Yakunlandi | 6/6, DTO + fixture naqshi |
+| **2** Normallashtirish | ✅ Yakunlandi | Migratsiya, modellar, backfill |
+| **3** Turnir jadvallari | ✅ Yakunlandi | 16 liga jonli sinxronlangan, 376 qator |
+| **4** Match sahifasi | ✅ Yakunlandi | Ma'lumot + forma/H2H/sostav/voqealar/translyatsiya |
+| **5** Jamoalar | 🟡 Deyarli | Sahifa, sitemap ✅ · **5.3/5.4** (o'yinchi, bombardir) va **5.7** (eski ustunlarni o'chirish) qoldi |
+| **6** Live tajriba | ⬜ Boshlanmagan | `scores:live`, `/api/live/scores`, skorbord vidjeti |
+| **7** Kontent mashinasi | 🟡 Deyarli | Tarjima yadrosi, Batch API, parallel `news:parse` ✅ · **7.5/7.6** (RSS manbalarni DB ga) qoldi |
+| **8** Monitoring, CI | ✅ Yakunlandi | Dead-man switch, Telegram, GitHub Actions |
+| **9–10** | ⬜ Boshlanmagan | Audit qoldiqlari, foydalanuvchi funksiyalari |
 
-Testlar: **156/156 o'tadi** (11 ta fayl, `tests/Unit/SportsData/` + `tests/Feature/`).
-Boshlanishida 2 ta default `ExampleTest` bor edi.
+**Testlar: 423/423 o'tadi** (1714 assert). Boshlanishida 2 ta default `ExampleTest` edi.
+CI: `.github/workflows/ci.yml` — pint, 8.2/8.3 testlar, Postgres migratsiya+rollback,
+Vite build, `composer audit`.
 
-**Ayni hozir boshqa agentlar bajarmoqda (🔄 jarayonda):**
-- Faza 2.4 — `teams:backfill`, `matches:split-scores` (hali `php artisan list` da yo'q)
-- `matches:fetch` ni TheSportsDB'dan ESPN'ga ko'chirish
+### Jonli ma'lumot holati (2026-12-23)
+
+| Nima | Soni |
+|---|---|
+| Ligalar | 16 (hammasi sinxronlangan) |
+| Jadval qatorlari | 376 · `form` to'ldirilgan 78 ta |
+| Matchlar | 206 (127 kelgusi, 79 tugagan) |
+| Match tafsilotlari | 119 |
+
+`form` faqat **tugagan** o'yinlardan hisoblanadi — qolgan ligalarda u uchun
+`matches:fetch --league=<slug> --past=14` ishlatiladi.
 
 ---
 
@@ -152,9 +171,9 @@ GitHub'dagi **CC0** (mutlaqo erkin) JSON arxivi — o'tgan mavsumlar uchun backf
 
 Qolgan hammasi shunga bog'liq.
 
-- [ ] **0.1** `config/match_sources.php:19` → kalitni `3` dan `123` ga (vaqtinchalik, Faza 1 da ESPN'ga o'tadi)
-- [ ] **0.2** `FetchMatchesCommand::fetch()` — xatoni yutishni to'xtatish: `[]` o'rniga exception, `return self::FAILURE`
-- [ ] **0.3** `.env` → production:
+- [x] **0.1** `config/match_sources.php:19` → kalitni `3` dan `123` ga (vaqtinchalik, Faza 1 da ESPN'ga o'tadi)
+- [x] **0.2** `FetchMatchesCommand::fetch()` — xatoni yutishni to'xtatish: `[]` o'rniga exception, `return self::FAILURE`
+- [x] **0.3** `.env.production.example` — 106 ta kalit, har biri kodda o'qilishi tekshirilgan:
       ```
       APP_ENV=production  APP_DEBUG=false  LOG_LEVEL=warning
       APP_URL=https://sporttv.pro
@@ -162,11 +181,11 @@ Qolgan hammasi shunga bog'liq.
       SESSION_SECURE_COOKIE=true
       ```
       `chmod 600 .env` · Redis konteyner allaqachon ishlayapti
-- [ ] **0.4** SSRF: `StreamProxyController.php:25,81` → `'allow_redirects' => false`
-- [ ] **0.5** `bootstrap/app.php` → `$middleware->throttleApi()` + `trustProxies(at: '*')`
-- [ ] **0.6** `routes/web.php:141` → login'ga `->middleware('throttle:5,1')`
-- [ ] **0.7** HTML sanitatsiya: `mews/purifier` o'rnatish, `NewsImportController` va `Admin/NewsController` ni unga o'tkazish (`strip_tags` atributlarni saqlaydi — yetarli emas)
-- [ ] **0.8** `SecurityHeaders` ga `Content-Security-Policy` + `Strict-Transport-Security`
+- [x] **0.4** SSRF: `StreamProxyController.php:25,81` → `'allow_redirects' => false`
+- [x] **0.5** `bootstrap/app.php` → `$middleware->throttleApi()` + `trustProxies(at: '*')`
+- [x] **0.6** `routes/web.php:141` → login'ga `->middleware('throttle:5,1')`
+- [x] **0.7** HTML sanitatsiya: `mews/purifier` o'rnatish, `NewsImportController` va `Admin/NewsController` ni unga o'tkazish (`strip_tags` atributlarni saqlaydi — yetarli emas)
+- [x] **0.8** `SecurityHeaders` ga `Content-Security-Policy` + `Strict-Transport-Security`
 
 ---
 
@@ -203,11 +222,11 @@ interface SportsDataProvider
 }
 ```
 
-- [ ] **1.1** Interfeys + DTO'lar (DTO muhim: provider almashganda controller/view o'zgarmaydi)
-- [ ] **1.2** `PoliteClient` — har bir host uchun alohida rate limiter (`RateLimiter::attempt`), 3 marta retry + eksponensial backoff, javobni 60s cache, `User-Agent: SportTV.pro/1.0 (+https://sporttv.pro)`
-- [ ] **1.3** `EspnProvider` — standings + fixtures + liveScores
-- [ ] **1.4** `HtmlTableParser` + `WikipediaProvider` — UZ Superligasi uchun
-- [ ] **1.5** `SportsDataManager` + `config/sports_data.php`:
+- [x] **1.1** Interfeys + DTO'lar (DTO muhim: provider almashganda controller/view o'zgarmaydi)
+- [x] **1.2** `PoliteClient` — har bir host uchun alohida rate limiter (`RateLimiter::attempt`), 3 marta retry + eksponensial backoff, javobni 60s cache, `User-Agent: SportTV.pro/1.0 (+https://sporttv.pro)`
+- [x] **1.3** `EspnProvider` — standings + fixtures + liveScores
+- [x] **1.4** `HtmlTableParser` + `WikipediaProvider` — UZ Superligasi uchun
+- [x] **1.5** `SportsDataManager` + `config/sports_data.php`:
       ```php
       'leagues' => [
           'premier-league' => ['driver' => 'espn', 'code' => 'soccer/eng.1'],
@@ -215,7 +234,7 @@ interface SportsDataProvider
           'some-cup'       => ['driver' => 'computed'],
       ],
       ```
-- [ ] **1.6** Har bir provider uchun test — **HTTP javoblari fixture sifatida saqlanadi** (`tests/Fixtures/espn/*.json`). Bu parser testlarini tarmoqsiz ishlatish imkonini beradi va ESPN formatni o'zgartirsa, test darhol qizaradi.
+- [x] **1.6** Har bir provider uchun test — **HTTP javoblari fixture sifatida saqlanadi** (`tests/Fixtures/espn/*.json`). Bu parser testlarini tarmoqsiz ishlatish imkonini beradi va ESPN formatni o'zgartirsa, test darhol qizaradi.
 
 > **1.6 ni o'tkazib yubormang.** Scraper/parser arxitekturasining butun xavfi — manba formatini jimgina o'zgartirishi. Fixture testlari buning yagona himoyasi.
 
@@ -387,28 +406,28 @@ Schedule::command('standings:sync --priority')
 
 ESPN `summary` endpointi hammasini bepul beradi (yuqorida tasdiqlangan).
 
-- [ ] **4.1** `match_details` jadvali (JSON blob + `synced_at`) yoki Redis cache
-- [ ] **4.2** `matches:sync-details --live` — faqat live/yaqin matchlar uchun
-- [ ] **4.3** Head-to-head bloki — `lastFiveGames` dan
-- [ ] **4.4** Ikki jamoaning forma ko'rsatkichi
-- [ ] **4.5** Sostavlar — `rosters` dan (mavjud bo'lsa)
-- [ ] **4.6** Voqealar lentasi — gol, kartochka, almashtirish
-- [ ] **4.7** "Qayerda ko'rish" — `broadcasts` + o'z `channels` jadvali bilan birlashtirish
+- [x] **4.1** `match_details` jadvali (JSON blob + `synced_at`) yoki Redis cache
+- [x] **4.2** `matches:sync-details --live` — faqat live/yaqin matchlar uchun
+- [x] **4.3** Head-to-head bloki — `lastFiveGames` dan
+- [x] **4.4** Ikki jamoaning forma ko'rsatkichi
+- [x] **4.5** Sostavlar — `rosters` dan (mavjud bo'lsa)
+- [x] **4.6** Voqealar lentasi — gol, kartochka, almashtirish
+- [x] **4.7** "Qayerda ko'rish" — `broadcasts` + o'z `channels` jadvali bilan birlashtirish
       ⚠️ Rasmiy tarqatuvchiga havola — bu **qonuniy** model (JustWatch), huquqiy xavfni kamaytiradi
-- [ ] **4.8** Mini-jadval (Faza 3.4)
-- [ ] **4.9** Bog'liq yangiliklar — jamoa nomi bo'yicha
-- [ ] **4.10** `SportsEvent` JSON-LD
+- [x] **4.8** Mini-jadval (Faza 3.4)
+- [x] **4.9** Bog'liq yangiliklar — jamoa nomi bo'yicha
+- [x] **4.10** `SportsEvent` JSON-LD
 
 ---
 
 ## FAZA 5 — Jamoalar va o'yinchilar `5-7 kun` 🟡
 
-- [ ] **5.1** `GET /{locale}/team/{slug}` — jamoa sahifasi
-- [ ] **5.2** Jamoa: keyingi/o'tgan o'yinlar, jadvaldagi o'rni, forma
+- [x] **5.1** `GET /{locale}/team/{slug}` — jamoa sahifasi
+- [x] **5.2** Jamoa: keyingi/o'tgan o'yinlar, jadvaldagi o'rni, forma
 - [ ] **5.3** `players` jadvali + sostav
 - [ ] **5.4** `top_scorers` — bombardirlar ro'yxati (`/standings/{league}/scorers`)
 - [ ] **5.5** Jamoa bo'yicha yangiliklar (teglar orqali)
-- [ ] **5.6** `sitemap-teams.xml`
+- [x] **5.6** `sitemap-teams.xml`
 - [ ] **5.7** Eski matn ustunlarini olib tashlash (`matches.home_team` va h.k.)
 
 > Jamoa sahifalari — ikkinchi eng katta SEO manbai. "Arsenal o'yinlari", "Реал Мадрид расписание".
@@ -460,15 +479,14 @@ Tekshirish: `php artisan schedule:list | grep collect-batches`.
 
 ### ⬜ Qolgan
 
-- [ ] **7.1** Qolgan job'lar (hozir faqat `TranslateNewsImportJob` bor):
+- [~] **7.1** 🟡 QISMAN — `TranslateNewsImportJob` va `ParseFeedJob` ✅. Qolgani:
       ```
       ParseFeedJob      → har manba uchun (53 ta, parallel)
       FetchArticleJob   → har maqola, tries(3) + backoff([60,300,900])
       DownloadImageJob  → hotlink o'rniga yuklab olish (auditdagi P-4 ni ham yopadi)
       ```
-- [ ] **7.2** `news:parse` ni dispatcher'ga aylantirish — hozir 53 manba × 5 maqola
-      **ketma-ket**, eng yomon holatda ~106 daqiqa, 30 daqiqalik oynadan oshadi va
-      `withoutOverlapping` keyingi ishga tushirishlarni jimgina o'tkazib yuboradi
+- [x] **7.2** `news:parse` dispatcher'ga aylantirildi — har manba alohida `ParseFeedJob`,
+      mantiq `FeedParser` xizmatida (job va `--sync` uni baham ko'radi)
 - [x] **7.3** ~~`TranslateNewsJob`~~ → `TranslateNewsImportJob` bajarildi.
       **Narx qayta hisoblandi** (dastlabki taxmin noto'g'ri edi — 5 til emas 4 ta,
       800 so'z emas o'rtacha 409 so'z):
@@ -487,26 +505,26 @@ Tekshirish: `php artisan schedule:list | grep collect-batches`.
 > Bu fazani kechiktirish — birinchi bo'limdagi "match pipeline o'lik va hech kim bilmagan"
 > holatining aynan takrorlanishiga olib keladi.
 
-- [ ] **8.1** **Dead-man switch** — Healthchecks.io / BetterStack. Har vazifa oxirida ping;
+- [x] **8.1** **Dead-man switch** — Healthchecks.io / BetterStack. Har vazifa oxirida ping;
       ping kelmasa Telegram. Bu "command umuman ishga tushmadi" holatini ham tutadi,
       `onFailure` esa tutmaydi:
       ```php
       ->pingOnSuccess(config('services.healthchecks.matches'))
       ->pingOnFailure(config('services.healthchecks.matches').'/fail')
       ```
-- [ ] **8.2** Barcha 7 vazifaga `onOneServer()` + `onFailure()` (hozir **bitta ham yo'q**)
-- [ ] **8.3** Telegram bot: stream oflayn, import sinди, provider formati o'zgardi
-- [ ] **8.4** `LOG_STACK=single,slack` — kanal `config/logging.php` da **tayyor**, ulanmagan
-- [ ] **8.5** Testlar (hozir faqat 2 ta default `ExampleTest`):
+- [x] **8.2** Barcha 7 vazifaga `onOneServer()` + `onFailure()` (hozir **bitta ham yo'q**)
+- [x] **8.3** Telegram bot: stream oflayn, import sinди, provider formati o'zgardi
+- [x] **8.4** `LOG_STACK=single,slack` — kanal `config/logging.php` da **tayyor**, ulanmagan
+- [x] **8.5** Testlar (hozir faqat 2 ta default `ExampleTest`):
       - provider parserlari (saqlangan JSON fixture'lari bilan) ← **eng muhimi**
       - `standings:compute` arifmetikasi
       - `AdService` 3 bosqichli mantiq
       - `StreamProxyController::isInternalUrl()` SSRF qoidalari
       - locale fallback
       - analitika agregatsiyasi
-- [ ] **8.6** GitHub Actions: `pint --test`, `php artisan test`, `php -l`,
+- [x] **8.6** GitHub Actions: `pint --test`, `php artisan test`, `php -l`,
       `lang/*.json` kalit sinxronligi (hozir `ar.json` 22KB vs `ru.json` 40KB — aniq nomuvofiq)
-- [ ] **8.7** Git repo yaratish (**hozir yo'q**) + `.env` haqiqatan ignore bo'lishini tekshirish
+- [x] **8.7** Git repo yaratish (**hozir yo'q**) + `.env` haqiqatan ignore bo'lishini tekshirish
 
 ---
 
