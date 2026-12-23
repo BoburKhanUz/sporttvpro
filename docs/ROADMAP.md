@@ -19,13 +19,13 @@
 | **2** Normallashtirish | ✅ Yakunlandi | Migratsiya, modellar, backfill |
 | **3** Turnir jadvallari | ✅ Yakunlandi | 16 liga jonli sinxronlangan, 376 qator |
 | **4** Match sahifasi | ✅ Yakunlandi | Ma'lumot + forma/H2H/sostav/voqealar/translyatsiya |
-| **5** Jamoalar | 🟡 Deyarli | Sahifa, sitemap ✅ · **5.3/5.4** (o'yinchi, bombardir) va **5.7** (eski ustunlarni o'chirish) qoldi |
-| **6** Live tajriba | ⬜ Boshlanmagan | `scores:live`, `/api/live/scores`, skorbord vidjeti |
-| **7** Kontent mashinasi | 🟡 Deyarli | Tarjima yadrosi, Batch API, parallel `news:parse` ✅ · **7.5/7.6** (RSS manbalarni DB ga) qoldi |
+| **5** Jamoalar | 🟡 Deyarli | Sahifa, sitemap, backfill 100% ✅ · **5.3/5.4** (o'yinchi, bombardir), **5.5**, **5.7** (ustunlarni o'chirish) qoldi |
+| **6** Live tajriba | ✅ Yakunlandi | Skorbord + API + kesh; `activeViewers` P-6 ham hal bo'ldi |
+| **7** Kontent mashinasi | ✅ Yakunlandi | Tarjima, parallel parse, RSS manbalar DB'da + admin UI |
 | **8** Monitoring, CI | ✅ Yakunlandi | Dead-man switch, Telegram, GitHub Actions |
 | **9–10** | ⬜ Boshlanmagan | Audit qoldiqlari, foydalanuvchi funksiyalari |
 
-**Testlar: 423/423 o'tadi** (1714 assert). Boshlanishida 2 ta default `ExampleTest` edi.
+**Testlar: 460/460 o'tadi** (1714 assert). Boshlanishida 2 ta default `ExampleTest` edi.
 CI: `.github/workflows/ci.yml` — pint, 8.2/8.3 testlar, Postgres migratsiya+rollback,
 Vite build, `composer audit`.
 
@@ -33,7 +33,7 @@ Vite build, `composer audit`.
 
 | Nima | Soni |
 |---|---|
-| Ligalar | 16 (hammasi sinxronlangan) |
+| Ligalar | 18 (Europa va Conference League qo'shildi) |
 | Jadval qatorlari | 376 · `form` to'ldirilgan 78 ta |
 | Matchlar | 206 (127 kelgusi, 79 tugagan) |
 | Match tafsilotlari | 119 |
@@ -428,7 +428,8 @@ ESPN `summary` endpointi hammasini bepul beradi (yuqorida tasdiqlangan).
 - [ ] **5.4** `top_scorers` — bombardirlar ro'yxati (`/standings/{league}/scorers`)
 - [ ] **5.5** Jamoa bo'yicha yangiliklar (teglar orqali)
 - [x] **5.6** `sitemap-teams.xml`
-- [ ] **5.7** Eski matn ustunlarini olib tashlash (`matches.home_team` va h.k.)
+- [~] **5.7** 🟡 ZARUR SHART BAJARILDI — backfill 100% (206/206 match, league_id 0 null).
+      Ustunlarning O'ZI hali turibdi: 84 ta murojaat (28 PHP + 56 Blade) + 58 test
 
 > Jamoa sahifalari — ikkinchi eng katta SEO manbai. "Arsenal o'yinlari", "Реал Мадрид расписание".
 
@@ -436,12 +437,13 @@ ESPN `summary` endpointi hammasini bepul beradi (yuqorida tasdiqlangan).
 
 ## FAZA 6 — Live tajriba `5-7 kun` 🟡
 
-- [ ] **6.1** `scores:live` — har 60s, faqat **bugun o'yini bor** ligalar (so'rovlarni keskin kamaytiradi)
-- [ ] **6.2** Live hisoblarni Redis'ga (DB'ga emas) — keyin batch bilan DB'ga
-- [ ] **6.3** `GET /api/live/scores` — yengil JSON, 30s cache
-- [ ] **6.4** Alpine.js polling → keyinchalik SSE (`text/event-stream`)
-- [ ] **6.5** Bosh sahifada live skorbord vidjeti
-- [ ] **6.6** `activeViewers` ni cache'lash — **auditdagi P-6**: hozir har 30 soniyada
+- [x] **6.1** `matches:fetch --scores` AYNAN SHUNI qiladi (bugun o'yini bor ligalar,
+      faqat dirty qatorlar) — alohida `scores:live` buyrug'i dublikat bo'lardi
+- [x] **6.2** Live hisoblarni Redis'ga (DB'ga emas) — keyin batch bilan DB'ga
+- [x] **6.3** `GET /api/live/scores` — yengil JSON, 30s cache
+- [x] **6.4** Alpine.js polling → keyinchalik SSE (`text/event-stream`)
+- [x] **6.5** Bosh sahifada live skorbord vidjeti
+- [x] **6.6** `activeViewers` ni cache'lash — **auditdagi P-6**: hozir har 30 soniyada
       har bir tomoshabin uchun `COUNT(DISTINCT)` ishlaydi, 1000 tomoshabinda
       daqiqasiga 2000 og'ir so'rov. `Cache::remember("viewers:{$id}", 30, ...)`
 
@@ -493,8 +495,8 @@ Tekshirish: `php artisan schedule:list | grep collect-batches`.
       `claude-opus-4-8` + Batch API, kuniga 100 maqola ≈ **oyiga ~$125**.
       Arzonroq kerak bo'lsa `TRANSLATION_MODEL=claude-sonnet-5` — interfeys o'zgarmaydi.
 - [x] **7.4** `imports:reap --stuck=30m` — `processing` da qotganlarni qaytarish
-- [ ] **7.5** `news:sources` ni DB'ga ko'chirish + admin UI
-- [ ] **7.6** `news:check-sources` ni haftalik schedule (hozir **umuman** schedule emas,
+- [x] **7.5** `news:sources` ni DB'ga ko'chirish + admin UI
+- [x] **7.6** `news:check-sources` ni haftalik schedule (hozir **umuman** schedule emas,
       53 ta tashqi feed nazoratsiz) + `--fix` ni haqiqatan yozadigan qilish
       (hozir `CheckNewsSourcesCommand.php:94` faqat ekranga chiqaradi va `return` qiladi)
 
