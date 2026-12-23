@@ -432,19 +432,49 @@ ESPN `summary` endpointi hammasini bepul beradi (yuqorida tasdiqlangan).
 
 n8n'ga bog'liqlik — eng katta arxitektura qarzi. Biznesning yuragi versiya nazoratidan tashqarida.
 
-- [ ] **7.1** `app/Jobs/` yaratish (hozir **bo'sh** — `queue` konteyneri bekorga ishlayapti):
+### ✅ Bajarilgan (tarjima yadrosi)
+
+n8n yo'li TEGILMAGAN va parallel ishlayapti — yangi yo'l production'da tasdiqlanmaguncha
+`Api\NewsImportController` o'zgartirilmaydi.
+
+| Nima | Qayerda | Holat |
+|---|---|---|
+| `TranslateNewsImportJob` — atomar da'vo, 3 urinish, backoff | `app/Jobs/` | ✅ |
+| `ClaudeTranslator` — structured output, prompt keshi, glossariy | `app/Services/Translation/` | ✅ |
+| `TranslationWriter` — News+NewsTranslation yozish (sync va batch uchun BITTA manba) | `app/Services/Translation/` | ✅ |
+| `news:translate` — dispatcher, `--sync`, `--dry-run`, `--batch`, `--limit` | `app/Console/Commands/` | ✅ |
+| `imports:reap` — 'processing' da qotganlarni qaytarish | `app/Console/Commands/` | ✅ (7.4) |
+| **Batch API** — 50% arzon; `translation:collect-batches` cron'da har 15 daq. | `BatchTranslationService` | ✅ |
+| **Qayta urinishda 2× to'lamaslik** — natija persist'dan oldin diskka | `news_imports.translation_payload` | ✅ |
+| Manba tilini qayta yozish (copyright) — tarjima emas, rewrite | `ClaudeTranslator::buildUserPrompt()` | ✅ |
+| `News::getImageUrlAttribute()` — tashqi URL buzilmaydi | `app/Models/News.php` | ✅ |
+
+Testlar: `TranslateNewsImportJobTest`, `TranslationPipelineTest`, `TranslationBatchTest`,
+`TranslationNoDoublePayTest` — barchasi mutatsiya bilan tekshirilgan (himoyani
+o'chirganda aynan mo'ljallangan test qulaydi).
+
+**Operator uchun eng muhim ogohlantirish:** `TRANSLATION_BATCH_ENABLED=true` qilsangiz
+`translation:collect-batches` cron'da ishlayotgan bo'lishi SHART. Ishlamasa batch
+yuboriladi, **puli to'lanadi**, lekin natija saytga hech qachon chiqmaydi.
+Tekshirish: `php artisan schedule:list | grep collect-batches`.
+
+### ⬜ Qolgan
+
+- [ ] **7.1** Qolgan job'lar (hozir faqat `TranslateNewsImportJob` bor):
       ```
       ParseFeedJob      → har manba uchun (53 ta, parallel)
       FetchArticleJob   → har maqola, tries(3) + backoff([60,300,900])
-      TranslateNewsJob  → Claude API, 5 til bitta so'rovda
       DownloadImageJob  → hotlink o'rniga yuklab olish (auditdagi P-4 ni ham yopadi)
       ```
 - [ ] **7.2** `news:parse` ni dispatcher'ga aylantirish — hozir 53 manba × 5 maqola
       **ketma-ket**, eng yomon holatda ~106 daqiqa, 30 daqiqalik oynadan oshadi va
       `withoutOverlapping` keyingi ishga tushirishlarni jimgina o'tkazib yuboradi
-- [ ] **7.3** `TranslateNewsJob` — `claude-sonnet-5`, structured output.
-      Taxminiy narx: 1 maqola × 5 til ≈ $0.01–0.02 → kuniga 100 maqola ≈ **oyiga ~$45**
-- [ ] **7.4** `imports:reap --stuck=30m` — `processing` da qotganlarni qaytarish
+- [x] **7.3** ~~`TranslateNewsJob`~~ → `TranslateNewsImportJob` bajarildi.
+      **Narx qayta hisoblandi** (dastlabki taxmin noto'g'ri edi — 5 til emas 4 ta,
+      800 so'z emas o'rtacha 409 so'z):
+      `claude-opus-4-8` + Batch API, kuniga 100 maqola ≈ **oyiga ~$125**.
+      Arzonroq kerak bo'lsa `TRANSLATION_MODEL=claude-sonnet-5` — interfeys o'zgarmaydi.
+- [x] **7.4** `imports:reap --stuck=30m` — `processing` da qotganlarni qaytarish
 - [ ] **7.5** `news:sources` ni DB'ga ko'chirish + admin UI
 - [ ] **7.6** `news:check-sources` ni haftalik schedule (hozir **umuman** schedule emas,
       53 ta tashqi feed nazoratsiz) + `--fix` ni haqiqatan yozadigan qilish
