@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\ChannelController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\LiveScoreController;
 use App\Http\Controllers\Api\MatchController;
 use App\Http\Controllers\Api\NewsController;
 use App\Http\Controllers\Api\NewsImportController;
@@ -9,6 +10,14 @@ use Illuminate\Support\Facades\Route;
 
 // Public — no auth required
 Route::get('/health', [HealthController::class, 'index']);
+
+// Jonli skorbord — saytning O'Z sahifasidagi JS chaqiradi, shuning uchun
+// TOKENSIZ: token HTML ichida ochiq turardi, ya'ni himoya emas bezak
+// bo'lardi. Ma'lumot ham maxfiy emas — aynan shu hisoblar sahifada
+// ko'rinib turibdi. Suiiste'moldan himoya — throttle.
+Route::get('/live/scores', LiveScoreController::class)
+    ->middleware('throttle:60,1')
+    ->name('api.live.scores');
 
 Route::middleware('api.token')->group(function () {
     Route::prefix('v1')->name('api.v1.')->group(function () {

@@ -8,4 +8,9 @@ import './local-time';
 // Alpine.js
 import Alpine from 'alpinejs';
 window.Alpine = Alpine;
+
+// Alpine komponentlari — `Alpine.start()` dan OLDIN ro'yxatdan o'tishi
+// SHART, aks holda `x-data="liveScoreboard(...)"` topilmay xato beradi.
+import './live-scoreboard';
+
 Alpine.start();

@@ -9,6 +9,7 @@ use App\Models\SportMatch;
 use App\Models\SportsCategory;
 use App\Models\Standing;
 use App\Services\LanguageService;
+use App\Services\Live\LiveScoreboard;
 use App\Services\SeoService;
 use Closure;
 use Illuminate\Support\Collection;
@@ -29,6 +30,7 @@ class HomeController extends Controller
     public function __construct(
         protected LanguageService $languageService,
         protected SeoService $seoService,
+        protected LiveScoreboard $liveScoreboard,
     ) {}
 
     public function __invoke(string $locale)
@@ -141,6 +143,15 @@ class HomeController extends Controller
         $homeStandings = $standingsWidget['groups'];
         $homeStandingsLeague = $standingsWidget['league'];
 
+        // Jonli skorbord — BIRINCHI chizish serverda.
+        //
+        // Vidjetni bo'sh yuborib, keyin JS bilan to'ldirish mumkin edi, lekin
+        // unda sahifa ochilganda bir lahza bo'sh quti ko'rinardi va JS'siz
+        // brauzer hamda qidiruv tizimlari hech narsa ko'rmasdi. Payload
+        // o'zi 30 soniya kesh'langan (LiveScoreboard::TTL), ya'ni bu
+        // qo'shimcha so'rov emas — Alpine faqat KEYINGI yangilashlarni oladi.
+        $liveScoreboard = $this->liveScoreboard->payload();
+
         // SEO
         $seo = $this->seoService->meta(
             __('Live Sports TV & News'),
@@ -156,6 +167,7 @@ class HomeController extends Controller
             'sportsCategories',
             'homeStandings',
             'homeStandingsLeague',
+            'liveScoreboard',
             'seo',
             'hreflangs',
         ));

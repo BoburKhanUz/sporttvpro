@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AnalyticsEvent;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class AnalyticsController extends Controller
@@ -58,15 +59,33 @@ class AnalyticsController extends Controller
     {
         $channelId = $request->query('channel_id');
 
-        $query = AnalyticsEvent::where('event_type', 'stream_play')
-            ->where('created_at', '>=', now()->subMinutes(5));
+        // ──────────────────── AUDITDAGI P-6 ────────────────────
+        // Bu endpoint HAR BIR tomoshabin tomonidan HAR 30 SONIYADA
+        // chaqiriladi, ichida esa `COUNT(DISTINCT session_id)` bor va
+        // `analytics_events` jadvali doim o'sib boradi.
+        //
+        // Keshsiz: 500 tomoshabin = daqiqasiga 1000 ta og'ir COUNT so'rovi.
+        // Ya'ni tomoshabin ko'paygan sari baza sekinlashardi — aynan yuk
+        // ko'tarilgan paytda. Natija esa HAR KIM UCHUN BIR XIL, demak uni
+        // qayta-qayta hisoblashning ma'nosi yo'q edi.
+        //
+        // 30 soniya: ko'rsatkichning o'zi taxminiy ("so'nggi 5 daqiqadagi
+        // tomoshabinlar"), shuning uchun 30 soniyalik kechikish uni
+        // buzmaydi. Bitta so'rov natijasi 30 soniya hammaga xizmat qiladi.
+        $cacheKey = 'analytics.viewers.'.($channelId !== null ? (int) $channelId : 'all');
 
-        if ($channelId) {
-            $query->where('channel_id', $channelId);
-        }
+        $count = Cache::remember($cacheKey, 30, function () use ($channelId) {
+            $query = AnalyticsEvent::where('event_type', 'stream_play')
+                ->where('created_at', '>=', now()->subMinutes(5));
 
-        $count = $query->distinct('session_id')->count('session_id');
+            if ($channelId) {
+                $query->where('channel_id', $channelId);
+            }
 
-        return response()->json(['viewers' => $count]);
+            return $query->distinct('session_id')->count('session_id');
+        });
+
+        return response()->json(['viewers' => $count])
+            ->header('Cache-Control', 'public, max-age=30');
     }
 }

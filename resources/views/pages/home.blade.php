@@ -250,6 +250,24 @@
 
 
 {{-- ═══════════════════════════════════════════════════════
+     JONLI SKORBORD — o'zini yangilaydi (Alpine polling)
+
+     Birinchi chizish SERVERDA: `$liveScoreboard` controller'dan keladi va
+     o'zi 30 soniya kesh'langan. Shu sababli sahifa ochilishi bilan hisob
+     KO'RINADI (bo'sh quti emas), JS'siz brauzer va qidiruv tizimlari ham
+     mazmunni oladi, hamda birinchi AJAX so'rovi keraksiz bo'ladi.
+
+     Jonli va yaqin o'yin bo'lmasa blok UMUMAN chiqmaydi.
+     ═══════════════════════════════════════════════════════ --}}
+@if($liveScoreboard['live'] !== [] || $liveScoreboard['upcoming'] !== [])
+<section class="py-8 md:py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <x-live-scoreboard :initial="$liveScoreboard" />
+    </div>
+</section>
+@endif
+
+{{-- ═══════════════════════════════════════════════════════
      STANDINGS — Top 5 mini-jadval (eng muhim liga)
      $homeStandings bo'sh bo'lsa blok UMUMAN chiqmaydi
      ═══════════════════════════════════════════════════════ --}}
