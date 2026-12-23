@@ -1,60 +1,196 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SPORTTV.PRO
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Jonli sport translyatsiyalari va ko'p tilli sport yangiliklari platformasi.
 
-## About Laravel
+Sayt beshta tilda ishlaydi (`en`, `uz`, `ru`, `es`, `ar`), 18 ta liganing turnir
+jadvallarini yuritadi, o'yin natijalarini jonli ko'rsatadi va RSS manbalardan
+kelgan yangiliklarni Claude API orqali avtomatik tarjima qiladi.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+```
+Laravel 12  ·  PHP 8.2+  ·  PostgreSQL 16  ·  Redis  ·  Vite + Tailwind v4 + Alpine.js
+```
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Tez boshlash
 
-## Learning Laravel
+```bash
+composer run setup     # .env, kalit, migratsiya, seed, npm install, build
+composer run dev       # server + queue + loglar + Vite — hammasi bitta buyruqda
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Testlar:
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+composer run test                          # to'liq to'plam
+php artisan test --filter=EspnProviderTest # bitta test
+./vendor/bin/pint                          # kod formatlash
+```
 
-## Laravel Sponsors
+> Baza **PostgreSQL 16** (`docker-compose.yml` da xizmat bor).
+> `config/database.php` dagi `sqlite` sukut qiymati — Laravel'ning o'zidan
+> qolgan, unga tayanmang. Testlar esa SQLite `:memory:` da ishlaydi.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+---
 
-### Premium Partners
+## Nima qanday ishlaydi
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### Sport ma'lumoti — driver qatlami
 
-## Contributing
+Barcha tashqi sport ma'lumoti `app/Services/SportsData/` dan o'tadi. Controller,
+view va buyruqlar tashqi API'ni **hech qachon to'g'ridan-to'g'ri chaqirmaydi**:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```php
+$manager = app(SportsDataManager::class);
+$manager->standings($league, $season);   // Collection<StandingRow>
+$manager->fixtures($league, $period);    // Collection<FixtureData>
+$manager->liveScores($league);           // Collection<FixtureData>
+$manager->matchDetail($match);           // ?MatchDetailData
+```
 
-## Code of Conduct
+| Driver | Vazifasi |
+|---|---|
+| `espn` | Asosiy. Kalitsiz public JSON — 16 liga, jadval + fixture + jonli hisob + tafsilot |
+| `wikipedia` | ESPN qoplamagan ligalar (O'zbekiston Superligasi). HTML parsing, CC-BY-SA |
+| `computed` | Zaxira. Tarmoqqa UMUMAN chiqmaydi — jadvalni o'z `matches` jadvalidan hisoblaydi |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+**Nega driver naqshi:** ESPN endpointlari hujjatlashtirilmagan — bu ESPN'ning o'z
+sayti ishlatadigan ichki API. SLA yo'q, istalgan kuni o'zgarishi mumkin. Avvalgi
+pipeline TheSportsDB'ga qattiq bog'langan edi va bepul kalit o'lganda butun match
+importi **jimgina nolga tushdi**. Endi manba almashtirish = bitta config qiymati.
 
-## Security Vulnerabilities
+Batafsil: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Yangilik tarjimasi
 
-## License
+```
+news:parse → news_imports(pending) → news:translate → TranslateNewsImportJob
+  → Claude API (1 so'rov = BARCHA tillar) → News + NewsTranslation × N til
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-# sporrtvpro
+Har bir manba alohida `ParseFeedJob` — 63 ta lenta parallel o'qiladi.
+To'xtatish tugmasi: `TRANSLATION_ENABLED=false`.
+
+Batafsil: **[docs/TRANSLATION.md](docs/TRANSLATION.md)**
+
+### Ko'p tillilik
+
+Barcha ommaviy sahifalar `/{locale}/...` ostida. Ildiz `/` locale'ni Cloudflare
+`CF-IPCountry`, keyin `Accept-Language` orqali aniqlab redirect qiladi. Yoqilgan
+tillar **bazada** (`languages` jadvali), kodda qattiq yozilmagan.
+
+**Vaqt mintaqasi tildan MUSTAQIL.** O'yin vaqtlari UTC'da saqlanadi va
+`<x-local-time>` komponenti orqali tashrifchining **o'z** mintaqasida
+ko'rsatiladi — mintaqa brauzerdan (`Intl`) olinadi, locale'dan emas. Sabab: rus
+tilida o'qiydigan toshkentlik `ru` locale'da, lekin UTC+5 da.
+
+---
+
+## Artisan buyruqlari
+
+### Turnir jadvallari
+```bash
+php artisan standings:sync                 # tashqi manbadan tortadi
+php artisan standings:sync --priority      # faqat bugun o'yini bor ligalar
+php artisan standings:compute              # o'z matches jadvalidan hisoblaydi
+```
+`form` ustunini (`WWDLW`) **faqat `standings:compute`** to'ldiradi — ESPN uni bermaydi.
+
+### Matchlar
+```bash
+php artisan matches:fetch                  # fixture import
+php artisan matches:fetch --scores         # faqat jonli hisob
+php artisan matches:fetch --past=14        # o'tgan kunlarni ham (form uchun)
+php artisan matches:sync-details           # sostav, forma, H2H, voqealar
+php artisan matches:finish                 # vaqti o'tgan scheduled → finished
+```
+
+### Yangiliklar
+```bash
+php artisan news:parse                     # RSS → news_imports (navbatga)
+php artisan news:parse --sync --dry-run    # sinov: yozmasdan ko'rsatadi
+php artisan news:translate                 # pending importlarni navbatga
+php artisan news:check-sources             # manba salomatligini bazaga yozadi
+php artisan imports:reap                   # 'processing' da qotganlarni tiklaydi
+```
+
+### Oqimlar va analitika
+```bash
+php artisan stream:health-check            # HLS manifestlarini tekshiradi
+php artisan analytics:aggregate
+php artisan analytics:cleanup --days=30
+```
+
+---
+
+## Loyiha tuzilishi
+
+```
+app/
+├── Services/
+│   ├── SportsData/      # provider qatlami (ESPN, Wikipedia, computed)
+│   ├── Translation/     # Claude tarjimoni
+│   ├── News/            # FeedParser — RSS o'qish
+│   ├── Live/            # LiveScoreboard — jonli hisob keshi
+│   └── AdService.php    # reklama: mamlakat → global → zaxira
+├── Jobs/                # ParseFeedJob, TranslateNewsImportJob
+└── Console/Commands/
+
+resources/views/
+├── components/          # standings-table, local-time, live-scoreboard,
+│                        # match-events, match-broadcasts, player …
+└── pages/               # home, match, standings, team, news, channel …
+
+docs/
+├── ARCHITECTURE.md      # ma'lumot modeli, kesh, qaror sabablari
+├── TRANSLATION.md       # tarjima zanjiri
+├── DEPLOYMENT.md        # production
+├── ROADMAP.md           # holat va reja
+└── n8n-integration.md   # ESKIRGAN yo'l (orqaga moslik)
+```
+
+---
+
+## Ishlab chiqishda bilish kerak bo'lgan narsalar
+
+**PostgreSQL MySQL emas.** FK ustuniga indeks **avtomatik yaratilmaydi** — har bir
+`foreignId()` uchun qo'lda `index()` kerak. Va `NULL != NULL`: nullable ustun
+unique indeks tarkibida bo'lsa indeks ishlamay qoladi (`standings.group` shuning
+uchun `default('')`, nullable emas).
+
+**Lazy loading taqiqlangan.** `Model::preventLazyLoading()` doim yoqilgan — dev'da
+exception otadi. Relation'larni doim ochiq eager-load qiling.
+
+**Har bir parser uchun saqlangan fixture testi SHART.** Scraper arxitekturasining
+yagona real xavfi — manbaning formatni jimgina o'zgartirishi. Fixture testlari
+buning yagona himoyasi. **Tarmoqqa chiqadigan test yozmang.**
+
+**Yangi kesh kaliti qo'shsangiz — uni KIM tozalashini ham yozing.** `upsert()`
+observer'ni ishga tushirmaydi, shuning uchun `standings:sync` va
+`standings:compute` keshni o'zi tozalaydi.
+
+To'liq ro'yxat: **[CLAUDE.md](CLAUDE.md)**
+
+---
+
+## CI
+
+`.github/workflows/ci.yml` — har push va PR'da:
+
+| Ish | Nima tekshiradi |
+|---|---|
+| `lint` | Pint + `php -l` (Pint parse xatosini ko'rmaydi) |
+| `test` | 481 test, PHP 8.2 va 8.3 |
+| `postgres` | migratsiya + **rollback** + seed, haqiqiy Postgres 16 da |
+| `frontend` | `npm ci` + Vite build |
+| `security` | `composer audit` |
+
+`rollback` ataylab tekshiriladi: `down()` metodlarini hech kim sinamaydi va ular
+odatda singan bo'ladi. Shu qadam qo'shilgan kunoq ikkita singan `down()` topildi.
+
+---
+
+## Litsenziya va atributlar
+
+Wikipedia'dan olingan ma'lumot **CC-BY-SA** litsenziyasi ostida — tegishli
+sahifalarda atribut ko'rsatilishi shart.
