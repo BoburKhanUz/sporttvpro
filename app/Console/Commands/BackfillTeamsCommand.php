@@ -459,12 +459,20 @@ class BackfillTeamsCommand extends Command
     protected function loadLeagueMaps(): void
     {
         League::query()
-            ->select(['id', 'name', 'short_name', 'sports_category_id'])
+            ->select(['id', 'name', 'short_name', 'aliases', 'sports_category_id'])
             ->cursor()
             ->each(function (League $league) {
                 $sportId = $league->sports_category_id;
 
-                foreach ([$league->name, $league->short_name] as $candidate) {
+                // `aliases` ham xaritaga kiradi — `teams` bilan bir xil naqsh.
+                // Usiz eski yozuvlardagi "English Premier League" kabi nomlar
+                // "Premier League" ga bog'lanmay, league_id bo'sh qolardi.
+                $candidates = array_merge(
+                    [$league->name, $league->short_name],
+                    (array) ($league->aliases ?? []),
+                );
+
+                foreach ($candidates as $candidate) {
                     if (! is_string($candidate)) {
                         continue;
                     }

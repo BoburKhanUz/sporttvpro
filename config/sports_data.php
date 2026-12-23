@@ -211,6 +211,8 @@ return [
         // DIQQAT: kubok formatidagi bosqichlarda jadval guruhlarga bo'linadi
         // (StandingRow::$group), yakka tartibli jadval kutmang.
         'soccer/uefa.champions' => 'UEFA Champions League',
+        'soccer/uefa.europa' => 'UEFA Europa League',
+        'soccer/uefa.europa.conf' => 'UEFA Conference League',
         'soccer/afc.champions' => 'AFC Champions League',
 
         // ── Futbol: O'zbekiston auditoriyasi uchun muhim chempionatlar ──

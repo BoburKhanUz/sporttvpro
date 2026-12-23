@@ -20,6 +20,7 @@ class League extends Model
         'slug',
         'name',
         'short_name',
+        'aliases',
         'country_code',
         'logo',
         'current_season',
@@ -32,6 +33,8 @@ class League extends Model
     ];
 
     protected $casts = [
+        // `teams.aliases` bilan bir xil shakl — qidirish mantig'i ham bir xil.
+        'aliases' => 'array',
         'tiebreakers' => 'array',
         'has_standings' => 'boolean',
         'is_active' => 'boolean',
