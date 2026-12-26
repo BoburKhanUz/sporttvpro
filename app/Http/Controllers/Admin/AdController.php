@@ -212,6 +212,7 @@ class AdController extends Controller
         ]);
 
         AdSlot::create($validated);
+        $this->adService->clearCache();
 
         return redirect()->route('admin.ads.slots')
             ->with('success', 'Slot yaratildi.');

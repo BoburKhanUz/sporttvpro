@@ -16,7 +16,7 @@ Route::get('/health', [HealthController::class, 'index']);
 // bo'lardi. Ma'lumot ham maxfiy emas — aynan shu hisoblar sahifada
 // ko'rinib turibdi. Suiiste'moldan himoya — throttle.
 Route::get('/live/scores', LiveScoreController::class)
-    ->middleware('throttle:60,1')
+    ->middleware('throttle:60,1,live-scores')
     ->name('api.live.scores');
 
 Route::middleware('api.token')->group(function () {

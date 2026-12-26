@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Channel;
 use App\Models\League;
 use App\Models\SportMatch;
 use App\Models\SportsCategory;
 use App\Models\Standing;
+use App\Models\Stream;
 use App\Services\SeoService;
 use App\Services\SportsData\DTO\MatchDetailData;
 use Closure;
@@ -31,7 +33,9 @@ class MatchController extends Controller
     {
         $activeSport = null;
         if ($sport) {
-            $activeSport = SportsCategory::where('slug', $sport)->first();
+            // Yo'q yoki o'chirilgan sport butun ro'yxatni 200 bilan qaytarmasin:
+            // qidiruv tizimi uchun bu cheksiz dublikat sahifa (CategoryController kabi 404).
+            $activeSport = SportsCategory::active()->where('slug', $sport)->firstOrFail();
         }
 
         $liveQuery = SportMatch::live()
@@ -75,7 +79,10 @@ class MatchController extends Controller
                 ? __('Watch live :sport matches on SPORTTV.PRO', ['sport' => $activeSport->name])
                 : __('Watch live sports matches streaming now on SPORTTV.PRO'),
         );
-        $hreflangs = $this->seoService->hreflangsForRoute('matches.index');
+        $hreflangs = $this->seoService->hreflangsForRoute(
+            'matches.index',
+            $activeSport ? ['sport' => $activeSport->slug] : [],
+        );
 
         return view('pages.match.index', compact('liveMatches', 'upcomingMatches', 'upcomingByLeague', 'upcomingByDate', 'sportsCategories', 'activeSport', 'seo', 'hreflangs'));
     }
@@ -86,7 +93,8 @@ class MatchController extends Controller
             'sport:id,name,slug,icon',
             // Nomi, mini jadval va unga havola uchun.
             'league',
-            'primaryChannel.activeStreams',
+            // O'chirilgan kanal sahifasi 404 — match sahifasi ham uni ko'rsatmasin
+            'primaryChannel' => fn ($q) => $q->active()->with('activeStreams'),
             'channels' => fn ($q) => $q->active()->with('activeStreams'),
             // Nomi va jamoa sahifasiga havola uchun.
             'homeTeam:id,name,slug,logo',
@@ -99,36 +107,24 @@ class MatchController extends Controller
 
         abort_if(in_array($match->status, ['cancelled']), 404);
 
-        // Build stream list from primary channel or broadcast channels
-        $streams = collect();
-        $watchChannel = null;
+        // Asosiy kanal birinchi, keyin translyatsiya kanallari
+        $channels = collect([$match->primaryChannel])->concat($match->channels)
+            ->filter()
+            ->keyBy('id');
 
-        if ($match->primaryChannel && $match->primaryChannel->activeStreams->isNotEmpty()) {
-            $watchChannel = $match->primaryChannel;
-            $streams = $match->primaryChannel->activeStreams->map(fn ($s) => [
-                'id' => $s->id,
-                'label' => $s->label,
-                'url' => route('stream.proxy.manifest', ['stream' => $s->id]),
-                'quality' => $s->quality,
-            ])->values();
-        }
+        $playable = Channel::playableStreamsAcross($channels);
 
-        // Also collect broadcast channel streams
-        foreach ($match->channels as $ch) {
-            if ($ch->activeStreams->isNotEmpty() && $ch->id !== $match->channel_id) {
-                foreach ($ch->activeStreams as $s) {
-                    $streams->push([
-                        'id' => $s->id,
-                        'label' => $ch->name.' — '.$s->label,
-                        'url' => route('stream.proxy.manifest', ['stream' => $s->id]),
-                        'quality' => $s->quality,
-                    ]);
-                }
-                if (! $watchChannel) {
-                    $watchChannel = $ch;
-                }
-            }
-        }
+        // Havola pleyerda birinchi ochiladigan oqim kanaliga olib borsin
+        $watchChannel = $channels->get($playable->first()?->channel_id);
+
+        $streams = $playable->map(fn (Stream $s) => [
+            'id' => $s->id,
+            'label' => $s->channel_id === $match->channel_id
+                ? $s->label
+                : $channels[$s->channel_id]->name.' — '.$s->label,
+            'url' => route('stream.proxy.manifest', ['stream' => $s->id]),
+            'quality' => $s->quality,
+        ]);
 
         // Related matches (same sport, same day)
         $relatedMatches = SportMatch::active()

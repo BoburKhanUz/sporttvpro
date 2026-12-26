@@ -83,8 +83,7 @@ return [
     | null yoki false — direktiva umuman yuborilmaydi.
     |
     | 'unsafe-eval' Alpine.js uchun shart (x-data/x-on ifodalarini eval qiladi),
-    | 'unsafe-inline' esa inline <script> bloklari (player, JSON-LD) va
-    | reklama kodlari uchun kerak.
+    | 'unsafe-inline' esa reklama kodlari uchun kerak.
     */
 
     'csp' => [
@@ -108,15 +107,13 @@ return [
         |
         | HAQIQIY HIMOYA KERAK BO'LSA: `https:` va `'unsafe-inline'` ni
         | olib tashlab, nonce yoki hash ga o'tish kerak. Buning uchun
-        | reklama hostlarini `CSP_EXTRA_SCRIPT_SRC` ga sanab chiqish va
-        | qolgan bitta inline blokni alohida faylga chiqarish lozim.
-        | Sayt o'zi faqat shulardan yuklaydi:
-        |     'self'  va  https://cdn.jsdelivr.net  (hls.js)
+        | reklama hostlarini `CSP_EXTRA_SCRIPT_SRC` ga sanab chiqish lozim.
+        | Saytning o'z skriptlari (hls.js ham) faqat 'self' dan yuklanadi.
         */
         'script-src' => array_merge([
             "'self'",
-            // Qolgan bitta inline <script> bloki uchun. JSON-LD (4 ta)
-            // bunga kirmaydi — u bajariladigan skript emas.
+            // Reklama kodlari uchun. JSON-LD (4 ta) bunga kirmaydi — u
+            // bajariladigan skript emas.
             "'unsafe-inline'",
             // Alpine.js x-data/x-on ifodalarini eval qiladi — shartsiz kerak.
             "'unsafe-eval'",
@@ -197,7 +194,6 @@ return [
             "'unsafe-eval'",
             'blob:',
             'https://cdn.ckeditor.com',
-            'https://cdn.jsdelivr.net',
             'https://cdnjs.cloudflare.com',
             'https://cdn.tiny.cloud',
         ], $cspExtra('CSP_ADMIN_EXTRA_SCRIPT_SRC')),
@@ -206,7 +202,6 @@ return [
             "'self'",
             "'unsafe-inline'",
             'https://cdn.ckeditor.com',
-            'https://cdn.jsdelivr.net',
             'https://cdnjs.cloudflare.com',
             'https://cdn.tiny.cloud',
             'https://fonts.bunny.net',
@@ -227,7 +222,6 @@ return [
             'https://fonts.bunny.net',
             'https://fonts.gstatic.com',
             'https://cdnjs.cloudflare.com',
-            'https://cdn.jsdelivr.net',
         ], $cspExtra('CSP_ADMIN_EXTRA_FONT_SRC')),
 
         // Admin ham stream oldindan ko'rishini ishlatadi.

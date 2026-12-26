@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\AnalyticsEvent;
+use App\Models\Channel;
 use App\Models\SportMatch;
 use App\Models\Team;
 use App\Services\Live\LiveScoreboard;
@@ -234,15 +234,16 @@ class LiveScoreboardTest extends TestCase
      * AUDITDAGI P-6.
      *
      * `COUNT(DISTINCT session_id)` har bir tomoshabin tomonidan har 30
-     * soniyada chaqirilardi, `analytics_events` esa doim o'sib boradi.
+     * soniyada chaqirilardi.
      * Keshsiz: 500 tomoshabin = daqiqasiga 1000 ta og'ir COUNT.
      */
     public function test_active_viewers_keshlanadi(): void
     {
-        AnalyticsEvent::create([
-            'event_type' => 'stream_play',
+        $channel = Channel::create(['name' => 'Kanal', 'slug' => 'kanal']);
+        DB::table('stream_viewers')->insert([
+            'channel_id' => $channel->id,
             'session_id' => 'sess-1',
-            'created_at' => now()->subMinute(),
+            'last_seen_at' => now()->subMinute(),
         ]);
 
         $this->getJson('/api/analytics/viewers')
@@ -253,7 +254,7 @@ class LiveScoreboardTest extends TestCase
         $this->getJson('/api/analytics/viewers')->assertOk()->assertJsonPath('viewers', 1);
 
         $counts = collect(DB::getQueryLog())
-            ->filter(fn ($q) => str_contains(strtolower($q['query']), 'analytics_events'));
+            ->filter(fn ($q) => preg_match('/analytics_events|stream_viewers/i', $q['query']) === 1);
 
         $this->assertCount(0, $counts, 'activeViewers keshlanmadi — har so\'rov COUNT bajaryapti.');
     }

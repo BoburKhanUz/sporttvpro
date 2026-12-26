@@ -22,7 +22,9 @@ class NewsController extends Controller
 
         $activeSport = null;
         if ($sport) {
-            $activeSport = SportsCategory::where('slug', $sport)->first();
+            // Yo'q yoki o'chirilgan sport butun ro'yxatni 200 bilan qaytarmasin:
+            // qidiruv tizimi uchun bu cheksiz dublikat sahifa (CategoryController kabi 404).
+            $activeSport = SportsCategory::active()->where('slug', $sport)->firstOrFail();
         }
 
         $query = News::published()
@@ -52,7 +54,9 @@ class NewsController extends Controller
                 ? __('Latest :sport news on SPORTTV.PRO', ['sport' => $activeSport->name])
                 : __('Latest sports news on SPORTTV.PRO'),
         );
-        $hreflangs = $this->seoService->hreflangsForRoute('news.index');
+        $hreflangs = $activeSport
+            ? $this->seoService->hreflangsForRoute('news.bySport', ['sport' => $activeSport->slug])
+            : $this->seoService->hreflangsForRoute('news.index');
 
         return view('pages.news.index', compact('news', 'sportsCategories', 'activeSport', 'seo', 'hreflangs'));
     }
@@ -83,7 +87,7 @@ class NewsController extends Controller
             __('#:tag — News', ['tag' => $tag->name]),
             __('News tagged with #:tag on SPORTTV.PRO', ['tag' => $tag->name]),
         );
-        $hreflangs = $this->seoService->hreflangsForRoute('news.index');
+        $hreflangs = $this->seoService->hreflangsForRoute('news.byTag', ['tag' => $tag->slug]);
 
         $activeTag = $tag;
 
@@ -102,7 +106,7 @@ class NewsController extends Controller
         ]);
 
         $tr = $news->translations->firstWhere('language_id', $langId);
-        abort_if(! $tr || $news->status !== 'published', 404);
+        abort_if(! $tr || ! $news->isPublished(), 404);
 
         // Redirect to correct slug if mismatch
         if ($slug !== $tr->slug) {
@@ -113,9 +117,7 @@ class NewsController extends Controller
             ], 301);
         }
 
-        // Reading time estimate
-        $wordCount = str_word_count(strip_tags($tr->content));
-        $readingTime = max(1, (int) ceil($wordCount / 200));
+        $readingTime = $tr->readingMinutes();
 
         // Related articles (same category or sport, exclude current)
         $relatedNews = News::published()
@@ -147,6 +149,11 @@ class NewsController extends Controller
         }
         $hreflangs = $this->seoService->hreflangsForNews($news->id, $translationsMap);
 
+        // Til almashtirgich uchun: har tilning slug'i o'ziniki, tarjima yo'q
+        // tilda esa maqola 404 beradi — o'sha tildagi yangiliklar ro'yxatiga
+        // yo'naltiramiz. hreflang'ga bu zaxira QO'SHILMAYDI: u boshqa sahifa.
+        $languageUrls = $hreflangs + $this->seoService->hreflangsForRoute('news.index');
+
         $seo = $this->seoService->articleMeta(
             $tr->meta_title ?? $tr->title,
             $tr->meta_description ?? ($tr->excerpt ?? ''),
@@ -168,6 +175,6 @@ class NewsController extends Controller
             ->take(5)
             ->get();
 
-        return view('pages.news.show', compact('news', 'tr', 'seo', 'hreflangs', 'readingTime', 'relatedNews', 'latestNews'));
+        return view('pages.news.show', compact('news', 'tr', 'seo', 'hreflangs', 'languageUrls', 'readingTime', 'relatedNews', 'latestNews'));
     }
 }

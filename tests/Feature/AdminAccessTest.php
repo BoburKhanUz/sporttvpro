@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Ban va login limiti. */
+/** Ban, faolsizlantirish va login limiti. */
 class AdminAccessTest extends TestCase
 {
     use RefreshDatabase;
@@ -62,6 +62,49 @@ class AdminAccessTest extends TestCase
         $this->assertGuest();
     }
 
+    /* ───────────────── inactive ───────────────── */
+
+    public function test_inactive_admin_kira_olmaydi(): void
+    {
+        $admin = $this->admin();
+        $login = ['email' => $admin->email, 'password' => 'maxfiy-parol', 'remember' => '1'];
+
+        $admin->update(['status' => 'inactive']);
+        $this->post('/admin/login', $login)->assertSessionHasErrors([
+            'email' => __('The provided credentials do not match our records.'),
+        ]);
+        $this->assertGuest();
+
+        $admin->update(['status' => 'active']);
+        $this->post('/admin/login', $login)->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_ochiq_sessiya_inactive_bilan_darhol_yopiladi(): void
+    {
+        $admin = $this->admin();
+        $token = $admin->getRememberToken();
+        $this->actingAs($admin)->get('/admin')->assertOk();
+
+        $admin->update(['status' => 'inactive']);
+
+        $this->get('/admin')->assertRedirect(route('admin.login'));
+        $this->assertGuest();
+        $this->assertNotSame($token, $admin->fresh()->getRememberToken(), '"remember" cookie hali yaroqli');
+    }
+
+    /** Migratsiya izohida "suspended" ham bor: notanish qiymat hech kimni qulflamasin. */
+    public function test_notanish_status_adminni_qulflamaydi(): void
+    {
+        $admin = $this->admin();
+        $admin->update(['status' => 'suspended']);
+
+        $this->post('/admin/login', ['email' => $admin->email, 'password' => 'maxfiy-parol'])
+            ->assertRedirect(route('admin.dashboard'));
+        $this->get('/admin')->assertOk();
+        $this->assertTrue(User::activeAdmins()->whereKey($admin->id)->exists());
+    }
+
     /* ───────────────── login limiti ───────────────── */
 
     /** @return list<int> */
@@ -91,5 +134,38 @@ class AdminAccessTest extends TestCase
     {
         $this->assertSame(array_fill(0, 7, 302),
             $this->attempts('172.18.0.1', fn ($i) => "203.0.113.{$i}, 173.245.48.5"));
+    }
+
+    /**
+     * Ichma-ich <form> HTML'da taqiqlangan: brauzer ichkisining ochilishini
+     * tashlab yuboradi, yopilishi esa TASHQI formani yopadi — Unban noto'g'ri
+     * manzilga ketardi, Save esa hech narsa yubormasdi.
+     */
+    public function test_ban_qilingan_foydalanuvchi_sahifasida_formalar_ichma_ich_emas(): void
+    {
+        $user = User::factory()->create();
+        $user->ban('sabab');
+
+        $html = $this->actingAs($this->admin())->get(route('admin.users.edit', $user))->assertOk()->getContent();
+
+        $depth = 0;
+        preg_match_all('~<(/?)form\b~', $html, $tags);
+        foreach ($tags[1] as $closing) {
+            $depth += $closing === '/' ? -1 : 1;
+            $this->assertLessThanOrEqual(1, $depth, 'Forma ichida forma bor.');
+        }
+
+        $this->assertSame(0, $depth);
+        $this->assertStringContainsString('form="unban-form"', $html);
+        $this->assertStringContainsString('action="'.route('admin.users.unban', $user).'"', $html);
+    }
+
+    /** Bazada qo'lda 'banned' qilingan yozuvda banned_at bo'sh bo'lishi mumkin. */
+    public function test_sanasiz_ban_sahifani_yiqitmaydi(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['status' => 'banned', 'banned_at' => null])->save();
+
+        $this->actingAs($this->admin())->get(route('admin.users.edit', $user))->assertOk();
     }
 }

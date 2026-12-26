@@ -16,7 +16,7 @@ Artisan::command('inspire', function () {
 |--------------------------------------------------------------------------
 |
 | onOneServer()        — bir nechta node bo'lganda vazifa FAQAT bittasida ishlaydi.
-| withoutOverlapping() — bitta mashina ichidagi ustma-ust tushishni to'xtatadi.
+| withoutOverlapping(N) — bitta mashina ichidagi ustma-ust tushishni to'xtatadi.
 | onFailure()          — vazifa ishga tushdi-yu xato bilan tugadi -> Telegram.
 | pingOnSuccess/Failure — dead-man switch (Healthchecks.io).
 |
@@ -29,6 +29,13 @@ Artisan::command('inspire', function () {
 |
 |   Aynan shu bo'shliq tufayli `matches:fetch` oylab o'lik API kaliti bilan
 |   ishlab, "0 ta match yangilandi" deb xotirjam log yozib turgan edi.
+|
+| NEGA withoutOverlapping() ARGUMENTSIZ YOZILMAYDI:
+|   Sukut muddat — 1440 daqiqa. Vazifa o'rtada o'ldirilsa (deploy, OOM) qulf
+|   yechilmaydi va jonli hisob bir sutka jim turadi. N — buyruqning eng yomon
+|   davomiyligidan (hamma so'rov timeout + retry bilan tugasa) katta daqiqa:
+|   kichik bo'lsa ikkinchi nusxa birinchisi ustiga ishga tushadi.
+|   Scheduler ko'tarilganda qulflar baribir tozalanadi (docker-compose.yml).
 |
 | Sozlash: config/monitoring.php + .env (ALERT_TELEGRAM_*, HEARTBEAT_*).
 | Heartbeat URL bo'sh bo'lsa ping yuborilmaydi — xato bermaydi.
@@ -58,7 +65,7 @@ $monitor = function (Event $event, string $command, string $heartbeat): Event {
 $monitor(
     Schedule::command('stream:health-check')
         ->everyMinute()
-        ->withoutOverlapping()
+        ->withoutOverlapping(30)
         ->onOneServer()
         ->runInBackground(),
     'stream:health-check',
@@ -69,7 +76,7 @@ $monitor(
 $monitor(
     Schedule::command('analytics:aggregate')
         ->hourly()
-        ->withoutOverlapping()
+        ->withoutOverlapping(30)
         ->onOneServer()
         ->runInBackground(),
     'analytics:aggregate',
@@ -81,7 +88,7 @@ $monitor(
     Schedule::command('analytics:cleanup --days=30')
         ->daily()
         ->at('03:00')
-        ->withoutOverlapping()
+        ->withoutOverlapping(120)
         ->onOneServer(),
     'analytics:cleanup',
     'analytics_cleanup',
@@ -91,7 +98,7 @@ $monitor(
 $monitor(
     Schedule::command('news:parse')
         ->everyThirtyMinutes()
-        ->withoutOverlapping()
+        ->withoutOverlapping(30)
         ->onOneServer()
         ->runInBackground()
         ->appendOutputTo(storage_path('logs/news-parser.log')),
@@ -113,7 +120,7 @@ $monitor(
 $monitor(
     Schedule::command('news:check-sources')
         ->weeklyOn(1, '04:00')          // dushanba 04:00 — eng kam yuk payti
-        ->withoutOverlapping()
+        ->withoutOverlapping(60)
         ->onOneServer()
         ->runInBackground()
         ->appendOutputTo(storage_path('logs/news-sources.log')),
@@ -130,7 +137,7 @@ $monitor(
 $monitor(
     Schedule::command('news:translate')
         ->everyTenMinutes()
-        ->withoutOverlapping()
+        ->withoutOverlapping(30)
         ->onOneServer()
         ->runInBackground()
         ->appendOutputTo(storage_path('logs/news-translate.log')),
@@ -145,7 +152,7 @@ $monitor(
 $monitor(
     Schedule::command('imports:reap')
         ->hourly()
-        ->withoutOverlapping()
+        ->withoutOverlapping(30)
         ->onOneServer()
         ->runInBackground()
         ->appendOutputTo(storage_path('logs/news-translate.log')),
@@ -162,7 +169,7 @@ $monitor(
 $monitor(
     Schedule::command('translation:collect-batches')
         ->everyFifteenMinutes()
-        ->withoutOverlapping()
+        ->withoutOverlapping(60)
         ->onOneServer()
         ->runInBackground()
         ->appendOutputTo(storage_path('logs/news-translate.log')),
@@ -174,7 +181,7 @@ $monitor(
 $monitor(
     Schedule::command('matches:fetch')
         ->everySixHours()
-        ->withoutOverlapping()
+        ->withoutOverlapping(120)
         ->onOneServer()
         ->runInBackground()
         ->appendOutputTo(storage_path('logs/matches-fetch.log')),
@@ -186,7 +193,7 @@ $monitor(
 $monitor(
     Schedule::command('matches:fetch --scores')
         ->everyFiveMinutes()
-        ->withoutOverlapping()
+        ->withoutOverlapping(30)
         ->onOneServer()
         ->runInBackground(),
     'matches:fetch --scores',
@@ -197,7 +204,7 @@ $monitor(
 $monitor(
     Schedule::command('matches:finish')
         ->everyFifteenMinutes()
-        ->withoutOverlapping()
+        ->withoutOverlapping(15)
         ->onOneServer()
         ->runInBackground(),
     'matches:finish',
@@ -208,7 +215,7 @@ $monitor(
 $monitor(
     Schedule::command('standings:sync')
         ->hourly()
-        ->withoutOverlapping()
+        ->withoutOverlapping(60)
         ->onOneServer()
         ->runInBackground()
         ->appendOutputTo(storage_path('logs/standings-sync.log')),
@@ -221,7 +228,7 @@ $monitor(
     Schedule::command('standings:sync --priority')
         ->everyTenMinutes()
         ->between('14:00', '23:59')
-        ->withoutOverlapping()
+        ->withoutOverlapping(30)
         ->onOneServer()
         ->runInBackground(),
     'standings:sync --priority',
@@ -232,7 +239,7 @@ $monitor(
 $monitor(
     Schedule::command('standings:compute')
         ->dailyAt('04:00')
-        ->withoutOverlapping()
+        ->withoutOverlapping(60)
         ->onOneServer()
         ->runInBackground(),
     'standings:compute',
@@ -246,7 +253,7 @@ $monitor(
 $monitor(
     Schedule::command('matches:sync-details')
         ->everyFifteenMinutes()
-        ->withoutOverlapping()
+        ->withoutOverlapping(60)
         ->onOneServer()
         ->runInBackground(),
     'matches:sync-details',
@@ -257,7 +264,7 @@ $monitor(
 $monitor(
     Schedule::command('matches:sync-details --live')
         ->everyTwoMinutes()
-        ->withoutOverlapping()
+        ->withoutOverlapping(60)
         ->onOneServer()
         ->runInBackground(),
     'matches:sync-details --live',

@@ -217,6 +217,16 @@ class TeamPageTest extends TestCase
 
     /* ──────────────────── keshlash va so'rovlar ──────────────────── */
 
+    /** O'chirilgan sport ro'yxati 404 — jamoa sahifasi unga olib bormasin. */
+    public function test_nofaol_sportga_havola_chiqmaydi(): void
+    {
+        $this->get($this->url())->assertOk()->assertSee('/en/matches/football', false);
+
+        SportsCategory::where('slug', 'football')->update(['is_active' => false]);
+
+        $this->get($this->url())->assertOk()->assertDontSee('/en/matches/football', false);
+    }
+
     /** Sahifa tashqi so'rov yubormasligi SHART — ma'lumot bazadan. */
     public function test_tashqi_sorov_yubormaydi(): void
     {
@@ -232,7 +242,7 @@ class TeamPageTest extends TestCase
 
     /**
      * Bo'sh natija ham cache'lanishi kerak — aks holda o'yini yo'q jamoada
-     * har bir tashrifda so'rov qayta ketardi (AdService'dagi xato).
+     * har bir tashrifda so'rov qayta ketardi.
      */
     public function test_bosh_natija_ham_keshlanadi(): void
     {

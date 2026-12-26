@@ -38,6 +38,14 @@ class News extends Model
             ->where('published_at', '<=', now());
     }
 
+    /** scopePublished() ning bitta yozuv uchun ko'rinishi — shartlar bir xil bo'lsin. */
+    public function isPublished(): bool
+    {
+        return $this->status === 'published'
+            && $this->published_at !== null
+            && $this->published_at->lessThanOrEqualTo(now());
+    }
+
     public function scopeFeatured($query)
     {
         return $query->where('is_featured', true);

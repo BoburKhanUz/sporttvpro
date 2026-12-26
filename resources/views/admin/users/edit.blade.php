@@ -54,15 +54,12 @@
             @if($user->ban_reason)
             <p class="text-xs text-red-400/70 mt-1">{{ __('Reason') }}: {{ $user->ban_reason }}</p>
             @endif
-            <p class="text-xs text-slate-500 mt-1">{{ __('Banned') }} {{ $user->banned_at->diffForHumans() }}</p>
+            <p class="text-xs text-slate-500 mt-1">{{ __('Banned') }} {{ $user->banned_at?->diffForHumans() }}</p>
         </div>
         @if($user->id !== auth()->id())
-        <form method="POST" action="{{ route('admin.users.unban', $user) }}">
-            @csrf
-            <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition-colors">
-                <i class="fa-solid fa-unlock mr-1"></i> {{ __('Unban User') }}
-            </button>
-        </form>
+        <button type="submit" form="unban-form" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition-colors">
+            <i class="fa-solid fa-unlock mr-1"></i> {{ __('Unban User') }}
+        </button>
         @endif
     </div>
     @endif
@@ -221,7 +218,13 @@
     </div>
 </form>
 
-{{-- Separate ban form --}}
+{{-- Ban/unban formalari asosiy formadan TASHQARIDA: ichma-ich <form> da brauzer
+     tashqi formani erta yopadi va "Save" tugmasi hech narsa yubormaydi. --}}
+@if($user->id !== auth()->id() && $user->isBanned())
+<form id="unban-form" method="POST" action="{{ route('admin.users.unban', $user) }}">
+    @csrf
+</form>
+@endif
 @if($user->id !== auth()->id() && !$user->isBanned())
 <form id="ban-form" method="POST" action="{{ route('admin.users.ban', $user) }}">
     @csrf

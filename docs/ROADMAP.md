@@ -1,31 +1,32 @@
 # SPORTTV.PRO — Rivojlantirish rejasi
 
 > Tuzilgan: 2026-12-21 · Asos: to'liq kod auditi + jonli API sinovlari
-> Oxirgi yangilanish: 2026-12-23 · Oldingi hujjat: [report.md](../report.md) (2026-05-19)
+> Oxirgi yangilanish: 2026-12-26 · Oldingi hujjat: [report.md](../report.md) (2026-05-19)
 
 ---
 
-## Holat xulosasi (2026-12-23)
+## Holat xulosasi (2026-12-26)
 
-> ⚠️ **Quyidagi fazalar ichidagi `[ ]` belgilariga ISHONMANG.** Ular ish
-> jarayonida yangilanmay qolgan: 48 ta belgilanmagan banddan ~25 tasi aslida
-> bajarilgan. Haqiqiy holat — SHU JADVAL, u koddan tekshirib chiqilgan
-> (2026-12-23). Fazalar matni kontekst va qaror sabablari uchun saqlanyapti.
+> 1–9 fazalardagi barcha belgilanmagan bandlar 2026-12-26 da kod bilan birma-bir
+> solishtirilgan (ilgari `[x]` bo'lganlari — tanlab).
+> `[x]` — kodda bor, `[~]` — qisman (nima qolgani band ostida), `[ ]` — yo'q.
+> Bandlar matni dastlabki holatni tasvirlaydi ("hozir ..." — reja tuzilgan payt).
 
 | Faza | Holat | Izoh |
 |---|---|---|
 | **0** To'xtatuvchi tuzatishlar | ✅ Yakunlandi | 8/8. `strip_tags` → HTMLPurifier ham qo'shildi (quyida) |
 | **1** Provider qatlami | ✅ Yakunlandi | 6/6, DTO + fixture naqshi |
-| **2** Normallashtirish | ✅ Yakunlandi | Migratsiya, modellar, backfill |
-| **3** Turnir jadvallari | ✅ Yakunlandi | 16 liga jonli sinxronlangan, 376 qator |
-| **4** Match sahifasi | ✅ Yakunlandi | Ma'lumot + forma/H2H/sostav/voqealar/translyatsiya |
+| **2** Normallashtirish | ✅ Yakunlandi | Migratsiya, modellar, backfill, FK indekslari. Mayda qoldiq: 2.4 (ishlatilmaydigan config) |
+| **3** Turnir jadvallari | ✅ Yakunlandi | 16 liga jonli sinxronlangan, 376 qator. Mayda qoldiq: 3.5 (`SportsOrganization` JSON-LD) |
+| **4** Match sahifasi | 🟡 Deyarli | Ma'lumot + forma/H2H/sostav/voqealar/translyatsiya ✅ · **4.9** (bog'liq yangiliklar) qoldi |
 | **5** Jamoalar | 🟡 Deyarli | Sahifa, sitemap, backfill 100% ✅ · **5.3/5.4** (o'yinchi, bombardir), **5.5** qoldi |
 | **6** Live tajriba | ✅ Yakunlandi | Skorbord + API + kesh; `activeViewers` P-6 ham hal bo'ldi |
-| **7** Kontent mashinasi | ✅ Yakunlandi | Tarjima, parallel parse, RSS manbalar DB'da + admin UI |
-| **8** Monitoring, CI | ✅ Yakunlandi | Dead-man switch, Telegram, GitHub Actions |
-| **9–10** | ⬜ Boshlanmagan | Audit qoldiqlari, foydalanuvchi funksiyalari |
+| **7** Kontent mashinasi | 🟡 Deyarli | Tarjima, parallel parse, RSS manbalar DB'da + admin UI ✅ · **7.1** (maqola va rasm job'lari) qoldi |
+| **8** Monitoring, CI | 🟡 Deyarli | Dead-man switch, Telegram, GitHub Actions ✅ · **8.5** (locale fallback testlari) qoldi |
+| **9** Audit qoldiqlari | 🟡 Deyarli | 12/13 · `welcome.blade.php` qoldi |
+| **10** Foydalanuvchi | ⬜ Boshlanmagan | Trafik kelgandan keyin |
 
-**Testlar: 537 ta** (DNS yo'q muhitda 1 tasi o'tkazib yuboriladi). Boshlanishida 2 ta default `ExampleTest` edi.
+**Testlar: 652 ta** (DNS yo'q muhitda 1 tasi o'tkazib yuboriladi). Boshlanishida 2 ta default `ExampleTest` edi.
 CI: `.github/workflows/ci.yml` — pint, 8.2/8.3 testlar, Postgres migratsiya+rollback+testlar,
 Vite build, `composer audit`.
 
@@ -318,15 +319,22 @@ Schema::table('matches', function (Blueprint $table) {
 ### 2.4 Backfill
 - [x] `teams:backfill` (vazifasi tugagach 5.7 da o'chirildi) — mavjud `matches` dagi noyob jamoa nomlaridan `teams` yaratish, `aliases` orqali fuzzy moslashtirish, keyin `home_team_id`/`away_team_id` to'ldirish
 - [x] `matches:split-scores` (5.7 da o'chirildi) — `"2-1"` → `home_score=2, away_score=1`
-- [ ] `leagues:import` — `config/match_sources.php` dan `leagues` jadvaliga ko'chirish
+- [~] `leagues:import` — `config/match_sources.php` dan `leagues` jadvaliga ko'chirish
+      Ligalar DB'da, lekin alohida buyruq yozilmadi — `LeaguesSeeder` to'ldiradi.
+      Qolgani: `config/match_sources.php` ni endi hech bir kod o'qimaydi (o'chirish
+      kerak); ligalar uchun admin sahifasi yo'q.
 
 ### 2.5 Yo'l-yo'lakay tuzatiladigan auditdagi xatolar
-- [ ] **FK indekslari** (Postgres ularni avtomatik yaratmaydi — MySQL'dan farqli):
+- [x] **FK indekslari** (Postgres ularni avtomatik yaratmaydi — MySQL'dan farqli):
       `channels.sports_category_id`, `news.sports_category_id`, `news.news_category_id`,
       `matches.channel_id`, `channel_match.channel_id`, `news_tag_pivot.news_tag_id`,
       `news_imports.source_url`, `role_user.role_id`
-- [ ] `mapStatus()` — `$kichkoff` argumentini ishlatish (`FetchMatchesCommand.php:220`):
+      → `2026_12_21_000005_add_missing_indexes.php`, `matches.channel_id` esa
+      `2026_12_21_000003` da.
+- [x] `mapStatus()` — `$kichkoff` argumentini ishlatish (`FetchMatchesCommand.php:220`):
       `default => $kickoff->isPast() ? 'finished' : 'scheduled'` — status tebranishini to'xtatadi
+      → mantiq `FixtureData::normalizeStatus()` ga ko'chgan, `EspnProvider` unga
+      kickoff vaqtini uzatadi.
 - [x] `FinishMatchesCommand` — mass `update()` o'rniga `chunkById` + `save()` (observer ishlashi uchun), `postponed`/`cancelled` ni chiqarib tashlash
 
 ---
@@ -365,10 +373,12 @@ Schema::create('standings', function (Blueprint $table) {
 `group` ustuni muhim — UCL (36 qator), NBA/NFL/NHL/MLB konferensiyalari va guruh bosqichlari uchun.
 
 ### 3.2 Commandlar
-- [ ] `standings:sync [--league=] [--season=]` — provider orqali barcha faol ligalar, `upsert()` bilan
-- [ ] `standings:compute --league=` — `ComputedProvider`: tugagan matchlardan jadvalni o'zi hisoblaydi
+- [x] `standings:sync [--league=] [--season=]` — provider orqali barcha faol ligalar, `upsert()` bilan
+- [x] `standings:compute --league=` — `ComputedProvider`: tugagan matchlardan jadvalni o'zi hisoblaydi
       (3 ochko g'alaba, tenglikda gol farqi → urilgan gol; liga qoidasi `leagues.tiebreakers` JSON'da)
-- [ ] Jadval o'zgarganda `SitemapCacheObserver` orqali cache tozalash
+- [x] Jadval o'zgarganda `SitemapCacheObserver` orqali cache tozalash
+      → `upsert()` observer'ni ishga tushirmagani uchun ikkala buyruq ham keshni o'zi
+      tozalaydi.
 
 ### 3.3 Schedule
 ```php
@@ -383,20 +393,23 @@ Schedule::command('standings:sync --priority')
 ```
 
 ### 3.4 Frontend
-- [ ] `GET /{locale}/standings` — barcha ligalar ro'yxati (sport bo'yicha guruhlangan)
-- [ ] `GET /{locale}/standings/{league:slug}` — to'liq jadval
-- [ ] `<x-standings-table :league :season :compact />` Blade komponenti
-- [ ] Match sahifasida mini-jadval (ikki jamoa atrofidagi ±2 o'rin)
-- [ ] Bosh sahifada "Top 5" vidjeti
-- [ ] Mobil: gorizontal scroll + yopishqoq birinchi ustun (jamoa nomi)
-- [ ] Forma ustuni: `WWDLW` → rangli nuqtalar
-- [ ] Promotion/relegation zonalari — rangli chap chegara
+- [x] `GET /{locale}/standings` — barcha ligalar ro'yxati (sport bo'yicha guruhlangan)
+- [x] `GET /{locale}/standings/{league:slug}` — to'liq jadval
+- [x] `<x-standings-table :league :season :compact />` Blade komponenti
+      → amalda `:groups :league :compact` (mavsumni controller tanlaydi).
+- [x] Match sahifasida mini-jadval (ikki jamoa atrofidagi ±2 o'rin)
+- [x] Bosh sahifada "Top 5" vidjeti
+- [x] Mobil: gorizontal scroll + yopishqoq birinchi ustun (jamoa nomi)
+- [x] Forma ustuni: `WWDLW` → rangli nuqtalar
+- [x] Promotion/relegation zonalari — rangli chap chegara
 
 ### 3.5 SEO — bu fazaning asosiy daromadi
-- [ ] `/standings/{league}` uchun `$seo` + hreflang (5 til)
-- [ ] `SportsOrganization` + `ItemList` JSON-LD
-- [ ] `sitemap-standings.xml`
-- [ ] Har bir til uchun `lang/*.json` kalitlari
+- [x] `/standings/{league}` uchun `$seo` + hreflang (5 til)
+- [~] `SportsOrganization` + `ItemList` JSON-LD
+      `ItemList` bor. Qolgani: `SportsOrganization`.
+- [x] `sitemap-standings.xml`
+- [x] Har bir til uchun `lang/*.json` kalitlari
+      → `TranslationKeyIntegrityTest` kalitlar to'plami bir xilligini tekshiradi.
 
 > **Nega aynan jadval:** "premer liga jadvali", "turnir jadvali", "таблица АПЛ" — bular **yuqori chastotali, past raqobatli** so'rovlar (ayniqsa o'zbek va rus tilida). Oqim sahifalaridan farqli, bu sahifalar DMCA'ga tushmaydi va AdSense tomonidan tasdiqlanadi. Loyihaning eng qimmatli SEO aktivi — shu.
 
@@ -415,7 +428,8 @@ ESPN `summary` endpointi hammasini bepul beradi (yuqorida tasdiqlangan).
 - [x] **4.7** "Qayerda ko'rish" — `broadcasts` + o'z `channels` jadvali bilan birlashtirish
       ⚠️ Rasmiy tarqatuvchiga havola — bu **qonuniy** model (JustWatch), huquqiy xavfni kamaytiradi
 - [x] **4.8** Mini-jadval (Faza 3.4)
-- [x] **4.9** Bog'liq yangiliklar — jamoa nomi bo'yicha
+- [ ] **4.9** Bog'liq yangiliklar — jamoa nomi bo'yicha
+      (ilgari `[x]` edi, lekin kodda yo'q: `MatchController` yangilik o'qimaydi)
 - [x] **4.10** `SportsEvent` JSON-LD
 
 ---
@@ -519,7 +533,8 @@ Tekshirish: `php artisan schedule:list | grep collect-batches`.
 - [x] **8.2** Barcha 7 vazifaga `onOneServer()` + `onFailure()` (hozir **bitta ham yo'q**)
 - [x] **8.3** Telegram bot: stream oflayn, import sinди, provider formati o'zgardi
 - [x] **8.4** `LOG_STACK=single,slack` — kanal `config/logging.php` da **tayyor**, ulanmagan
-- [x] **8.5** Testlar (hozir faqat 2 ta default `ExampleTest`):
+- [~] **8.5** Testlar. Qolgani: **locale fallback** (`/` redirecti tekshiriladi,
+      `CF-IPCountry` / `Accept-Language` tanlovi — yo'q). Ro'yxat:
       - provider parserlari (saqlangan JSON fixture'lari bilan) ← **eng muhimi**
       - `standings:compute` arifmetikasi
       - `AdService` 3 bosqichli mantiq
@@ -534,19 +549,29 @@ Tekshirish: `php artisan schedule:list | grep collect-batches`.
 
 ## FAZA 9 — Audit qoldiqlari `3-4 kun` 🟡
 
-- [ ] `AdService` cache kaliti registri: yoziladi `ad:{slot}:xx`, o'chiriladi `ad:{slot}:XX`
-- [ ] `config/ads.php` ga `known_countries` qo'shish (kod uni o'qiydi, **lekin kalit yo'q**)
-- [ ] `Cache::remember` `null` ni saqlamaydi → sozlanmagan slot har sahifada 6 ortiqcha so'rov
-- [ ] `News::getImageUrlAttribute()` — `str_starts_with($path,'http')` tekshiruvi
-- [ ] `AggregateAnalytics` — `whereBetween` → `>=` / `<` (soat chegarasida ikki marta sanaydi)
-- [ ] `channel_id=null` qatori semantikasi (hozir "kanalsiz" emas, **butun sayt** jami → `SUM()` 2×)
-- [ ] `analytics_hourly` ni tozalash (hech qachon tozalanmaydi, abadiy o'sadi)
-- [ ] `SportsCategory` slug — `getRawOriginal('name')` dan (hozir tarjimadan → `futbol`/`football`)
-- [ ] `DatabaseSeeder` ga `RolePermissionSeeder` + `NewsTagsSeeder` (ro'yxatdan o'tmagan → RBAC o'lik)
-- [ ] Noma'lum sport slug'ida `abort(404)` (hozir 200 bilan filtrsiz ro'yxat — duplicate content)
-- [ ] `CLAUDE.md` — MySQL/SQLite deydi, aslida **pgsql**
-- [ ] `.env.example` — `DB_CONNECTION` ikki marta
-- [ ] `welcome.blade.php`, `SportsCategoriesSeeder.php` (dublikat) o'chirish
+- [x] `AdService` cache kaliti registri: yoziladi `ad:{slot}:xx`, o'chiriladi `ad:{slot}:XX`
+      → kalitlar sanalmaydi, versiya qiymat ichida saqlanadi (2026-12-26).
+- [x] `config/ads.php` ga `known_countries` qo'shish (kod uni o'qiydi, **lekin kalit yo'q**)
+      → qo'shilmadi: versiyali keshga ro'yxat kerak emas, uni o'qiydigan kod
+      o'chirildi (2026-12-26).
+- [x] `Cache::remember` `null` ni saqlamaydi → sozlanmagan slot har sahifada 6 ortiqcha so'rov
+      → bo'sh natija ham keshlanadi (2026-12-26).
+- [x] `News::getImageUrlAttribute()` — `str_starts_with($path,'http')` tekshiruvi
+- [x] `AggregateAnalytics` — `whereBetween` → `>=` / `<` (soat chegarasida ikki marta sanaydi)
+      (2026-12-26)
+- [x] `channel_id=null` qatori semantikasi: **butun sayt** jami ekani saqlandi, soatiga
+      bitta ekanini qisman unique indeks kafolatlaydi, dashboard faqat shuni o'qiydi (2026-12-26)
+- [x] `analytics_hourly` ni tozalash (hech qachon tozalanmaydi, abadiy o'sadi)
+      (2026-12-26)
+- [x] `SportsCategory` slug — xom nomdan, tarjimadan emas (2026-12-26)
+- [x] `DatabaseSeeder` ga `RolePermissionSeeder` + `NewsTagsSeeder` (ro'yxatdan o'tmagan → RBAC o'lik)
+- [x] Noma'lum sport slug'ida `abort(404)` (hozir 200 bilan filtrsiz ro'yxat — duplicate content)
+      (2026-12-26)
+- [x] `CLAUDE.md` — MySQL/SQLite deydi, aslida **pgsql**
+- [x] `.env.example` — `DB_CONNECTION` ikki marta (2026-12-26)
+- [~] `welcome.blade.php`, `SportsCategoriesSeeder.php` (dublikat) o'chirish
+      `SportsCategoriesSeeder` dublikat emas ekan: qolgan sport turlarini qo'shadi va
+      `DatabaseSeeder` da ishlatiladi. Qolgani: `welcome.blade.php` (hech kim chaqirmaydi).
 
 ---
 

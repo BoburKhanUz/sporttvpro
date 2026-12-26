@@ -11,6 +11,7 @@ use App\Http\Controllers\MatchController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StandingsController;
+use App\Http\Controllers\StaticPageController;
 use App\Http\Controllers\StreamProxyController;
 use App\Http\Controllers\TeamController;
 use App\Http\Middleware\EnsureUserIsAdmin;
@@ -52,7 +53,7 @@ Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 |--------------------------------------------------------------------------
 */
 Route::prefix('stream-proxy')
-    ->middleware(['throttle:120,1', StreamCors::class])
+    ->middleware(['throttle:120,1,stream-proxy', StreamCors::class])
     ->group(function () {
         Route::get('/{stream}/manifest.m3u8', [StreamProxyController::class, 'manifest'])->name('stream.proxy.manifest');
         Route::get('/{stream}/segment', [StreamProxyController::class, 'segment'])->name('stream.proxy.segment');
@@ -63,9 +64,17 @@ Route::prefix('stream-proxy')
 | Analytics API (non-localized)
 |--------------------------------------------------------------------------
 */
-Route::prefix('api/analytics')->middleware('throttle:60,1')->group(function () {
-    Route::post('/track', [AnalyticsController::class, 'track'])->name('analytics.track');
-    Route::get('/viewers', [AnalyticsController::class, 'activeViewers'])->name('analytics.viewers');
+// Uchinchi parametr — alohida hisoblagich. Usiz Laravel barcha throttle'larni
+// bitta IP hisobiga qo'shadi va pleyerning segment so'rovlari shu limitni yeb
+// qo'yardi. Limit IP bo'yicha, NAT ortida esa ko'p tomoshabin bo'ladi: signal
+// daqiqasiga 1 ta, viewers 2 ta — bitta IP dan 300 va 150 tomoshabin sig'adi.
+Route::prefix('api/analytics')->group(function () {
+    Route::post('/track', [AnalyticsController::class, 'track'])
+        ->middleware('throttle:60,1,analytics-track')->name('analytics.track');
+    Route::post('/beat', [AnalyticsController::class, 'beat'])
+        ->middleware('throttle:300,1,analytics-beat')->name('analytics.beat');
+    Route::get('/viewers', [AnalyticsController::class, 'activeViewers'])
+        ->middleware('throttle:300,1,analytics-viewers')->name('analytics.viewers');
 });
 
 /*
@@ -108,42 +117,12 @@ Route::prefix('{locale}')
             ->name('news.show');
 
         // Static pages
-        Route::get('/privacy', function () {
-            return view('pages.static.privacy', [
-                'seo' => ['metaTitle' => 'Privacy Policy — SPORTTV.PRO', 'metaDescription' => 'Read our privacy policy to understand how SPORTTV.PRO collects and uses data.'],
-                'hreflangs' => [],
-                'canonicalUrl' => url()->current(),
-            ]);
-        })->name('privacy');
-        Route::get('/terms', function () {
-            return view('pages.static.terms', [
-                'seo' => ['metaTitle' => 'Terms of Service — SPORTTV.PRO', 'metaDescription' => 'Terms and conditions for using SPORTTV.PRO live sports streaming service.'],
-                'hreflangs' => [],
-                'canonicalUrl' => url()->current(),
-            ]);
-        })->name('terms');
-        Route::get('/dmca', function () {
-            return view('pages.static.dmca', [
-                'seo' => ['metaTitle' => 'DMCA Policy — SPORTTV.PRO', 'metaDescription' => 'SPORTTV.PRO DMCA takedown policy and copyright information.'],
-                'hreflangs' => [],
-                'canonicalUrl' => url()->current(),
-            ]);
-        })->name('dmca');
-        Route::get('/help', function () {
-            return view('pages.static.help', [
-                'seo' => ['metaTitle' => 'Help Center — SPORTTV.PRO', 'metaDescription' => 'Find answers to common questions about live sports streaming on SPORTTV.PRO.'],
-                'hreflangs' => [],
-                'canonicalUrl' => url()->current(),
-            ]);
-        })->name('help');
-        Route::get('/contact', function () {
-            return view('pages.static.contact', [
-                'seo' => ['metaTitle' => 'Contact Us — SPORTTV.PRO', 'metaDescription' => 'Get in touch with SPORTTV.PRO support team for help or to report issues.'],
-                'hreflangs' => [],
-                'canonicalUrl' => url()->current(),
-            ]);
-        })->name('contact');
-        Route::post('/contact', [ContactController::class, 'send'])->middleware('throttle:5,10')->name('contact.send');
+        Route::get('/privacy', [StaticPageController::class, 'privacy'])->name('privacy');
+        Route::get('/terms', [StaticPageController::class, 'terms'])->name('terms');
+        Route::get('/dmca', [StaticPageController::class, 'dmca'])->name('dmca');
+        Route::get('/help', [StaticPageController::class, 'help'])->name('help');
+        Route::get('/contact', [StaticPageController::class, 'contact'])->name('contact');
+        Route::post('/contact', [ContactController::class, 'send'])->middleware('throttle:5,10,contact')->name('contact.send');
     });
 
 /*
@@ -158,7 +137,7 @@ Route::prefix('admin')->name('admin.')->middleware(['web'])->group(function () {
         Route::get('/login', [Admin\AuthController::class, 'showLogin'])->name('login');
         // Brute-force'ga qarshi: login urinishlari daqiqasiga 5 ta bilan cheklanadi
         Route::post('/login', [Admin\AuthController::class, 'login'])
-            ->middleware('throttle:5,1')
+            ->middleware('throttle:5,1,admin-login')
             ->name('login.submit');
     });
 

@@ -180,7 +180,7 @@ To'liq ro'yxat: **[CLAUDE.md](CLAUDE.md)**
 | Ish | Nima tekshiradi |
 |---|---|
 | `lint` | Pint + `php -l` (Pint parse xatosini ko'rmaydi) |
-| `test` | 537 test, PHP 8.2 va 8.3 |
+| `test` | 652 test, PHP 8.2 va 8.3 |
 | `postgres` | migratsiya + **rollback** + seed, haqiqiy Postgres 16 da |
 | `frontend` | `npm ci` + Vite build |
 | `security` | `composer audit` |

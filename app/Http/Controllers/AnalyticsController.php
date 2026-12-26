@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AnalyticsEvent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\IpUtils;
 
@@ -56,7 +57,38 @@ class AnalyticsController extends Controller
     }
 
     /**
-     * Get current active viewer count (viewers in last 5 minutes).
+     * Pleyer signali: "shu sessiya shu kanalni hozir ko'ryapti".
+     */
+    public function beat(Request $request)
+    {
+        $validated = $request->validate([
+            'channel_id' => 'required|integer|exists:channels,id',
+        ]);
+
+        $sessionId = $request->cookie('stv_sid');
+
+        // Cookie'siz signal sanalmaydi: cookie bloklangan brauzer har safar
+        // yangi ID olib, bitta odam bir necha tomoshabin bo'lib ko'rinardi.
+        if (! is_string($sessionId) || $sessionId === '') {
+            return response()->noContent()
+                ->cookie('stv_sid', Str::random(32), 60 * 24 * 30);
+        }
+
+        DB::table('stream_viewers')->upsert(
+            [[
+                'channel_id' => (int) $validated['channel_id'],
+                'session_id' => $sessionId,
+                'last_seen_at' => now(),
+            ]],
+            ['channel_id', 'session_id'],
+            ['last_seen_at'],
+        );
+
+        return response()->noContent();
+    }
+
+    /**
+     * Hozir ko'rayotganlar soni (oxirgi 5 daqiqada signal berganlar).
      */
     public function activeViewers(Request $request)
     {
@@ -69,8 +101,7 @@ class AnalyticsController extends Controller
 
         // ──────────────────── AUDITDAGI P-6 ────────────────────
         // Bu endpoint HAR BIR tomoshabin tomonidan HAR 30 SONIYADA
-        // chaqiriladi, ichida esa `COUNT(DISTINCT session_id)` bor va
-        // `analytics_events` jadvali doim o'sib boradi.
+        // chaqiriladi, ichida esa `COUNT(DISTINCT session_id)` bor.
         //
         // Keshsiz: 500 tomoshabin = daqiqasiga 1000 ta og'ir COUNT so'rovi.
         // Ya'ni tomoshabin ko'paygan sari baza sekinlashardi — aynan yuk
@@ -83,10 +114,10 @@ class AnalyticsController extends Controller
         $cacheKey = 'analytics.viewers.'.($channelId !== null ? (int) $channelId : 'all');
 
         $count = Cache::remember($cacheKey, 30, function () use ($channelId) {
-            $query = AnalyticsEvent::where('event_type', 'stream_play')
-                ->where('created_at', '>=', now()->subMinutes(5));
+            $query = DB::table('stream_viewers')
+                ->where('last_seen_at', '>=', now()->subMinutes(5));
 
-            if ($channelId) {
+            if ($channelId !== null) {
                 $query->where('channel_id', $channelId);
             }
 

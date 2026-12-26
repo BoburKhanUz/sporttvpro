@@ -40,7 +40,9 @@ class SportsCategory extends Model
     {
         static::creating(function (self $model) {
             if (empty($model->slug)) {
-                $slug = Str::slug($model->name);
+                // `name` accessor'i joriy tilga tarjima qiladi: xom qiymatsiz
+                // manzil admin panel tiliga qarab har xil chiqardi
+                $slug = Str::slug($model->getAttributes()['name']);
                 $orig = $slug;
                 $i = 1;
                 while (static::where('slug', $slug)->exists()) {

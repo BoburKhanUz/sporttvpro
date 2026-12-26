@@ -24,10 +24,10 @@ class LiveController extends Controller
         // Filter by sport category
         $activeSport = null;
         if ($sport) {
-            $activeSport = SportsCategory::where('slug', $sport)->first();
-            if ($activeSport) {
-                $query->where('sports_category_id', $activeSport->id);
-            }
+            // Yo'q yoki o'chirilgan sport butun ro'yxatni 200 bilan qaytarmasin:
+            // qidiruv tizimi uchun bu cheksiz dublikat sahifa (CategoryController kabi 404).
+            $activeSport = SportsCategory::active()->where('slug', $sport)->firstOrFail();
+            $query->where('sports_category_id', $activeSport->id);
         }
 
         $channels = $query->orderByDesc('priority')->paginate(24)->withQueryString();
@@ -44,7 +44,10 @@ class LiveController extends Controller
                 ? __('Watch live :sport channels on SPORTTV.PRO', ['sport' => $activeSport->name])
                 : __('Watch live sports TV channels on SPORTTV.PRO'),
         );
-        $hreflangs = $this->seoService->hreflangsForRoute('live.index');
+        $hreflangs = $this->seoService->hreflangsForRoute(
+            'live.index',
+            $activeSport ? ['sport' => $activeSport->slug] : [],
+        );
 
         return view('pages.live.index', compact('channels', 'sportsCategories', 'activeSport', 'seo', 'hreflangs'));
     }

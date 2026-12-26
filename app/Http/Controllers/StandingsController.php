@@ -126,8 +126,7 @@ class StandingsController extends Controller
      * Cache::remember o'rnini bosuvchi — BO'SH/null natijani ham saqlaydi.
      *
      * Cache::remember `get()` null qaytarsa, uni "cache'da yo'q" deb biladi va
-     * callback'ni har safar qayta ishga tushiradi (AdService'dagi ortiqcha
-     * so'rovlar shundan). Bu yerda sentinel obyekt bilan "yo'q" va "bo'sh"
+     * callback'ni har safar qayta ishga tushiradi. Bu yerda sentinel obyekt bilan "yo'q" va "bo'sh"
      * holatlari ajratiladi.
      *
      * @template TValue

@@ -27,7 +27,11 @@
                     $firstSegment = $segments[0] ?? '';
                     $isLocalized = preg_match('/^[a-z]{2}$/', $firstSegment)
                         && !in_array($firstSegment, ['admin', 'api']);
-                    if ($isLocalized) {
+                    if (isset($languageUrls[$lang->code])) {
+                        // Yo'li tilga bog'liq sahifa (yangilik): faqat locale'ni
+                        // almashtirish begona slug yoki 404 beradi.
+                        $langUrl = $languageUrls[$lang->code];
+                    } elseif ($isLocalized) {
                         $segments[0] = $lang->code;
                         $langUrl = '/' . implode('/', $segments);
                     } else {

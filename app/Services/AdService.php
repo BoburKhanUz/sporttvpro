@@ -10,9 +10,12 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class AdService
 {
+    private const CACHE_KEY_VERSION = 'ad:version';
+
     /**
      * Get the ad HTML for a given slot + country.
      *
@@ -37,59 +40,74 @@ class AdService
 
     protected function doGetAdForSlot(string $slotKey, ?string $countryCode = null): ?string
     {
-        $ttl = config('ads.cache.ads', 300);
-        $cc = $countryCode ? strtoupper($countryCode) : 'xx';
-        $cacheKey = "ad:{$slotKey}:{$cc}";
+        $cc = $countryCode ? strtoupper($countryCode) : null;
+        $cacheKey = "ad:{$slotKey}:".($cc ?? 'XX');
+        $version = $this->cacheVersion();
 
-        return Cache::remember($cacheKey, $ttl, function () use ($slotKey, $countryCode) {
-            $slot = AdSlot::active()->where('key', $slotKey)->first();
+        // Versiya qiymat ichida, kalitda emas: kalitda bo'lsa har tozalashdan
+        // keyin database/file drayverida egasiz qatorlar to'planardi.
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached) && ($cached['version'] ?? null) === $version) {
+            return $cached['html'];
+        }
 
-            if (! $slot) {
-                return null;
-            }
+        $ttl = $this->cacheTtl();
+        $html = $this->resolveAd($slotKey, $cc);
 
-            $cc = $countryCode ? strtoupper($countryCode) : null;
+        // null ham massiv ichida saqlanadi, aks holda sozlanmagan slot har
+        // sahifada bazaga borardi.
+        Cache::put($cacheKey, ['version' => $version, 'html' => $html], $ttl);
 
-            // Get all active networks with placements for this slot eager-loaded
-            $networks = AdNetwork::active()
-                ->with(['placements' => fn ($q) => $q->where('ad_slot_id', $slot->id)->where('is_active', true)])
-                ->orderByDesc('priority')
-                ->get();
+        return $html;
+    }
 
-            // 1. Country-specific match
-            if ($cc) {
-                foreach ($networks as $network) {
-                    if (! empty($network->country_codes) && in_array($cc, $network->country_codes, true)) {
-                        $placement = $network->placements->first();
-                        if ($placement) {
-                            return $placement->ad_code;
-                        }
-                    }
-                }
-            }
+    protected function resolveAd(string $slotKey, ?string $cc): ?string
+    {
+        $slot = AdSlot::active()->where('key', $slotKey)->first();
 
-            // 2. Global networks (country_codes = null, not fallback)
-            foreach ($networks as $network) {
-                if (empty($network->country_codes) && ! $network->is_fallback) {
-                    $placement = $network->placements->first();
-                    if ($placement) {
-                        return $placement->ad_code;
-                    }
-                }
-            }
-
-            // 3. Fallback networks
-            foreach ($networks as $network) {
-                if ($network->is_fallback) {
-                    $placement = $network->placements->first();
-                    if ($placement) {
-                        return $placement->ad_code;
-                    }
-                }
-            }
-
+        if (! $slot) {
             return null;
-        });
+        }
+
+        // Get all active networks with placements for this slot eager-loaded
+        $networks = AdNetwork::active()
+            ->with(['placements' => fn ($q) => $q->where('ad_slot_id', $slot->id)->where('is_active', true)])
+            ->orderByDesc('priority')
+            ->get();
+
+        // 1. Country-specific match
+        if ($cc) {
+            foreach ($networks as $network) {
+                if (! empty($network->country_codes) && in_array($cc, $network->country_codes, true)) {
+                    $placement = $network->placements->first();
+                    if ($placement) {
+                        return $placement->ad_code;
+                    }
+                }
+            }
+        }
+
+        // 2. Global networks (country_codes = null, not fallback)
+        foreach ($networks as $network) {
+            if (empty($network->country_codes) && ! $network->is_fallback) {
+                $placement = $network->placements->first();
+                if ($placement) {
+                    return $placement->ad_code;
+                }
+            }
+        }
+
+        // 3. Fallback networks
+        foreach ($networks as $network) {
+            if ($network->is_fallback) {
+                $placement = $network->placements->first();
+                if ($placement) {
+                    return $placement->ad_code;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -245,28 +263,52 @@ class AdService
 
     /* ── Cache ── */
 
+    /**
+     * Barcha slot va mamlakatlar uchun keshni birdaniga eskirtiradi.
+     *
+     * Kalitlar sanalmaydi: qaysi mamlakatdan tashrif bo'lganini bilmaymiz,
+     * teglar esa database/file drayverida ishlamaydi.
+     */
     public function clearCache(): void
     {
-        Cache::forget('ad_slots:active');
-        $slots = AdSlot::pluck('key');
+        Cache::forever(self::CACHE_KEY_VERSION, (string) Str::uuid());
+    }
 
-        // Collect all known country codes (including recently deleted networks’ via broader set)
-        $countryCodes = collect(config('ads.known_countries', []))
-            ->merge(
-                AdNetwork::whereNotNull('country_codes')
-                    ->pluck('country_codes')
-                    ->flatten()
-            )
-            ->push('xx')
-            ->map(fn ($c) => strtoupper($c))
-            ->unique()
-            ->values();
+    /**
+     * Versiya tasodifiy, hisoblagich emas: kalit keshdan tushib qolsa hisoblagich
+     * 1 dan boshlanib, hali tirik eski yozuvlarni qayta "yaroqli" qilardi.
+     */
+    protected function cacheVersion(): string
+    {
+        $version = Cache::get(self::CACHE_KEY_VERSION);
 
-        foreach ($slots as $key) {
-            foreach ($countryCodes as $cc) {
-                Cache::forget("ad:{$key}:{$cc}");
-            }
+        if ($version === null) {
+            // add() atomar: bir vaqtdagi so'rovlar bitta versiyada kelishadi.
+            Cache::add(self::CACHE_KEY_VERSION, $new = (string) Str::uuid());
+            $version = Cache::get(self::CACHE_KEY_VERSION, $new);
         }
+
+        return $version;
+    }
+
+    /**
+     * Kesh eng yaqin kampaniya chegarasidan (starts_at/ends_at) oshmaydi: bo'sh
+     * natija ham keshlangani uchun kampaniya aks holda kechikib boshlanardi.
+     */
+    protected function cacheTtl(): int
+    {
+        $ttl = (int) config('ads.cache.ads', 300);
+        $now = now()->startOfSecond();
+
+        $boundary = AdNetwork::where('is_active', true)
+            ->where(fn ($q) => $q->where('starts_at', '>', $now)->orWhere('ends_at', '>=', $now))
+            ->get(['starts_at', 'ends_at'])
+            // ends_at soniyasining o'zida reklama hali faol (AdNetwork::scopeActive).
+            ->flatMap(fn (AdNetwork $n) => [$n->starts_at, $n->ends_at?->addSecond()])
+            ->filter(fn ($at) => $at?->gt($now))
+            ->min();
+
+        return $boundary ? min($ttl, (int) $now->diffInSeconds($boundary)) : $ttl;
     }
 
     protected function isPrivateIp(string $ip): bool

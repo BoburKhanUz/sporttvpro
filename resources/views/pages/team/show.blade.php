@@ -24,7 +24,8 @@
     <nav class="text-xs text-slate-500 flex items-center gap-2" aria-label="breadcrumb">
         <a href="{{ route('home', ['locale' => app()->getLocale()]) }}" class="hover:text-slate-300">{{ __('Home') }}</a>
         <span>/</span>
-        @if($team->sport)
+        {{-- O'chirilgan sport ro'yxati 404 beradi — unga havola qo'ymaymiz --}}
+        @if($team->sport?->is_active)
             <a href="{{ route('matches.index', ['locale' => app()->getLocale(), 'sport' => $team->sport->slug]) }}"
                class="hover:text-slate-300">{{ __($team->sport->name) }}</a>
             <span>/</span>
