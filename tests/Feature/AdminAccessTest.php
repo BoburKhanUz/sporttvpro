@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Ban va login limiti. */
+/** Ban, faolsizlantirish va login limiti. */
 class AdminAccessTest extends TestCase
 {
     use RefreshDatabase;
@@ -60,6 +60,49 @@ class AdminAccessTest extends TestCase
         $this->actingAs($admin)->get('/admin')->assertRedirect(route('admin.login'));
         $this->post('/admin/login', ['email' => $admin->email, 'password' => 'maxfiy-parol']);
         $this->assertGuest();
+    }
+
+    /* ───────────────── inactive ───────────────── */
+
+    public function test_inactive_admin_kira_olmaydi(): void
+    {
+        $admin = $this->admin();
+        $login = ['email' => $admin->email, 'password' => 'maxfiy-parol', 'remember' => '1'];
+
+        $admin->update(['status' => 'inactive']);
+        $this->post('/admin/login', $login)->assertSessionHasErrors([
+            'email' => __('The provided credentials do not match our records.'),
+        ]);
+        $this->assertGuest();
+
+        $admin->update(['status' => 'active']);
+        $this->post('/admin/login', $login)->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_ochiq_sessiya_inactive_bilan_darhol_yopiladi(): void
+    {
+        $admin = $this->admin();
+        $token = $admin->getRememberToken();
+        $this->actingAs($admin)->get('/admin')->assertOk();
+
+        $admin->update(['status' => 'inactive']);
+
+        $this->get('/admin')->assertRedirect(route('admin.login'));
+        $this->assertGuest();
+        $this->assertNotSame($token, $admin->fresh()->getRememberToken(), '"remember" cookie hali yaroqli');
+    }
+
+    /** Migratsiya izohida "suspended" ham bor: notanish qiymat hech kimni qulflamasin. */
+    public function test_notanish_status_adminni_qulflamaydi(): void
+    {
+        $admin = $this->admin();
+        $admin->update(['status' => 'suspended']);
+
+        $this->post('/admin/login', ['email' => $admin->email, 'password' => 'maxfiy-parol'])
+            ->assertRedirect(route('admin.dashboard'));
+        $this->get('/admin')->assertOk();
+        $this->assertTrue(User::activeAdmins()->whereKey($admin->id)->exists());
     }
 
     /* ───────────────── login limiti ───────────────── */

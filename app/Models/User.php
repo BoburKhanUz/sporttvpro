@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -135,6 +136,32 @@ class User extends Authenticatable
         // Ikkala belgi ham: admin formasi `status` ni 'active' ga qaytarishi
         // mumkin, lekin ban faqat unban() bilan yechiladi.
         return $this->status === 'banned' || $this->banned_at !== null;
+    }
+
+    /**
+     * Panelga kira olmaydigan foydalanuvchi. Faqat aniq belgilar to'sadi:
+     * notanish yoki bo'sh status adminni o'z panelidan qulflab qo'ymasin.
+     */
+    public function isBlocked(): bool
+    {
+        return $this->isBanned() || $this->status === 'inactive';
+    }
+
+    /** isBlocked() ning SQL dagi teskarisi — ikkalasi birga o'zgarsin. */
+    public function scopeNotBlocked(Builder $query): void
+    {
+        // whereNull alohida: SQL da `NULL NOT IN (...)` rost emas.
+        $query->whereNull('banned_at')->where(fn (Builder $q) => $q
+            ->whereNull('status')
+            ->orWhereNotIn('status', ['inactive', 'banned']));
+    }
+
+    /** Hozir panelga kira oladiganlar. Adminlik ikki manbadan: ustun yoki rol. */
+    public function scopeActiveAdmins(Builder $query): void
+    {
+        $query->notBlocked()->where(fn (Builder $q) => $q
+            ->where('is_admin', true)
+            ->orWhereHas('roles', fn (Builder $r) => $r->where('slug', 'admin')));
     }
 
     public function isActive(): bool

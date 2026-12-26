@@ -271,7 +271,9 @@ topildi: ikkitasida oxirgi maqola **12 yil** oldin.
 
 GeoIP tartibi: CF-IPCountry header → MaxMind lokal DB → ip-api.com.
 Natija IP uchun 24 soat, slot HTML'i slot+mamlakat bo'yicha 5 daqiqa keshlanadi.
-O'zgartirgandan keyin `AdService::clearCache()`.
+Bo'sh natija ham keshlanadi; muddat eng yaqin `starts_at`/`ends_at` dan oshmaydi.
+O'zgartirgandan keyin `AdService::clearCache()` — u barcha mamlakatlarni birdaniga
+eskirtiradi (versiya kesh qiymati ichida).
 
 ---
 

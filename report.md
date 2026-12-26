@@ -1,5 +1,13 @@
 # SPORTTV.PRO — To'liq Texnik Audit Hisoboti
 
+> ⚠️ **TARIXIY HUJJAT (2026-05-19).** Bu o'sha kundagi holat surati, joriy holat
+> emas: bu yerdagi muammolarning ko'pi tuzatilgan, kod va baza sxemasi o'zgargan.
+> Bu yerga qarab ish boshlamang.
+>
+> Joriy holat va reja: [docs/ROADMAP.md](docs/ROADMAP.md) ·
+> tuzilma: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
+> deploy: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+
 **Tekshirilgan sana:** 2026-05-19  
 **Framework:** Laravel 12 · PHP 8.2+ · Tailwind CSS v4 · Alpine.js · HLS.js  
 **Ma'lumotlar bazasi:** SQLite (test) / PostgreSQL (prod)
