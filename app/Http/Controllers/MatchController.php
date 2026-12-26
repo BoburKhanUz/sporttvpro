@@ -31,7 +31,9 @@ class MatchController extends Controller
     {
         $activeSport = null;
         if ($sport) {
-            $activeSport = SportsCategory::where('slug', $sport)->first();
+            // Yo'q yoki o'chirilgan sport butun ro'yxatni 200 bilan qaytarmasin:
+            // qidiruv tizimi uchun bu cheksiz dublikat sahifa (CategoryController kabi 404).
+            $activeSport = SportsCategory::active()->where('slug', $sport)->firstOrFail();
         }
 
         $liveQuery = SportMatch::live()
@@ -75,7 +77,10 @@ class MatchController extends Controller
                 ? __('Watch live :sport matches on SPORTTV.PRO', ['sport' => $activeSport->name])
                 : __('Watch live sports matches streaming now on SPORTTV.PRO'),
         );
-        $hreflangs = $this->seoService->hreflangsForRoute('matches.index');
+        $hreflangs = $this->seoService->hreflangsForRoute(
+            'matches.index',
+            $activeSport ? ['sport' => $activeSport->slug] : [],
+        );
 
         return view('pages.match.index', compact('liveMatches', 'upcomingMatches', 'upcomingByLeague', 'upcomingByDate', 'sportsCategories', 'activeSport', 'seo', 'hreflangs'));
     }
