@@ -57,7 +57,7 @@ class MatchController extends Controller
 
         // Backward compat
         $upcomingByLeague = $upcomingMatches
-            ->groupBy('league')
+            ->groupBy(fn (SportMatch $m) => (string) $m->displayLeague())
             ->map(fn ($matches) => [
                 'logo' => $matches->first()->league_logo,
                 'matches' => $matches,
@@ -160,8 +160,8 @@ class MatchController extends Controller
         // null = cron hali tafsilot saqlamagan yoki hamma blok bo'sh.
         $detail = $this->matchDetail($match);
 
-        $title = $match->meta_title ?? __(':home vs :away Live Stream', ['home' => $match->home_team, 'away' => $match->away_team]);
-        $description = $match->meta_description ?? __('Watch :home vs :away live stream on SPORTTV.PRO', ['home' => $match->home_team, 'away' => $match->away_team]);
+        $title = $match->meta_title ?? __(':home vs :away Live Stream', ['home' => $match->displayHomeTeam(), 'away' => $match->displayAwayTeam()]);
+        $description = $match->meta_description ?? __('Watch :home vs :away live stream on SPORTTV.PRO', ['home' => $match->displayHomeTeam(), 'away' => $match->displayAwayTeam()]);
 
         $seo = $this->seoService->meta($title, $description);
         $hreflangs = $this->seoService->hreflangsForRoute('matches.show', ['match' => $match->slug]);

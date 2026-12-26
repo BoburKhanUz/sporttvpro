@@ -30,6 +30,10 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            // Bazadagi sukut qiymatlar: create() ularni qayta o'qimaydi, qat'iy
+            // rejimda esa o'qilmagan ustun exception beradi.
+            'status' => 'active',
+            'banned_at' => null,
         ];
     }
 

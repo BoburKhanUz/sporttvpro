@@ -68,6 +68,10 @@ class AppServiceProvider extends ServiceProvider
         // Force HTTPS in production
         if ($this->app->isProduction()) {
             URL::forceScheme('https');
+
+            // Havolalar so'rovdagi Host'dan emas, APP_URL dan yasaladi: sitemap
+            // kesh'lanadi, ya'ni bitta soxta Host hammaga begona domen berardi.
+            URL::useOrigin(config('app.url'));
         }
 
         // Strict mode in non-production: prevent lazy loading, silently discarding attributes, etc.

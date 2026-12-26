@@ -35,7 +35,7 @@ To'ldirilishi **majburiy** kalitlar:
 | Xizmat | Konteyner | Vazifasi |
 |---|---|---|
 | `app` | `sporttv-app` | php-fpm (8.3), `.env` → `env_file` |
-| `nginx` | `sporttv-nginx` | `8000:80`, `docker/nginx/default.conf` |
+| `nginx` | `sporttv-nginx` | `127.0.0.1:8000:80`, `docker/nginx/default.conf` |
 | `postgres` | `sporttv-postgres` | PG 16, `pgdata` volume, healthcheck |
 | `redis` | `sporttv-redis` | Redis 7, healthcheck |
 | `queue` | `sporttv-queue` | `php artisan queue:work --sleep=3 --tries=3 --max-time=3600` |
@@ -47,7 +47,7 @@ docker compose up -d
 docker compose ps              # hammasi "Up" / "healthy" bo'lishi kerak
 ```
 
-> **Portlar:** nginx faqat `8000:80` ni ochadi, TLS yo'q. Oldiga host'dagi
+> **Portlar:** nginx faqat `127.0.0.1:8000` ni ochadi, TLS yo'q. Oldiga host'dagi
 > reverse proxy (yoki Cloudflare Tunnel) qo'yiladi — 443 → `127.0.0.1:8000`.
 > `postgres` va `redis` portlari `127.0.0.1` ga bog'langan, tashqariga ochiq emas.
 
@@ -83,31 +83,16 @@ docker compose restart queue scheduler                # yangi kod worker'larga h
 
 ## 4. Cloudflare orqasida — ishonchli proxy'lar
 
-Hozir `bootstrap/app.php` da `trustProxies` **umuman chaqirilmagan** —
-natijada `request()->ip()` Cloudflare IP sini qaytaradi, HTTPS aniqlanmaydi
-va rate limit butun dunyo uchun bitta IP bo'yicha hisoblanadi.
+`bootstrap/app.php` da `trustProxies` aniq ro'yxat bilan chaqiriladi: Docker/host
+ichki tarmoqlari + Cloudflare diapazonlari. `at: '*'` ga qaytarmang — u holda
+`X-Forwarded-For` ni qalbakilashtirib login limitini chetlab o'tish mumkin.
 
-`trustProxies(at: '*')` ham xavfli (har kim `X-Forwarded-For` qalbakilashtira oladi),
-shuning uchun aniq diapazonlar ko'rsatiladi. `bootstrap/app.php` dagi
-`->withMiddleware(...)` ichiga:
+`X-Forwarded-Host` ga ataylab ishonilmaydi. Production'da barcha havolalar
+`APP_URL` dan yasaladi, shuning uchun `.env` dagi `APP_URL` **to'g'ri domen
+bo'lishi shart** — aks holda sitemap va canonical havolalar buziladi.
 
-```php
-$middleware->trustProxies(at: [
-    // IPv4 — https://www.cloudflare.com/ips-v4
-    '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22',
-    '141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20',
-    '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13',
-    '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
-    // IPv6 — https://www.cloudflare.com/ips-v6
-    '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32',
-    '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32',
-], headers: Request::HEADER_X_FORWARDED_FOR
-    | Request::HEADER_X_FORWARDED_HOST
-    | Request::HEADER_X_FORWARDED_PORT
-    | Request::HEADER_X_FORWARDED_PROTO);
-```
-
-(`use Illuminate\Http\Request;` import qilish kerak.)
+nginx porti faqat `127.0.0.1:8000` da ochiladi. Reverse proxy boshqa mashinada
+bo'lsa, `docker-compose.yml` dagi bog'lanishni o'sha tarmoqqa moslang.
 
 Diapazonlar vaqti-vaqti bilan yangilanadi — deploy oldidan
 <https://www.cloudflare.com/ips/> dan solishtiring.

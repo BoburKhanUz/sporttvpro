@@ -73,8 +73,13 @@ class LiveScoreboard
     {
         // Bitta so'rovda ikkala guruh ham: jonli + keyingi 6 soat.
         // `with()` ochiq — `preventLazyLoading()` yoqilgan.
+        //
+        // FAQAT HAQIQIY USTUNLAR: bu yerda `logo_url` turgan edi, u esa
+        // `Team` ning accessor'i. SQLite noma'lum nomni satr deb qabul qilib
+        // xato bermaydi, Postgres esa 42703 bilan yiqiladi — ya'ni jonli
+        // o'yin paydo bo'lishi bilan bosh sahifa 500 qaytarardi.
         $matches = SportMatch::query()
-            ->with(['homeTeam:id,name,short_name,logo_url', 'awayTeam:id,name,short_name,logo_url'])
+            ->with(['homeTeam:id,name', 'awayTeam:id,name', 'league:id,name'])
             ->where(function ($q) {
                 $q->where('status', 'live')
                     ->orWhere(fn ($q2) => $q2->where('status', 'scheduled')

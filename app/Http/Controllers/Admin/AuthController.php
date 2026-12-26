@@ -24,7 +24,12 @@ class AuthController extends Controller
             'password' => ['required'],
         ]);
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+        // Ban shu yerda ham tekshiriladi: middleware'ning o'zi yetarli emas,
+        // chunki u ban qilinganga sessiya va "remember" token berilganidan
+        // KEYIN ishlaydi. Xabar umumiy — ban borligini oshkor qilmaymiz.
+        $notBanned = fn ($query) => $query->whereNull('banned_at')->where('status', '!=', 'banned');
+
+        if (Auth::attempt([...$credentials, $notBanned], $request->boolean('remember'))) {
             $request->session()->regenerate();
 
             return redirect()->intended(route('admin.dashboard'));

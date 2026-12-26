@@ -74,7 +74,7 @@ php artisan cache:clear
 `config/database.php` dagi `env('DB_CONNECTION', 'sqlite')` sukut qiymati — Laravel'ning
 o'zidan qolgan, unga tayanmang.
 
-**Postgres'ning MySQL'dan ikkita MUHIM farqi — migratsiya yozishda doim yodda tuting:**
+**Postgres'ning uchta MUHIM farqi — migratsiya yozishda doim yodda tuting:**
 
 1. **FK ustunlariga indeks AVTOMATIK yaratilmaydi.** MySQL `foreign key` qo'yganda
    indeksni o'zi qo'shadi, Postgres esa YO'Q. Demak har bir `foreignId()` /
@@ -85,6 +85,11 @@ o'zidan qolgan, unga tayanmang.
 2. **`NULL != NULL`.** Nullable ustun unique indeks tarkibida bo'lsa, indeks ishlamay
    qoladi va dublikat qatorlar paydo bo'ladi. Shuning uchun `standings.group`
    `nullable` EMAS — `default('')` (pastda "Turnir jadvallari" bo'limiga qarang).
+
+3. **SQLite xatoni yashiradi.** Mavjud bo'lmagan ustunni satr deb qabul qiladi va
+   varchar uzunligini tekshirmaydi. `with('homeTeam:id,logo_url')` (accessor!)
+   testlarda yashil edi, Postgres'da esa jonli o'yin paytida bosh sahifa 500
+   berardi. Shuning uchun CI testlarni Postgres'da HAM yuritadi.
 
 ### Localized routing
 Barcha ommaviy sahifalar `/{locale}/...` ostida, `{locale}` — 2 harfli kod
@@ -288,7 +293,8 @@ yangi FK ustunlari.
   `league_id`, `home_score`, `away_score`, `season`, `round`, `minute`) **birga**
   mavjud. `displayHomeTeam()` / `displayAwayTeam()` / `displayLeague()` helperlari
   FK bog'langan va relation yuklangan bo'lsa jamoa nomini, aks holda eski matn
-  ustunini qaytaradi. Eski ustunlar Faza 5 oxirida olib tashlanadi.
+  ustunini qaytaradi. Eski ustunlar Faza 5 oxirida olib tashlanadi. Yozganda
+  **ikkalasini** yangilang — faqat matn ustuniga yozilgan tahrir saytda ko'rinmaydi.
 
 **`standings.group` ustuni `nullable` EMAS — `->default('')`.** Buning sababi
 Postgres'da `NULL != NULL`: agar `group` nullable bo'lsa,

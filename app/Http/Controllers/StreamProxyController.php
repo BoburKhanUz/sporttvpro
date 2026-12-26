@@ -74,10 +74,7 @@ class StreamProxyController extends Controller
             }
 
             // Use the final URL after redirects for correct relative path resolution
-            $baseUrl = $this->getBaseUrl($fetched['final_url']);
-
-            // Rewrite relative segment/variant URLs to absolute
-            $body = $this->rewriteManifest($body, $baseUrl, $stream);
+            $body = $this->rewriteManifest($body, $fetched['final_url'], $stream);
 
             return response($body, 200, [
                 'Content-Type' => 'application/vnd.apple.mpegurl',
@@ -111,7 +108,15 @@ class StreamProxyController extends Controller
         $streamModel = Stream::active()->findOrFail($stream);
         $streamHost = parse_url($streamModel->url, PHP_URL_HOST);
         $segmentHost = parse_url($segmentUrl, PHP_URL_HOST);
-        if (! $streamHost || ! $segmentHost || $segmentHost !== $streamHost) {
+        $sameHost = $streamHost && $segmentHost && $segmentHost === $streamHost;
+
+        // Manifest boshqa hostga redirect bo'lgan bo'lsa segmentlar ham o'sha
+        // yerda. Bunday havolani faqat O'ZIMIZ imzolaganmiz (rewriteManifest),
+        // shuning uchun mijoz ixtiyoriy hostni proksiga berolmaydi.
+        if (! $sameHost && ! hash_equals(
+            $this->segmentSignature($stream, $segmentUrl),
+            is_string($request->query('sig')) ? $request->query('sig') : ''
+        )) {
             return response('Domain mismatch', 403);
         }
 
@@ -150,8 +155,7 @@ class StreamProxyController extends Controller
 
             // If it's a sub-playlist, rewrite URLs too
             if (str_contains($body, '#EXTM3U')) {
-                $baseUrl = $this->getBaseUrl($fetched['final_url']);
-                $body = $this->rewriteManifest($body, $baseUrl, $stream);
+                $body = $this->rewriteManifest($body, $fetched['final_url'], $stream);
                 $contentType = 'application/vnd.apple.mpegurl';
             }
 
@@ -340,51 +344,59 @@ class StreamProxyController extends Controller
     }
 
     /**
-     * Rewrite relative URLs in m3u8 manifest to pass through proxy.
+     * Manifestdagi havolalarni proksi orqali o'tadigan qilib qayta yozadi.
+     *
+     * $manifestUrl — redirect'lardan KEYINGI to'liq manzil. Faqat katalog
+     * emas: nisbiy yo'l portni ham, ildizdan boshlangan "/x.ts" ni ham
+     * to'g'ri yechishi uchun resolveUrl() ga to'liq asos kerak.
      */
-    protected function rewriteManifest(string $body, string $baseUrl, int $streamId): string
+    protected function rewriteManifest(string $body, string $manifestUrl, int $streamId): string
     {
-        $lines = explode("\n", $body);
         $rewritten = [];
 
-        foreach ($lines as $line) {
-            $trimmed = trim($line);
+        foreach (explode("\n", $body) as $line) {
+            $line = trim($line);
 
-            // Skip empty lines and comments (but keep them)
-            if ($trimmed === '' || str_starts_with($trimmed, '#')) {
-                // Handle URI= inside tags like #EXT-X-KEY
-                if (preg_match('/URI="([^"]+)"/', $trimmed, $matches)) {
-                    $uri = $matches[1];
-                    if (! str_starts_with($uri, 'http')) {
-                        $uri = rtrim($baseUrl, '/').'/'.ltrim($uri, '/');
-                    }
-                    $proxyUrl = route('stream.proxy.segment', ['stream' => $streamId]).'?url='.urlencode($uri);
-                    $trimmed = str_replace($matches[1], $proxyUrl, $trimmed);
-                }
-                $rewritten[] = $trimmed;
-
-                continue;
+            if (str_starts_with($line, '#')) {
+                // Teg ichidagi URI: #EXT-X-KEY, #EXT-X-MAP, #EXT-X-MEDIA
+                $line = preg_replace_callback(
+                    '/URI="([^"]+)"/',
+                    fn (array $m) => 'URI="'.$this->proxyUrl($m[1], $manifestUrl, $streamId).'"',
+                    $line
+                );
+            } elseif ($line !== '') {
+                $line = $this->proxyUrl($line, $manifestUrl, $streamId);
             }
 
-            // Convert relative URLs to absolute, then to proxy URLs
-            $url = $trimmed;
-            if (! str_starts_with($url, 'http')) {
-                $url = rtrim($baseUrl, '/').'/'.ltrim($url, '/');
-            }
-
-            $proxyUrl = route('stream.proxy.segment', ['stream' => $streamId]).'?url='.urlencode($url);
-            $rewritten[] = $proxyUrl;
+            $rewritten[] = $line;
         }
 
         return implode("\n", $rewritten);
     }
 
-    protected function getBaseUrl(string $url): string
+    protected function proxyUrl(string $uri, string $manifestUrl, int $streamId): string
     {
-        $parts = parse_url($url);
-        $path = dirname($parts['path'] ?? '/');
+        $url = $this->resolveUrl($manifestUrl, $uri);
 
-        return ($parts['scheme'] ?? 'https').'://'.($parts['host'] ?? '').$path;
+        // data: yoki skd: kabi sxemalar — tarmoq manzili emas, pleyer o'zi o'qiydi
+        if ($url === null) {
+            return $uri;
+        }
+
+        $proxied = route('stream.proxy.segment', ['stream' => $streamId]).'?url='.urlencode($url);
+
+        // Faqat manifestning O'Z hosti imzolanadi. Manifest ichidagi begona
+        // host oldingidek "Domain mismatch" oladi.
+        if (parse_url($url, PHP_URL_HOST) === parse_url($manifestUrl, PHP_URL_HOST)) {
+            $proxied .= '&sig='.$this->segmentSignature($streamId, $url);
+        }
+
+        return $proxied;
+    }
+
+    protected function segmentSignature(int $streamId, string $url): string
+    {
+        return hash_hmac('sha256', "stream-segment|{$streamId}|{$url}", (string) config('app.key'));
     }
 
     protected function extractReferer(string $url): string

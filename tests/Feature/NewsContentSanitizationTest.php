@@ -36,9 +36,11 @@ class NewsContentSanitizationTest extends TestCase
 
     private function write(string $html): string
     {
-        $language = Language::create([
-            'code' => 'en_'.uniqid(), 'name' => 'T', 'status' => true, 'sort_order' => 1,
-        ]);
+        $language = Language::firstOrCreate(
+            // languages.code — varchar(5): uzunroq kod SQLite'da o'tadi, Postgres'da yiqiladi
+            ['code' => 'xx'],
+            ['name' => 'T', 'status' => true, 'sort_order' => 1],
+        );
 
         $news = News::create([
             'status' => 'published',

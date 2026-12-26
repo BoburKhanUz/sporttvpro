@@ -12,22 +12,16 @@
         </h3>
         <div class="grid lg:grid-cols-2 gap-5">
             <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Home Team') }} *</label>
-                <input type="text" name="home_team" value="{{ old('home_team', $match->home_team) }}" required
-                       class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent">
-                @error('home_team') <p class="text-red-400 text-xs mt-1">{{ $message }}</p> @enderror
+                @include('admin.matches._team-select', ['name' => 'home_team_id', 'label' => __('Home Team'), 'selected' => $homeTeamId])
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Away Team') }} *</label>
-                <input type="text" name="away_team" value="{{ old('away_team', $match->away_team) }}" required
-                       class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent">
-                @error('away_team') <p class="text-red-400 text-xs mt-1">{{ $message }}</p> @enderror
+                @include('admin.matches._team-select', ['name' => 'away_team_id', 'label' => __('Away Team'), 'selected' => $awayTeamId])
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Home Team Logo') }}</label>
                 @if($match->home_team_logo)
                 <div class="flex items-center gap-3 mb-2">
-                    <img src="{{ $match->home_team_logo_url }}" alt="{{ $match->home_team }}" class="w-10 h-10 rounded-lg object-cover" loading="lazy">
+                    <img src="{{ $match->home_team_logo_url }}" alt="{{ $match->displayHomeTeam() }}" class="w-10 h-10 rounded-lg object-cover" loading="lazy">
                     <span class="text-xs text-slate-500">{{ __('Current logo') }}</span>
                 </div>
                 @endif
@@ -38,7 +32,7 @@
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Away Team Logo') }}</label>
                 @if($match->away_team_logo)
                 <div class="flex items-center gap-3 mb-2">
-                    <img src="{{ $match->away_team_logo_url }}" alt="{{ $match->away_team }}" class="w-10 h-10 rounded-lg object-cover" loading="lazy">
+                    <img src="{{ $match->away_team_logo_url }}" alt="{{ $match->displayAwayTeam() }}" class="w-10 h-10 rounded-lg object-cover" loading="lazy">
                     <span class="text-xs text-slate-500">{{ __('Current logo') }}</span>
                 </div>
                 @endif
@@ -46,10 +40,7 @@
                        class="w-full text-sm text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:bg-slate-800 file:text-slate-300 hover:file:bg-slate-700">
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('League / Tournament') }}</label>
-                <input type="text" name="league" value="{{ old('league', $match->league) }}"
-                       class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                       placeholder="e.g. Premier League">
+                @include('admin.matches._league-select', ['selected' => $match->league_id])
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Venue') }}</label>
@@ -90,10 +81,7 @@
                 </select>
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Score') }}</label>
-                <input type="text" name="score" value="{{ old('score', $match->score) }}"
-                       class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                       placeholder="e.g. 2 - 1">
+                @include('admin.matches._score-inputs', ['home' => $match->home_score_display, 'away' => $match->away_score_display])
             </div>
             <label class="flex items-center gap-2 cursor-pointer pt-7">
                 <input type="hidden" name="is_featured" value="0">

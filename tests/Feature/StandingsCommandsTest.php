@@ -190,7 +190,7 @@ class StandingsCommandsTest extends TestCase
     {
         $today = League::factory()->create(['provider' => 'espn', 'provider_code' => 'a', 'slug' => 'bugun']);
         $other = League::factory()->create(['provider' => 'espn', 'provider_code' => 'b', 'slug' => 'ertaga']);
-        SportMatch::factory()->create(['league_id' => $today->id, 'kickoff_at' => now(), 'status' => 'upcoming']);
+        SportMatch::factory()->create(['league_id' => $today->id, 'kickoff_at' => now(), 'status' => 'scheduled']);
 
         $this->bind('espn', $this->fakeProvider('espn', [$this->row()]));
         $this->artisan('standings:sync', ['--priority' => true])->assertExitCode(0);

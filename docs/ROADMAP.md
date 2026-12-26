@@ -26,7 +26,7 @@
 | **9–10** | ⬜ Boshlanmagan | Audit qoldiqlari, foydalanuvchi funksiyalari |
 
 **Testlar: 460/460 o'tadi** (1714 assert). Boshlanishida 2 ta default `ExampleTest` edi.
-CI: `.github/workflows/ci.yml` — pint, 8.2/8.3 testlar, Postgres migratsiya+rollback,
+CI: `.github/workflows/ci.yml` — pint, 8.2/8.3 testlar, Postgres migratsiya+rollback+testlar,
 Vite build, `composer audit`.
 
 ### Jonli ma'lumot holati (2026-12-23)
@@ -429,7 +429,11 @@ ESPN `summary` endpointi hammasini bepul beradi (yuqorida tasdiqlangan).
 - [ ] **5.5** Jamoa bo'yicha yangiliklar (teglar orqali)
 - [x] **5.6** `sitemap-teams.xml`
 - [~] **5.7** 🟡 ZARUR SHART BAJARILDI — backfill 100% (206/206 match, league_id 0 null).
-      Ustunlarning O'ZI hali turibdi: 84 ta murojaat (28 PHP + 56 Blade) + 58 test
+      Admin match formasi FK ga o'tdi (select + ikkita son, qidiruv `whereHas`).
+      Ustunlarning O'ZI hali turibdi: admin ularga FK dan nusxa yozadi
+      (`Admin/MatchController::withLegacyColumns()`), slug/API/buyruqlar va
+      testlar hali o'qiydi. O'chirish bir marta urinib qaytarilgan — avval
+      testlar matn ustunlaridan tozalansin.
 
 > Jamoa sahifalari — ikkinchi eng katta SEO manbai. "Arsenal o'yinlari", "Реал Мадрид расписание".
 
