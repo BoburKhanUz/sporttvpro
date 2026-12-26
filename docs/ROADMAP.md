@@ -22,7 +22,7 @@
 | **5** Jamoalar | 🟡 Deyarli | Sahifa, sitemap, backfill 100% ✅ · **5.3/5.4** (o'yinchi, bombardir), **5.5** qoldi |
 | **6** Live tajriba | ✅ Yakunlandi | Skorbord + API + kesh; `activeViewers` P-6 ham hal bo'ldi |
 | **7** Kontent mashinasi | 🟡 Deyarli | Tarjima, parallel parse, RSS manbalar DB'da + admin UI ✅ · **7.1** (maqola va rasm job'lari) qoldi |
-| **8** Monitoring, CI | 🟡 Deyarli | Dead-man switch, Telegram, GitHub Actions ✅ · **8.5** (locale fallback, agregatsiya testlari) qoldi |
+| **8** Monitoring, CI | 🟡 Deyarli | Dead-man switch, Telegram, GitHub Actions ✅ · **8.5** (locale fallback testlari) qoldi |
 | **9** Audit qoldiqlari | 🟡 Deyarli | 9/13, yana 1 tasi qisman · slug, `channel_id=null`, `.env.example` qoldi |
 | **10** Foydalanuvchi | ⬜ Boshlanmagan | Trafik kelgandan keyin |
 
@@ -534,8 +534,7 @@ Tekshirish: `php artisan schedule:list | grep collect-batches`.
 - [x] **8.3** Telegram bot: stream oflayn, import sinди, provider formati o'zgardi
 - [x] **8.4** `LOG_STACK=single,slack` — kanal `config/logging.php` da **tayyor**, ulanmagan
 - [~] **8.5** Testlar. Qolgani: **locale fallback** (`/` redirecti tekshiriladi,
-      `CF-IPCountry` / `Accept-Language` tanlovi — yo'q) va **analitika
-      agregatsiyasi** arifmetikasi. Ro'yxat:
+      `CF-IPCountry` / `Accept-Language` tanlovi — yo'q). Ro'yxat:
       - provider parserlari (saqlangan JSON fixture'lari bilan) ← **eng muhimi**
       - `standings:compute` arifmetikasi
       - `AdService` 3 bosqichli mantiq
@@ -560,10 +559,11 @@ Tekshirish: `php artisan schedule:list | grep collect-batches`.
 - [x] `News::getImageUrlAttribute()` — `str_starts_with($path,'http')` tekshiruvi
 - [x] `AggregateAnalytics` — `whereBetween` → `>=` / `<` (soat chegarasida ikki marta sanaydi)
       (2026-12-26)
-- [ ] `channel_id=null` qatori semantikasi (hozir "kanalsiz" emas, **butun sayt** jami → `SUM()` 2×)
+- [x] `channel_id=null` qatori semantikasi: **butun sayt** jami ekani saqlandi, soatiga
+      bitta ekanini qisman unique indeks kafolatlaydi, dashboard faqat shuni o'qiydi (2026-12-26)
 - [x] `analytics_hourly` ni tozalash (hech qachon tozalanmaydi, abadiy o'sadi)
       (2026-12-26)
-- [ ] `SportsCategory` slug — `getRawOriginal('name')` dan (hozir tarjimadan → `futbol`/`football`)
+- [x] `SportsCategory` slug — xom nomdan, tarjimadan emas (2026-12-26)
 - [x] `DatabaseSeeder` ga `RolePermissionSeeder` + `NewsTagsSeeder` (ro'yxatdan o'tmagan → RBAC o'lik)
 - [x] Noma'lum sport slug'ida `abort(404)` (hozir 200 bilan filtrsiz ro'yxat — duplicate content)
       (2026-12-26)
