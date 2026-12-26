@@ -395,3 +395,7 @@ news-card, language-switcher, **standings-table**. Layoutlar:
 ### Lazy loading siyosati
 `Model::preventLazyLoading()` doim yoqilgan. Dev'da exception otadi, production'da
 ogohlantirish log qiladi. Relation'larni doim ochiq eager-load qiling.
+
+Himoya faqat so'rov **2+ qator** qaytarganda ishlaydi, bitta qatorda relation jim
+yuklanadi. Shuning uchun sahifa testida har bir ro'yxatga **kamida ikki yozuv**
+qo'ying — batafsil: `docs/ARCHITECTURE.md`, 7-bo'lim.
