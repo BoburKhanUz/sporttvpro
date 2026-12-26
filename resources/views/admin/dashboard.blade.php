@@ -53,6 +53,71 @@
     </div>
 </div>
 
+{{-- Ko'rish statistikasi --}}
+<div class="grid lg:grid-cols-2 gap-6 mb-6">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6" data-widget="viewing-stats">
+        <h3 class="font-semibold mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-chart-line text-blue-400"></i> {{ __('Viewing Statistics') }}
+        </h3>
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="text-xs text-slate-500">
+                    <th></th>
+                    <th class="text-right font-medium pb-2">{{ __('Last 24 hours') }}</th>
+                    <th class="text-right font-medium pb-2">{{ __('Last 7 days') }}</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+                @foreach([
+                    'page_views' => __('Player page views'),
+                    'stream_plays' => __('Stream starts'),
+                    'stream_errors' => __('Stream errors'),
+                ] as $column => $label)
+                <tr>
+                    <td class="py-2.5 text-slate-400">{{ $label }}</td>
+                    <td class="py-2.5 text-right font-semibold tabular-nums">{{ number_format($viewing['day']->$column) }}</td>
+                    <td class="py-2.5 text-right font-semibold tabular-nums">{{ number_format($viewing['week']->$column) }}</td>
+                </tr>
+                @endforeach
+                <tr>
+                    <td class="py-2.5 text-slate-400">{{ __('Watch time (hours)') }}</td>
+                    <td class="py-2.5 text-right font-semibold tabular-nums">{{ number_format($viewing['day']->watch_seconds / 3600, 1) }}</td>
+                    <td class="py-2.5 text-right font-semibold tabular-nums">{{ number_format($viewing['week']->watch_seconds / 3600, 1) }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6" data-widget="top-channels">
+        <h3 class="font-semibold mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-ranking-star text-amber-400"></i> {{ __('Most watched channels') }}
+            <span class="text-xs font-normal text-slate-500">{{ __('Last 7 days') }}</span>
+        </h3>
+        @if($topChannels->isNotEmpty())
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="text-xs text-slate-500">
+                    <th class="text-left font-medium pb-2">{{ __('Channel') }}</th>
+                    <th class="text-right font-medium pb-2">{{ __('Stream starts') }}</th>
+                    <th class="text-right font-medium pb-2">{{ __('Watch time (hours)') }}</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+                @foreach($topChannels as $channel)
+                <tr>
+                    <td class="py-2.5 text-slate-300">{{ $channel->name }}</td>
+                    <td class="py-2.5 text-right tabular-nums">{{ number_format($channel->stream_plays) }}</td>
+                    <td class="py-2.5 text-right font-semibold tabular-nums">{{ number_format($channel->watch_seconds / 3600, 1) }}</td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+        @else
+        <p class="text-sm text-slate-500">{{ __('No viewing data yet.') }}</p>
+        @endif
+    </div>
+</div>
+
 {{-- Stream Health Overview --}}
 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 mb-6">
     <h3 class="font-semibold mb-4 flex items-center gap-2">
