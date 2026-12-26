@@ -6,6 +6,7 @@ use App\Models\AnalyticsEvent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\IpUtils;
 
 class AnalyticsController extends Controller
 {
@@ -16,21 +17,23 @@ class AnalyticsController extends Controller
     {
         $validated = $request->validate([
             'event_type' => 'required|string|in:page_view,stream_play,stream_error,stream_switch,stream_end',
-            'channel_id' => 'nullable|integer',
-            'stream_id' => 'nullable|integer',
-            'match_id' => 'nullable|integer',
+            // Bazada FK bor: yo'q kanal ID si 500 berardi
+            'channel_id' => 'nullable|integer|exists:channels,id',
+            'stream_id' => 'nullable|integer|min:0',
+            'match_id' => 'nullable|integer|min:0',
             'error_type' => 'nullable|string|max:100',
-            'watch_duration' => 'nullable|integer|min:0',
-            'stream_index' => 'nullable|integer|min:0',
+            // Postgres integer chegarasi
+            'watch_duration' => 'nullable|integer|min:0|max:2147483647',
+            'stream_index' => 'nullable|integer|min:0|max:2147483647',
             'meta' => 'nullable|array',
         ]);
 
         // Generate or reuse session-based visitor ID
         $sessionId = $request->cookie('stv_sid') ?? Str::random(32);
 
-        // Anonymize IP (GDPR): zero last octet
-        $ip = $request->ip();
-        $anonIp = preg_replace('/\d+$/', '0', $ip);
+        // GDPR: IPv4 ning oxirgi okteti, IPv6 ning oxirgi 64 biti nolga
+        // aylanadi. Regex emas — u harf bilan tugagan IPv6 ga tegmasdi.
+        $anonIp = IpUtils::anonymize((string) $request->ip());
 
         AnalyticsEvent::create([
             'event_type' => $validated['event_type'],
@@ -39,8 +42,8 @@ class AnalyticsController extends Controller
             'match_id' => $validated['match_id'] ?? null,
             'session_id' => $sessionId,
             'ip_address' => $anonIp,
-            'user_agent' => Str::limit($request->userAgent(), 500),
-            'referrer' => Str::limit($request->header('referer'), 500),
+            'user_agent' => $this->headerValue($request->userAgent()),
+            'referrer' => $this->headerValue($request->header('referer')),
             'error_type' => $validated['error_type'] ?? null,
             'watch_duration' => $validated['watch_duration'] ?? null,
             'stream_index' => $validated['stream_index'] ?? null,
@@ -58,6 +61,11 @@ class AnalyticsController extends Controller
     public function activeViewers(Request $request)
     {
         $channelId = $request->query('channel_id');
+
+        // Postgres bigint ga matnni aylantirmaydi — "abc" 500 berardi
+        if ($channelId !== null && filter_var($channelId, FILTER_VALIDATE_INT) === false) {
+            return response()->json(['error' => 'Invalid channel_id'], 422);
+        }
 
         // ──────────────────── AUDITDAGI P-6 ────────────────────
         // Bu endpoint HAR BIR tomoshabin tomonidan HAR 30 SONIYADA
@@ -87,5 +95,14 @@ class AnalyticsController extends Controller
 
         return response()->json(['viewers' => $count])
             ->header('Cache-Control', 'public, max-age=30');
+    }
+
+    /**
+     * varchar(500) ga sig'adigan sarlavha. Str::limit EMAS: u kesgandan keyin
+     * "..." qo'shib 503 belgi beradi. mb_scrub — Postgres buzuq UTF-8 ni rad etadi.
+     */
+    private function headerValue(?string $value): ?string
+    {
+        return $value === null ? null : mb_substr(mb_scrub($value, 'UTF-8'), 0, 500);
     }
 }
