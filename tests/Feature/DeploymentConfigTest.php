@@ -111,6 +111,20 @@ class DeploymentConfigTest extends TestCase
         }
     }
 
+    /** Deploy tarjima job'ini o'rtada o'ldirsa Claude so'roviga to'langan pul kuyadi. */
+    public function test_queue_konteyneri_eng_uzun_jobni_kutadi(): void
+    {
+        $this->assertSame(1, preg_match(
+            '/^  queue:.*?^    stop_grace_period: (\d+)s$/ms', File::get(base_path('docker-compose.yml')), $m,
+        ));
+
+        foreach (File::files(app_path('Jobs')) as $file) {
+            $timeout = (new ReflectionClass('App\\Jobs\\'.$file->getFilenameWithoutExtension()))
+                ->getDefaultProperties()['timeout'] ?? 0;
+            $this->assertGreaterThan($timeout, (int) $m[1], $file->getFilename());
+        }
+    }
+
     /**
      * Validatsiyadagi jadval nomi xatosi faqat o'sha maydon YUBORILGANDA
      * 500 beradi (`unique:sport_matches`), shuning uchun hammasi statik tekshiriladi.

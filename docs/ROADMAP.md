@@ -23,10 +23,10 @@
 | **6** Live tajriba | ✅ Yakunlandi | Skorbord + API + kesh; `activeViewers` P-6 ham hal bo'ldi |
 | **7** Kontent mashinasi | 🟡 Deyarli | Tarjima, parallel parse, RSS manbalar DB'da + admin UI ✅ · **7.1** (maqola va rasm job'lari) qoldi |
 | **8** Monitoring, CI | 🟡 Deyarli | Dead-man switch, Telegram, GitHub Actions ✅ · **8.5** (locale fallback testlari) qoldi |
-| **9** Audit qoldiqlari | 🟡 Deyarli | 9/13, yana 1 tasi qisman · slug, `channel_id=null`, `.env.example` qoldi |
+| **9** Audit qoldiqlari | 🟡 Deyarli | 12/13 · `welcome.blade.php` qoldi |
 | **10** Foydalanuvchi | ⬜ Boshlanmagan | Trafik kelgandan keyin |
 
-**Testlar: 537 ta** (DNS yo'q muhitda 1 tasi o'tkazib yuboriladi). Boshlanishida 2 ta default `ExampleTest` edi.
+**Testlar: 652 ta** (DNS yo'q muhitda 1 tasi o'tkazib yuboriladi). Boshlanishida 2 ta default `ExampleTest` edi.
 CI: `.github/workflows/ci.yml` — pint, 8.2/8.3 testlar, Postgres migratsiya+rollback+testlar,
 Vite build, `composer audit`.
 
@@ -568,7 +568,7 @@ Tekshirish: `php artisan schedule:list | grep collect-batches`.
 - [x] Noma'lum sport slug'ida `abort(404)` (hozir 200 bilan filtrsiz ro'yxat — duplicate content)
       (2026-12-26)
 - [x] `CLAUDE.md` — MySQL/SQLite deydi, aslida **pgsql**
-- [ ] `.env.example` — `DB_CONNECTION` ikki marta
+- [x] `.env.example` — `DB_CONNECTION` ikki marta (2026-12-26)
 - [~] `welcome.blade.php`, `SportsCategoriesSeeder.php` (dublikat) o'chirish
       `SportsCategoriesSeeder` dublikat emas ekan: qolgan sport turlarini qo'shadi va
       `DatabaseSeeder` da ishlatiladi. Qolgani: `welcome.blade.php` (hech kim chaqirmaydi).
