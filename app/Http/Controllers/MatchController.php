@@ -93,7 +93,8 @@ class MatchController extends Controller
             'sport:id,name,slug,icon',
             // Nomi, mini jadval va unga havola uchun.
             'league',
-            'primaryChannel.activeStreams',
+            // O'chirilgan kanal sahifasi 404 — match sahifasi ham uni ko'rsatmasin
+            'primaryChannel' => fn ($q) => $q->active()->with('activeStreams'),
             'channels' => fn ($q) => $q->active()->with('activeStreams'),
             // Nomi va jamoa sahifasiga havola uchun.
             'homeTeam:id,name,slug,logo',

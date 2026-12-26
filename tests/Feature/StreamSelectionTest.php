@@ -110,6 +110,16 @@ class StreamSelectionTest extends TestCase
         $this->assertTrue($response->viewData('watchChannel')->is($primary));
     }
 
+    public function test_ochirilgan_asosiy_kanal_ijro_etilmaydi(): void
+    {
+        $off = $this->channel('Ochirilgan', ['x' => []]);
+        $on = $this->channel('Yoqilgan', ['y' => []]);
+        $off->update(['is_active' => false]);
+
+        $this->assertSame(['Yoqilgan — y'], $this->labels($this->matchPage($this->match($off, [$off, $on]))));
+        $this->assertSame([], $this->labels($this->matchPage($this->match($off))));
+    }
+
     public function test_oqim_yoq_bolsa_sahifa_ochiladi(): void
     {
         $response = $this->matchPage($this->match(null));
