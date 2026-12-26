@@ -18,24 +18,17 @@ class ChannelController extends Controller
     public function show(string $locale, Channel $channel)
     {
         $channel->load([
-            'activeStreams' => fn ($q) => $q->where('health_status', 1)
-                ->orderByDesc('is_primary')
-                ->orderBy('priority'),
+            'activeStreams',
             'sport:id,name,slug,icon',
         ]);
 
         abort_if(! $channel->is_active, 404);
 
-        // Fall back to all active streams if none are healthy
-        if ($channel->activeStreams->isEmpty()) {
-            $channel->load([
-                'activeStreams' => fn ($q) => $q->orderByDesc('is_primary')->orderBy('priority'),
-            ]);
-        }
+        $playable = $channel->playableStreams();
 
-        abort_if($channel->activeStreams->isEmpty(), 404);
+        abort_if($playable->isEmpty(), 404);
 
-        $streams = $channel->activeStreams->map(fn ($s) => [
+        $streams = $playable->map(fn ($s) => [
             'id' => $s->id,
             'label' => $s->label,
             'url' => route('stream.proxy.manifest', ['stream' => $s->id]),
