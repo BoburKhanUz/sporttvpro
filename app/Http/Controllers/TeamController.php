@@ -31,7 +31,7 @@ class TeamController extends Controller
 
     public function show(string $locale, Team $team)
     {
-        $team->load('sport:id,name,slug,icon');
+        $team->load('sport:id,name,slug,icon,is_active');
 
         $data = $this->cached("team.{$team->slug}", self::CACHE_TTL, function () use ($team) {
             return [
