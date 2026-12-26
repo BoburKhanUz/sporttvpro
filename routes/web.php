@@ -53,7 +53,7 @@ Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 |--------------------------------------------------------------------------
 */
 Route::prefix('stream-proxy')
-    ->middleware(['throttle:120,1', StreamCors::class])
+    ->middleware(['throttle:120,1,stream-proxy', StreamCors::class])
     ->group(function () {
         Route::get('/{stream}/manifest.m3u8', [StreamProxyController::class, 'manifest'])->name('stream.proxy.manifest');
         Route::get('/{stream}/segment', [StreamProxyController::class, 'segment'])->name('stream.proxy.segment');
@@ -122,7 +122,7 @@ Route::prefix('{locale}')
         Route::get('/dmca', [StaticPageController::class, 'dmca'])->name('dmca');
         Route::get('/help', [StaticPageController::class, 'help'])->name('help');
         Route::get('/contact', [StaticPageController::class, 'contact'])->name('contact');
-        Route::post('/contact', [ContactController::class, 'send'])->middleware('throttle:5,10')->name('contact.send');
+        Route::post('/contact', [ContactController::class, 'send'])->middleware('throttle:5,10,contact')->name('contact.send');
     });
 
 /*
@@ -137,7 +137,7 @@ Route::prefix('admin')->name('admin.')->middleware(['web'])->group(function () {
         Route::get('/login', [Admin\AuthController::class, 'showLogin'])->name('login');
         // Brute-force'ga qarshi: login urinishlari daqiqasiga 5 ta bilan cheklanadi
         Route::post('/login', [Admin\AuthController::class, 'login'])
-            ->middleware('throttle:5,1')
+            ->middleware('throttle:5,1,admin-login')
             ->name('login.submit');
     });
 
