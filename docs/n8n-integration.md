@@ -394,6 +394,14 @@ PATCH /api/v1/matches/{id}/score    — {"score":"2-1","status":"live"}
 PATCH /api/v1/matches/{id}/status   — {"status":"finished"}
 ```
 
+> **5.7 dan keyingi farqlar** (matn ustunlari o'chirilgan):
+> - tanilmagan hisob (`"TBD"`) yoki 255 dan katta son — **422** (ilgari 200);
+> - `score: null` va `league: null` hisob va ligani haqiqatan tozalaydi —
+>   o'zgartirmoqchi bo'lmagan maydonni `null` bilan emas, **umuman yubormang**;
+> - javobda nom va hisob normallashgan: `"Arsenal FC"` → `"Arsenal"`,
+>   `"2 : 1"` → `"2-1"`.
+
+
 ### Channels
 ```
 GET  /api/v1/channels

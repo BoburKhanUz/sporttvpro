@@ -29,8 +29,8 @@ $match->displayLeague()
 $match->score_display       // home_score/away_score dan "2-1"
 ```
 
-> **API shartnomasi o'zgarmagan:** `/api/v1/matches` hamon matn qabul qiladi va
-> qaytaradi. Kirishda `MatchInputResolver`, javobda
+> **API kalitlari o'zgarmagan:** `/api/v1/matches` hamon matn qabul qiladi va
+> qaytaradi (5.7 dagi xulq farqlari — `docs/n8n-integration.md`). Kirishda `MatchInputResolver`, javobda
 > `Api\MatchController::present()` o'giradi. Tanilmagan jamoa, liga yoki hisob
 > matni — 422.
 
@@ -291,6 +291,30 @@ Uchinchi qoida bo'sh gap emas. `MatchLegacyColumnsUnusedTest` birinchi
 yozilganda `HomeController` dan eager-load'ni olib tashlasam **birorta test
 qulamadi** — jonli match bosh sahifada ikki manbadan chiqardi va test "Arsenal"
 ni baribir topardi. Ko'r nuqta faqat mutatsiya orqali ko'rindi.
+
+### `preventLazyLoading()` nimani qamraydi va qayerda jim qoladi
+
+Himoya **faqat so'rov 2 va undan ko'p qator qaytarganda** yoqiladi
+(`Eloquent\Builder::hydrate()` dagi `count($items) > 1`): bitta modelda N+1
+bo'lmaydi, shuning uchun Laravel uni xato hisoblamaydi.
+
+| Holat | Yuklanmagan relation o'qilsa |
+|---|---|
+| Ro'yxat, 2+ qator | dev/testda exception, production'da log va yuklanadi |
+| So'rov **bitta** qator qaytardi (`find()`, `first()`, `fresh()`, bir qatorli `get()`) | **jim yuklanadi** — qo'shimcha so'rov, xato ham, log ham yo'q |
+| Shu so'rovda yaratilgan model (`create()`, `factory()->create()`) | **jim yuklanadi** |
+
+**Qoida: ro'yxat chiqaradigan sahifa testida HAR BIR ro'yxatda kamida ikki
+yozuv bo'lsin.** "Ro'yxat" — sahifa emas, alohida so'rov: jonli va kelgusi
+o'yinlar bitta sahifada bo'lsa ham ikkalasiga ikkitadan kerak. Bittadan bo'lsa,
+eager-load butunlay olib tashlanganda ham test yashil qoladi. 5.7 da aynan shu
+topildi: o'yinlar, kategoriya, kanal, jamoa, admin va API ro'yxatlaridagi
+eager-load'ni birorta test qo'riqlamas edi.
+
+Ikkinchi yozuv sahifa o'qiydigan relation'ni ham ishlatsin. Masalan, jamoa
+sahifasi faqat **raqibni** o'qiydi, shuning uchun `homeTeam` faqat mehmondagi
+o'yin bilan tekshiriladi. Yozib bo'lgach eager-load'ni olib tashlab, testning
+qulashini ko'ring (3-qoida).
 
 ### Regressiya qo'riqchilari
 
