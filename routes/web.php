@@ -63,9 +63,17 @@ Route::prefix('stream-proxy')
 | Analytics API (non-localized)
 |--------------------------------------------------------------------------
 */
-Route::prefix('api/analytics')->middleware('throttle:60,1')->group(function () {
-    Route::post('/track', [AnalyticsController::class, 'track'])->name('analytics.track');
-    Route::get('/viewers', [AnalyticsController::class, 'activeViewers'])->name('analytics.viewers');
+// Uchinchi parametr — alohida hisoblagich. Usiz Laravel barcha throttle'larni
+// bitta IP hisobiga qo'shadi va pleyerning segment so'rovlari shu limitni yeb
+// qo'yardi. Limit IP bo'yicha, NAT ortida esa ko'p tomoshabin bo'ladi: signal
+// daqiqasiga 1 ta, viewers 2 ta — bitta IP dan 300 va 150 tomoshabin sig'adi.
+Route::prefix('api/analytics')->group(function () {
+    Route::post('/track', [AnalyticsController::class, 'track'])
+        ->middleware('throttle:60,1,analytics-track')->name('analytics.track');
+    Route::post('/beat', [AnalyticsController::class, 'beat'])
+        ->middleware('throttle:300,1,analytics-beat')->name('analytics.beat');
+    Route::get('/viewers', [AnalyticsController::class, 'activeViewers'])
+        ->middleware('throttle:300,1,analytics-viewers')->name('analytics.viewers');
 });
 
 /*

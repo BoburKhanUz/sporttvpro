@@ -12,5 +12,6 @@ window.Alpine = Alpine;
 // Alpine komponentlari — `Alpine.start()` dan OLDIN ro'yxatdan o'tishi
 // SHART, aks holda `x-data="liveScoreboard(...)"` topilmay xato beradi.
 import './live-scoreboard';
+import './player';
 
 Alpine.start();
