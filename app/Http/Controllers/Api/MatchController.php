@@ -79,11 +79,12 @@ class MatchController extends Controller
             'is_featured' => 'sometimes|boolean',
         ]);
 
+        [$validated, $skipped] = $this->withoutLocked($validated, $match);
         $validated = $resolver->resolve($validated, $match);
 
         $match->update($validated);
 
-        return response()->json($match->fresh('sport', 'primaryChannel'));
+        return response()->json([...$match->fresh('sport', 'primaryChannel')->toArray(), ...$skipped]);
     }
 
     public function updateScore(Request $request, SportMatch $match, MatchInputResolver $resolver): JsonResponse
@@ -93,13 +94,15 @@ class MatchController extends Controller
             'status' => 'sometimes|in:scheduled,live,finished,postponed,cancelled',
         ]);
 
+        [$validated, $skipped] = $this->withoutLocked($validated, $match);
+
         // "2-1" matni home_score/away_score sonlariga ham yoziladi —
         // `score` ustuni olib tashlangach shular haqiqat manbai bo'ladi.
         $validated = $resolver->resolve($validated, $match);
 
         $match->update($validated);
 
-        return response()->json(['id' => $match->id, 'score' => $match->score, 'status' => $match->status]);
+        return response()->json(['id' => $match->id, 'score' => $match->score, 'status' => $match->status, ...$skipped]);
     }
 
     public function updateStatus(Request $request, SportMatch $match): JsonResponse
@@ -108,9 +111,34 @@ class MatchController extends Controller
             'status' => 'required|in:scheduled,live,finished,postponed,cancelled',
         ]);
 
+        [$validated, $skipped] = $this->withoutLocked($validated, $match);
+
         $match->update($validated);
 
-        return response()->json(['id' => $match->id, 'status' => $match->status]);
+        return response()->json(['id' => $match->id, 'status' => $match->status, ...$skipped]);
+    }
+
+    /**
+     * Admin qulflagan maydonlarni so'rovdan olib tashlaydi.
+     *
+     * API — tashqi avtomatika, ya'ni import bilan bir xil huquqda. Xato
+     * qaytarmaymiz (qolgan maydonlar yozilishi kerak), lekin jim ham o'tmaymiz:
+     * nima yozilmagani `skipped_locked` da aytiladi. Qulf bo'lmasa kalit
+     * umuman chiqmaydi — eski mijozlar uchun javob shakli o'zgarmaydi.
+     *
+     * Resolver'dan OLDIN chaqiriladi: baribir yozilmaydigan nom 422 bermasin.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array{0: array<string, mixed>, 1: array{skipped_locked?: list<string>}}
+     */
+    private function withoutLocked(array $validated, SportMatch $match): array
+    {
+        $skipped = array_values(array_filter(array_keys($validated), $match->isImportLocked(...)));
+
+        return [
+            array_diff_key($validated, array_flip($skipped)),
+            $skipped ? ['skipped_locked' => $skipped] : [],
+        ];
     }
 
     /**

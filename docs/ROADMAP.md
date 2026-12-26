@@ -327,7 +327,7 @@ Schema::table('matches', function (Blueprint $table) {
       `news_imports.source_url`, `role_user.role_id`
 - [ ] `mapStatus()` — `$kichkoff` argumentini ishlatish (`FetchMatchesCommand.php:220`):
       `default => $kickoff->isPast() ? 'finished' : 'scheduled'` — status tebranishini to'xtatadi
-- [ ] `FinishMatchesCommand` — mass `update()` o'rniga `chunkById` + `save()` (observer ishlashi uchun), `postponed`/`cancelled` ni chiqarib tashlash
+- [x] `FinishMatchesCommand` — mass `update()` o'rniga `chunkById` + `save()` (observer ishlashi uchun), `postponed`/`cancelled` ni chiqarib tashlash
 
 ---
 

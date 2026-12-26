@@ -296,6 +296,15 @@ yangi FK ustunlari.
   ustunini qaytaradi. Eski ustunlar Faza 5 oxirida olib tashlanadi. Yozganda
   **ikkalasini** yangilang — faqat matn ustuniga yozilgan tahrir saytda ko'rinmaydi.
 
+**Import qulfi — `matches.locked_fields`.** Admin formasida haqiqatan o'zgargan
+maydon guruhi (`SportMatch::IMPORT_LOCK_GROUPS`: `home_team`, `away_team`, `league`,
+`score`, `status`, `kickoff`, `venue`, `sport`) importdan himoyalanadi; admin uni
+tahrir formasida yechadi. `matches` ga avtomatik yozadigan **har bir** yangi buyruq
+yoki API ustunni yozishdan oldin `$match->isImportLocked($column)` ni tekshirsin,
+importga yangi ustun qo'shilsa u guruhga ham kiritilsin. Qulf faqat `external_id` li
+o'yinlarga qo'yiladi. SQL da `whereJsonDoesntContain` bilan filtrlamang — `NULL`
+(qulf yo'q) qatorlar Postgres'da jimgina tushib qoladi.
+
 **`standings.group` ustuni `nullable` EMAS — `->default('')`.** Buning sababi
 Postgres'da `NULL != NULL`: agar `group` nullable bo'lsa,
 `unique(['league_id','season','group','team_id'])` indeksi guruhsiz ligalar uchun

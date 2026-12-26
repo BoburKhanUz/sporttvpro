@@ -5,6 +5,15 @@
 <form action="{{ route('admin.matches.update', $match) }}" method="POST" enctype="multipart/form-data" class="space-y-6">
     @csrf @method('PUT')
 
+    {{-- Forma ochilgandagi qiymatlar: controller admin nimani haqiqatan
+         o'zgartirganini shu bilan solishtirib biladi. old() — validatsiya
+         xatosidan keyin ham BIRINCHI ochilgandagisi saqlansin. --}}
+    @foreach($seen as $field => $value)
+    <input type="hidden" name="seen[{{ $field }}]" value="{{ old('seen') !== null ? old("seen.{$field}") : $value }}">
+    @endforeach
+
+    @includeWhen($match->locked_fields, 'admin.matches._import-locks')
+
     {{-- Match Info --}}
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
         <h3 class="text-lg font-semibold mb-5 flex items-center gap-2">

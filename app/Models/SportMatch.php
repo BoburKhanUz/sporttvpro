@@ -17,6 +17,33 @@ class SportMatch extends Model
 
     protected $table = 'matches';
 
+    /**
+     * Import qulfi guruhlari: guruh => u himoya qiladigan ustunlar.
+     *
+     * NEGA GURUH, ALOHIDA USTUN EMAS: bir ma'lumot bir nechta ustunda turadi
+     * (home_team_id + home_team, home_score + score). Biri qulflanib, ikkinchisi
+     * import bilan yangilansa ikki haqiqat manbai ajralib ketardi. Logo jamoa
+     * bilan birga, chunki aks holda yangi jamoa yonida eskisining logosi qaytardi.
+     *
+     * `minute` va `round` ATAYLAB yo'q: admin formasida ular yo'q, daqiqa esa
+     * faqat o'yin 'live' bo'lganda ko'rsatiladi.
+     *
+     * Kalitlar `locked_fields` da saqlanadi — nomini o'zgartirish migratsiya
+     * talab qiladi. Importga yangi ustun qo'shsangiz shu yerga ham qo'shing.
+     *
+     * @var array<string, list<string>>
+     */
+    public const IMPORT_LOCK_GROUPS = [
+        'home_team' => ['home_team_id', 'home_team', 'home_team_logo'],
+        'away_team' => ['away_team_id', 'away_team', 'away_team_logo'],
+        'league' => ['league_id', 'league', 'league_logo', 'season'],
+        'score' => ['home_score', 'away_score', 'score'],
+        'status' => ['status'],
+        'kickoff' => ['kickoff_at'],
+        'venue' => ['venue'],
+        'sport' => ['sports_category_id'],
+    ];
+
     protected $fillable = [
         'external_id',
         'external_source',
@@ -53,6 +80,8 @@ class SportMatch extends Model
         'home_score' => 'integer',
         'away_score' => 'integer',
         'minute' => 'integer',
+        // $fillable da ATAYLAB yo'q: qulfni faqat admin formasi boshqaradi.
+        'locked_fields' => 'array',
     ];
 
     /* ── Auto-slug ── */
@@ -76,6 +105,32 @@ class SportMatch extends Model
         }
 
         return $slug;
+    }
+
+    /* ── Import qulfi ── */
+
+    /**
+     * Admin qulflagan guruhga kiruvchi ustunmi?
+     *
+     * `matches` ga avtomatik yozadigan HAR BIR joy (buyruq, API) ustunni
+     * yozishdan oldin shuni so'rashi kerak.
+     */
+    public function isImportLocked(string $column): bool
+    {
+        foreach ($this->locked_fields ?? [] as $group) {
+            if (in_array($column, self::IMPORT_LOCK_GROUPS[$group] ?? [], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param  array<int, string>  $groups */
+    public function setImportLocks(array $groups): void
+    {
+        // Bo'sh ro'yxat NULL bo'ladi — "qulf yo'q" ning bitta ko'rinishi bo'lsin.
+        $this->locked_fields = array_values(array_unique($groups)) ?: null;
     }
 
     /* ── Scopes ── */

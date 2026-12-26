@@ -29,7 +29,9 @@ class FixMatchLogosCommand extends Command
         // "espn:401878737" ko'rinishida — undan sportsdb prefiksini olib
         // tashlab bo'lmaydi va natijada yaroqsiz id bilan so'rov ketardi.
         $query = SportMatch::whereNotNull('external_id')
-            ->where('external_id', 'like', 'sportsdb\_%');
+            // '_' ESCAPE qilinmaydi: '\_' Postgres'da ishlaydi, SQLite'da esa
+            // hech narsa topmaydi. Boshqa prefikslar baribir to'qnashmaydi.
+            ->where('external_id', 'like', 'sportsdb%');
 
         if (! $this->option('all')) {
             $query->where(fn ($q) => $q->whereNull('home_team_logo')
@@ -78,11 +80,13 @@ class FixMatchLogosCommand extends Command
                     continue;
                 }
 
-                $match->update([
+                // Admin qulflagan jamoa/liga logosi bosilmaydi: manba badge'i
+                // admin almashtirgan ESKI jamoaniki bo'lardi.
+                $match->update(array_filter([
                     'home_team_logo' => $homeBadge ?? $match->home_team_logo,
                     'away_team_logo' => $awayBadge ?? $match->away_team_logo,
                     'league_logo' => $leagueBadge ?? $match->league_logo,
-                ]);
+                ], fn (string $column) => ! $match->isImportLocked($column), ARRAY_FILTER_USE_KEY));
 
                 $fixed++;
                 $this->line("  <fg=green>✓</fg=green> #{$match->id} {$match->home_team} vs {$match->away_team}");
