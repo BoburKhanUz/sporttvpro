@@ -242,7 +242,7 @@ class TeamPageTest extends TestCase
 
     /**
      * Bo'sh natija ham cache'lanishi kerak — aks holda o'yini yo'q jamoada
-     * har bir tashrifda so'rov qayta ketardi (AdService'dagi xato).
+     * har bir tashrifda so'rov qayta ketardi.
      */
     public function test_bosh_natija_ham_keshlanadi(): void
     {

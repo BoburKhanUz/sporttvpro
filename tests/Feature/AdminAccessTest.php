@@ -135,4 +135,37 @@ class AdminAccessTest extends TestCase
         $this->assertSame(array_fill(0, 7, 302),
             $this->attempts('172.18.0.1', fn ($i) => "203.0.113.{$i}, 173.245.48.5"));
     }
+
+    /**
+     * Ichma-ich <form> HTML'da taqiqlangan: brauzer ichkisining ochilishini
+     * tashlab yuboradi, yopilishi esa TASHQI formani yopadi — Unban noto'g'ri
+     * manzilga ketardi, Save esa hech narsa yubormasdi.
+     */
+    public function test_ban_qilingan_foydalanuvchi_sahifasida_formalar_ichma_ich_emas(): void
+    {
+        $user = User::factory()->create();
+        $user->ban('sabab');
+
+        $html = $this->actingAs($this->admin())->get(route('admin.users.edit', $user))->assertOk()->getContent();
+
+        $depth = 0;
+        preg_match_all('~<(/?)form\b~', $html, $tags);
+        foreach ($tags[1] as $closing) {
+            $depth += $closing === '/' ? -1 : 1;
+            $this->assertLessThanOrEqual(1, $depth, 'Forma ichida forma bor.');
+        }
+
+        $this->assertSame(0, $depth);
+        $this->assertStringContainsString('form="unban-form"', $html);
+        $this->assertStringContainsString('action="'.route('admin.users.unban', $user).'"', $html);
+    }
+
+    /** Bazada qo'lda 'banned' qilingan yozuvda banned_at bo'sh bo'lishi mumkin. */
+    public function test_sanasiz_ban_sahifani_yiqitmaydi(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['status' => 'banned', 'banned_at' => null])->save();
+
+        $this->actingAs($this->admin())->get(route('admin.users.edit', $user))->assertOk();
+    }
 }

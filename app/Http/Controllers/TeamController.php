@@ -142,8 +142,7 @@ class TeamController extends Controller
      * Cache — bo'sh natijani ham saqlaydi.
      *
      * `Cache::remember` null/bo'sh qiymatni cache qilmaydi, shuning uchun
-     * o'yini yo'q jamoada har bir tashrifda so'rov qayta ketardi
-     * (AdService'da aynan shu xato bor).
+     * o'yini yo'q jamoada har bir tashrifda so'rov qayta ketardi.
      */
     protected function cached(string $key, int $ttl, Closure $callback): mixed
     {
