@@ -34,12 +34,12 @@ To'ldirilishi **majburiy** kalitlar:
 
 | Xizmat | Konteyner | Vazifasi |
 |---|---|---|
-| `app` | `sporttv-app` | php-fpm (8.3), `.env` → `env_file` |
+| `app` | `sporttv-app` | php-fpm (8.3): `www` pool 9000, `stream` pool 9001; `.env` → `env_file` |
 | `nginx` | `sporttv-nginx` | `127.0.0.1:8000:80`, `docker/nginx/default.conf` |
 | `postgres` | `sporttv-postgres` | PG 16, `pgdata` volume, healthcheck |
 | `redis` | `sporttv-redis` | Redis 7, healthcheck |
 | `queue` | `sporttv-queue` | `php artisan queue:work --sleep=3 --tries=3 --max-time=3600` |
-| `scheduler` | `sporttv-scheduler` | `php artisan schedule:work` |
+| `scheduler` | `sporttv-scheduler` | `schedule:clear-cache`, so'ng `schedule:work`. **Faqat bitta nusxada** — `--scale` qilinsa bir nusxa ikkinchisining qulflarini tozalaydi |
 
 ```bash
 docker compose build --no-cache
@@ -76,8 +76,53 @@ npm ci && npm run build
 docker compose restart queue scheduler                # yangi kod worker'larga ham yetsin
 ```
 
+**`Dockerfile`, `docker/` yoki `docker-compose.yml` o'zgargan bo'lsa** `git pull` dan
+keyin darhol image'ni qayta yig'ing — PHP va FPM sozlamasi image ichida
+(`/usr/local/etc`), bind mount uni yangilamaydi:
+
+```bash
+docker compose build                                  # app, queue, scheduler
+docker compose up -d
+docker compose restart nginx                          # default.conf bitta fayl sifatida ulangan, o'zi yangilanmaydi
+```
+
+> **Diqqat:** nginx yangi, image eski bo'lsa `/stream-proxy/*` **502** beradi
+> (eski image'da 9001 port yo'q) — oqimlar o'chadi, sayt esa ishlayveradi.
+
 > **Diqqat:** `queue` va `scheduler` eski kodni xotirada saqlaydi — har deploy'dan
-> keyin ularni qayta ishga tushirish shart.
+> keyin ularni qayta ishga tushirish shart. Restart paytida o'ldirilgan cron
+> vazifasining qulfi scheduler ko'tarilganda o'zi tozalanadi.
+
+### PHP-FPM pool'lari va RAM
+
+HLS segmentlari PHP orqali o'tadi va ishchini 15 soniyagacha band qiladi. Shuning
+uchun `/stream-proxy/` alohida `stream` pool'da: u to'lsa pleyer kutadi, sayt emas.
+O'lchamlar `.env` da:
+
+| Server RAM | `FPM_APP_MAX_CHILDREN` | `FPM_STREAM_MAX_CHILDREN` |
+|---|---|---|
+| 2 GB (sukut) | 8 | 8 |
+| 4 GB | 16 | 24 |
+| 8 GB va ko'p | 30 | 50 |
+
+Boshqa hajm uchun: `(RAM − 1 GB) / 50 MB` — ikkala pool **yig'indisining** yuqori
+chegarasi. 1 GB — OS, Postgres, Redis, queue, cron va opcache uchun; 50 MB — bitta
+ishchining o'z xotirasi (20 MB lik segmentda ~45 MB o'lchangan). Jadval ataylab
+bundan past.
+
+- **Yig'indi 80 dan oshmasin**: har ishchi bitta Postgres ulanishi oladi, sukut
+  `max_connections` esa 100. Ko'proq kerak bo'lsa avval o'shani oshiring.
+- `FPM_APP_MAX_CHILDREN` **3 dan kichik** yoki ikkala qiymatdan biri **bo'sh**
+  bo'lsa FPM ko'tarilmaydi.
+- `stream` sig'imi ≈ ishchilar × segment uzunligi / yuklash vaqti. 6 soniyalik
+  segment 0,5 soniyada yuklansa 8 ishchi ≈ 96 tomoshabin.
+
+O'zgartirgandan keyin `docker compose up -d app` (`restart` `.env` ni qayta
+o'qimaydi). Pool torlik qilayotganini FPM o'zi yozadi:
+
+```bash
+docker compose logs app | grep max_children           # "[pool stream] server reached pm.max_children"
+```
 
 ---
 
@@ -130,7 +175,11 @@ docker compose exec app php artisan queue:monitor default
 docker compose exec app php artisan tinker --execute="Cache::put('ping','ok',10); var_dump(Cache::get('ping'), config('cache.default'));"
 docker compose exec redis redis-cli dbsize        # 0 dan katta bo'lishi kerak
 
-# 6) Stream salomatligi va sitemap
+# 6) PHP sozlamasi image'ga tushgani (2M ko'rinsa — image qayta yig'ilmagan)
+docker compose exec app php -r 'echo ini_get("upload_max_filesize"), PHP_EOL;'   # 10M
+docker compose exec app php-fpm -tt 2>&1 | grep -E '\[(www|stream)\]|max_children'
+
+# 7) Stream salomatligi va sitemap
 docker compose exec app php artisan stream:health-check
 curl -s https://sporttv.pro/sitemap.xml | head
 ```
