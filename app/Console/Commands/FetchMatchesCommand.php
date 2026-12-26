@@ -43,6 +43,8 @@ use Throwable;
  *   eskirib qoladi (`FinishMatchesCommand` da aynan shu xato bor edi).
  * • Tashqi manba `null` bergan maydon mavjud qiymat USTIDAN YOZILMAYDI
  *   (`standings:sync` dagi `form` bilan bir xil printsip).
+ * • Admin qo'lda tahrirlagan (`matches.locked_fields`) ustunga TEGILMAYDI —
+ *   har bir yozuv `SportMatch::isImportLocked()` dan o'tadi.
  * • Xato YUTILMAYDI: bitta liga yiqilsa qolgani davom etadi, lekin birorta
  *   ham muvaffaqiyatli bo'lmasa `FAILURE` qaytadi — cron alert bera olsin.
  */
@@ -272,7 +274,7 @@ class FetchMatchesCommand extends Command
 
         // Tashqi manba null bergan maydon mavjud qiymat ustidan yozilmaydi
         foreach ($fixture->toArray() as $column => $value) {
-            if ($column === 'external_id') {
+            if ($column === 'external_id' || $match->isImportLocked($column)) {
                 continue;
             }
 
@@ -284,16 +286,29 @@ class FetchMatchesCommand extends Command
         }
 
         $match->external_source = $league->provider;
-        $match->league_id = $league->id;
-        $match->sports_category_id ??= $league->sports_category_id;
 
-        $match->home_team_id = $this->resolveTeamId(
-            $fixture->homeTeamName, $fixture->homeTeamLogo, $league
-        ) ?? $match->home_team_id;
+        if (! $match->isImportLocked('league_id')) {
+            $match->league_id = $league->id;
+        }
 
-        $match->away_team_id = $this->resolveTeamId(
-            $fixture->awayTeamName, $fixture->awayTeamLogo, $league
-        ) ?? $match->away_team_id;
+        if (! $match->isImportLocked('sports_category_id')) {
+            $match->sports_category_id ??= $league->sports_category_id;
+        }
+
+        // Qulflangan tomon uchun resolveTeamId() CHAQIRILMAYDI ham: u topilmagan
+        // nomga yangi jamoa yaratadi, ya'ni admin tuzatgan xato nom har
+        // importda `teams` ga keraksiz yozuv bo'lib qaytardi.
+        if (! $match->isImportLocked('home_team_id')) {
+            $match->home_team_id = $this->resolveTeamId(
+                $fixture->homeTeamName, $fixture->homeTeamLogo, $league
+            ) ?? $match->home_team_id;
+        }
+
+        if (! $match->isImportLocked('away_team_id')) {
+            $match->away_team_id = $this->resolveTeamId(
+                $fixture->awayTeamName, $fixture->awayTeamLogo, $league
+            ) ?? $match->away_team_id;
+        }
 
         if (! $isNew && ! $match->isDirty()) {
             $this->skipped++;
@@ -344,6 +359,10 @@ class FetchMatchesCommand extends Command
             }
 
             foreach ($fixture->toLiveArray() as $column => $value) {
+                if ($match->isImportLocked($column)) {
+                    continue;
+                }
+
                 if ($value === null && $match->{$column} !== null) {
                     continue;
                 }

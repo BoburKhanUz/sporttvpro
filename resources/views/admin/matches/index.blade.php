@@ -103,6 +103,10 @@
                                 @if($match->external_id)
                                     <span class="text-cyan-500/70">· auto</span>
                                 @endif
+                                @if($match->locked_fields)
+                                    <i class="fa-solid fa-lock text-amber-400 ml-1" data-import-locks
+                                       title="{{ __('Locked from import') }}: {{ implode(', ', $match->locked_fields) }}"></i>
+                                @endif
                                 @if($match->is_featured)
                                     <i class="fa-solid fa-star text-amber-400 ml-1"></i>
                                 @endif
