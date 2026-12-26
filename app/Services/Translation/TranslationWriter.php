@@ -286,7 +286,7 @@ class TranslationWriter
                 // `news_translations` da unique(language_id, slug) bor —
                 // bir xil slug kelsa INSERT yiqiladi va butun transaksiya
                 // bekor bo'ladi. Shuning uchun slugni shu yerda yagonalashtiramiz.
-                $attributes['slug'] = $this->uniqueSlug(
+                $attributes['slug'] = NewsTranslation::uniqueSlug(
                     (string) $attributes['slug'],
                     (string) $attributes['title'],
                     $languageId,
@@ -371,49 +371,6 @@ class TranslationWriter
     protected function isAbsoluteUrl(string $url): bool
     {
         return Str::startsWith(mb_strtolower($url), ['http://', 'https://', '//']);
-    }
-
-    /**
-     * unique(language_id, slug) ni buzmaydigan slug.
-     *
-     * Avval tarjimondan kelgan slug normallashtiriladi (Str::slug lotin bo'lmagan
-     * belgilarni tashlaydi — bizga aynan shu kerak, URL uchun). Bo'sh chiqsa
-     * sarlavhadan, u ham bo'sh chiqsa vaqt belgisidan yasaladi: slug ustuni
-     * NOT NULL va bo'sh slug marshrutni buzadi.
-     */
-    protected function uniqueSlug(string $slug, string $title, int $languageId): string
-    {
-        $base = Str::slug($slug);
-
-        if ($base === '') {
-            $base = Str::slug($title);
-        }
-
-        if ($base === '') {
-            $base = 'news-'.$this->importId.'-'.$languageId;
-        }
-
-        $base = Str::limit($base, 180, '');
-        $candidate = $base;
-        $suffix = 2;
-
-        while (NewsTranslation::query()
-            ->where('language_id', $languageId)
-            ->where('slug', $candidate)
-            ->exists()
-        ) {
-            $candidate = $base.'-'.$suffix;
-            $suffix++;
-
-            if ($suffix > 50) {
-                // Amalda bo'lmaydi, lekin cheksiz tsikl qoldirmaymiz.
-                $candidate = $base.'-'.Str::lower(Str::random(6));
-
-                break;
-            }
-        }
-
-        return $candidate;
     }
 
     /**

@@ -385,6 +385,22 @@ PUT    /api/v1/news/{id}
 DELETE /api/v1/news/{id}
 ```
 
+> **Xulq o'zgarishlari** (ilgari 500 yoki jimgina yo'qotish edi):
+> - `translations.*.lang` yoqilgan til bo'lishi shart: noma'lum yoki o'chirilgan
+>   til — **422** (ilgari 201 va `translations: []`). Bitta til ikki marta kelsa ham 422;
+> - `content` yangi tarjima uchun **majburiy** (POST'da ham, PUT bilan yangi til
+>   qo'shilganda ham), aks holda 422. PUT'da **mavjud** tarjima uchun `content`
+>   yuborilmasa yoki `null` bo'lsa eski matn saqlanadi; `excerpt` yuborilmasa
+>   saqlanadi, `null` bo'lsa tozalanadi;
+> - `slug` berilmasa takrorlanmaydigan qilib yasaladi (`...-2`, `...-3`). Aniq
+>   berilgan slug band bo'lsa — **422** (o'chirilgan yangilik slugi ham band);
+> - PUT mavjud tarjimaning slugini **o'zgartirmaydi** (yuborilsa e'tiborsiz qoladi);
+> - `title`, `slug`, `image_path` — ko'pi bilan **255** belgi (ustun uzunligi);
+> - `per_page` 1–100 oralig'iga keltiriladi.
+>
+> `published` yangilik saytda faqat `published_at` to'ldirilgan va vaqti kelgan
+> bo'lsa ochiladi — aks holda sahifasi 404.
+
 ### Matches
 ```
 GET   /api/v1/matches
