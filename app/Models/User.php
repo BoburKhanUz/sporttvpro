@@ -132,7 +132,9 @@ class User extends Authenticatable
 
     public function isBanned(): bool
     {
-        return $this->status === 'banned';
+        // Ikkala belgi ham: admin formasi `status` ni 'active' ga qaytarishi
+        // mumkin, lekin ban faqat unban() bilan yechiladi.
+        return $this->status === 'banned' || $this->banned_at !== null;
     }
 
     public function isActive(): bool

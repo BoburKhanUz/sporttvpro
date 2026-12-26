@@ -27,7 +27,9 @@ services:
     container_name: sporttv-nginx
     restart: unless-stopped
     ports:
-      - "8000:80"
+      # Faqat host'dagi reverse proxy uchun: tashqaridan to'g'ridan-to'g'ri
+      # kirilsa Cloudflare chetlab o'tiladi va X-Forwarded-For qalbakilashadi.
+      - "127.0.0.1:8000:80"
     volumes:
       - .:/var/www/html
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf

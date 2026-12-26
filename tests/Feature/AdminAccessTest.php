@@ -1,0 +1,95 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** Ban va login limiti. */
+class AdminAccessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function admin(): User
+    {
+        return User::factory()->create(['is_admin' => true, 'password' => 'maxfiy-parol']);
+    }
+
+    /* ───────────────── ban ───────────────── */
+
+    public function test_ban_qilingan_admin_kira_olmaydi(): void
+    {
+        $admin = $this->admin();
+        $login = ['email' => $admin->email, 'password' => 'maxfiy-parol'];
+
+        // Avval bansiz ishlashini ko'ramiz — aks holda test noto'g'ri
+        // parol tufayli ham "yashil" bo'lardi.
+        $this->post('/admin/login', $login)->assertRedirect(route('admin.dashboard'));
+        $this->post('/admin/logout');
+        $this->assertGuest();
+
+        $admin->ban('sabab');
+
+        $this->post('/admin/login', $login)->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $admin->unban();
+        $this->post('/admin/login', $login)->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_ochiq_sessiya_ban_bilan_darhol_yopiladi(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin)->get('/admin')->assertOk();
+
+        $admin->ban();
+
+        $this->get('/admin')->assertRedirect(route('admin.login'));
+        $this->assertGuest();
+    }
+
+    /** Admin formasi statusni 'active' qiladi, banned_at esa qoladi — ban yechilmasin. */
+    public function test_status_active_banni_yechmaydi(): void
+    {
+        $admin = $this->admin();
+        $admin->ban();
+        $admin->update(['status' => 'active']);
+
+        $this->actingAs($admin)->get('/admin')->assertRedirect(route('admin.login'));
+        $this->post('/admin/login', ['email' => $admin->email, 'password' => 'maxfiy-parol']);
+        $this->assertGuest();
+    }
+
+    /* ───────────────── login limiti ───────────────── */
+
+    /** @return list<int> */
+    private function attempts(string $remote, callable $forwardedFor): array
+    {
+        return array_map(fn (int $i) => $this
+            ->withServerVariables(['REMOTE_ADDR' => $remote])
+            ->withHeaders(['X-Forwarded-For' => $forwardedFor($i)])
+            ->post('/admin/login', ['email' => 'a@b.test', 'password' => 'x'])
+            ->status(), range(1, 7));
+    }
+
+    public function test_togridan_togri_ulanish_xff_bilan_limitni_chetlab_otolmaydi(): void
+    {
+        $this->assertSame([302, 302, 302, 302, 302, 429, 429], $this->attempts('203.0.113.9', fn ($i) => "9.9.9.{$i}"));
+    }
+
+    /** Haqiqiy zanjir: mijoz → Cloudflare → host proxy → Docker. Soxta qism chapda. */
+    public function test_cloudflare_zanjirida_soxta_xff_hisobga_olinmaydi(): void
+    {
+        $this->assertSame([302, 302, 302, 302, 302, 429, 429],
+            $this->attempts('172.18.0.1', fn ($i) => "9.9.9.{$i}, 203.0.113.9, 173.245.48.5"));
+    }
+
+    /** Aks holda bitta hujumchi hammani bloklab qo'yardi. */
+    public function test_cloudflare_ortidagi_har_xil_mijozlar_alohida_sanaladi(): void
+    {
+        $this->assertSame(array_fill(0, 7, 302),
+            $this->attempts('172.18.0.1', fn ($i) => "203.0.113.{$i}, 173.245.48.5"));
+    }
+}

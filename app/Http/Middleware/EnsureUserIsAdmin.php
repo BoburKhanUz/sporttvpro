@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserIsAdmin
@@ -14,6 +15,16 @@ class EnsureUserIsAdmin
 
         if (! $user) {
             abort(403, 'Access denied. Admin privileges required.');
+        }
+
+        // Har so'rovda: ban qilinganda ochiq sessiya ham, "remember" cookie ham
+        // darhol kuchini yo'qotishi kerak, keyingi login'gacha kutmasdan.
+        if ($user->isBanned()) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('admin.login');
         }
 
         // Support both legacy is_admin column and new role system
