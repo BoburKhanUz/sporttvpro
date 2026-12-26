@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\User;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
@@ -110,8 +112,10 @@ class UserController extends Controller
             $user->password = Hash::make($validated['password']);
         }
 
-        $user->save();
-        $user->roles()->sync($validated['roles'] ?? []);
+        $this->keepingAnActiveAdmin(function () use ($user, $validated) {
+            $user->save();
+            $user->roles()->sync($validated['roles'] ?? []);
+        });
 
         return redirect()->route('admin.users.index')
             ->with('success', 'User updated successfully.');
@@ -127,7 +131,9 @@ class UserController extends Controller
             'ban_reason' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $user->ban($request->get('ban_reason', 'Banned by admin'));
+        $this->keepingAnActiveAdmin(
+            fn () => $user->ban($request->get('ban_reason', 'Banned by admin'))
+        );
 
         return back()->with('success', "User {$user->name} has been banned.");
     }
@@ -145,9 +151,36 @@ class UserController extends Controller
             return back()->with('error', 'You cannot delete your own account.');
         }
 
-        $user->delete();
+        $this->keepingAnActiveAdmin(fn () => $user->delete());
 
         return redirect()->route('admin.users.index')
             ->with('success', 'User deleted successfully.');
+    }
+
+    /**
+     * O'zgarishdan keyin panelga kira oladigan admin qolmasa, hammasini qaytaradi.
+     *
+     * Natija o'zgarishdan KEYIN tekshiriladi: adminlik ustun, rol, status va
+     * bandan kelib chiqadi, har birini oldindan bashorat qilish bitta yo'lni
+     * unutishga olib keladi.
+     *
+     * Qulf ikki admin bir vaqtda bir-birini olib tashlashiga qarshi: ikkinchi
+     * tranzaksiya birinchisini kutadi. Tekshiruv alohida so'rov bo'lishi shart —
+     * qulfni kutgan so'rov role_user ning eski holatini ko'radi. orderBy —
+     * qatorlar har xil tartibda qulflanib deadlock bo'lmasin.
+     */
+    private function keepingAnActiveAdmin(Closure $change): void
+    {
+        DB::transaction(function () use ($change) {
+            User::activeAdmins()->orderBy('id')->lockForUpdate()->pluck('id');
+
+            $change();
+
+            if (! User::activeAdmins()->exists()) {
+                throw ValidationException::withMessages([
+                    'is_admin' => 'At least one active administrator must remain.',
+                ]);
+            }
+        });
     }
 }

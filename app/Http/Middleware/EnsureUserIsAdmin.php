@@ -17,9 +17,9 @@ class EnsureUserIsAdmin
             abort(403, 'Access denied. Admin privileges required.');
         }
 
-        // Har so'rovda: ban qilinganda ochiq sessiya ham, "remember" cookie ham
-        // darhol kuchini yo'qotishi kerak, keyingi login'gacha kutmasdan.
-        if ($user->isBanned()) {
+        // Har so'rovda: ban yoki "inactive" dan keyin ochiq sessiya ham, "remember"
+        // cookie ham darhol kuchini yo'qotishi kerak, keyingi login'gacha kutmasdan.
+        if ($user->isBlocked()) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
