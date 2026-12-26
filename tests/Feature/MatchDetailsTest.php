@@ -6,6 +6,7 @@ use App\Models\League;
 use App\Models\MatchDetail;
 use App\Models\SportMatch;
 use App\Models\SportsCategory;
+use App\Models\Team;
 use App\Services\SportsData\Contracts\SportsDataProvider;
 use App\Services\SportsData\DTO\MatchDetailData;
 use App\Services\SportsData\SportsDataManager;
@@ -49,8 +50,8 @@ class MatchDetailsTest extends TestCase
             'external_source' => 'espn',
             'league_id' => $this->league->id,
             'sports_category_id' => $this->league->sports_category_id,
-            'home_team' => 'Aston Villa',
-            'away_team' => 'Leeds United',
+            'home_team_id' => Team::firstOrCreate(['name' => 'Aston Villa'])->id,
+            'away_team_id' => Team::firstOrCreate(['name' => 'Leeds United'])->id,
             'kickoff_at' => now()->addHours(2),
             'status' => 'scheduled',
         ], $attributes));

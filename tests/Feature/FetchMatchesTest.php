@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
@@ -133,13 +134,44 @@ class FetchMatchesTest extends TestCase
         $this->assertSame('2026-2027', $match->season);
     }
 
+    /**
+     * Pley-off juftligi hali noma'lum: ESPN "TBD" beradi. Jamoa yaratilmaydi,
+     * lekin o'yin saqlanadi va juftlik aniqlangach o'sha yozuv to'ldiriladi.
+     */
+    public function test_nomalum_jamoa_tbd_bolib_saqlanadi_keyin_toldiriladi(): void
+    {
+        $this->fakeProvider([$this->fixture(['homeTeamName' => 'TBD', 'homeTeamLogo' => null])]);
+        $this->assertSame(0, Artisan::call('matches:fetch', ['--league' => 'premier-league']));
+
+        $match = SportMatch::with(['homeTeam', 'awayTeam'])->sole();
+        $this->assertSame(['TBD', 'Chelsea'], [$match->displayHomeTeam(), $match->displayAwayTeam()]);
+        $this->assertSame('tbd-vs-chelsea-live-stream', $match->slug);
+        $this->assertSame(1, Team::count());
+
+        $this->fakeProvider([$this->fixture()]);
+        Artisan::call('matches:fetch', ['--league' => 'premier-league']);
+
+        $match = SportMatch::with('homeTeam')->sole();
+        $this->assertSame('Arsenal', $match->displayHomeTeam());
+    }
+
+    /** DTO bazada yo'q ustun bersa butun import SQL xatosi bilan to'xtardi. */
+    public function test_dto_faqat_mavjud_ustunlarni_beradi(): void
+    {
+        $columns = Schema::getColumnListing('matches');
+        $fixture = $this->fixture();
+
+        $this->assertSame([], array_diff(array_keys($fixture->toArray() + $fixture->toLiveArray()), $columns));
+    }
+
     public function test_eski_sportsdb_yozuvi_bilan_toqnashmaydi(): void
     {
         $old = SportMatch::create([
             'external_id' => 'sportsdb_12345',
             'external_source' => 'thesportsdb',
             'sports_category_id' => $this->football->id,
-            'home_team' => 'Arsenal', 'away_team' => 'Chelsea',
+            'home_team_id' => Team::factory()->named('Arsenal')->create(['sports_category_id' => $this->football->id])->id,
+            'away_team_id' => Team::factory()->named('Chelsea')->create(['sports_category_id' => $this->football->id])->id,
             'kickoff_at' => now()->addDay(), 'status' => 'scheduled',
         ]);
 
@@ -271,7 +303,8 @@ class FetchMatchesTest extends TestCase
             'external_source' => 'espn',
             'league_id' => $this->league->id,
             'sports_category_id' => $this->football->id,
-            'home_team' => 'Arsenal', 'away_team' => 'Chelsea',
+            'home_team_id' => Team::factory()->named('Arsenal')->create(['sports_category_id' => $this->football->id])->id,
+            'away_team_id' => Team::factory()->named('Chelsea')->create(['sports_category_id' => $this->football->id])->id,
             'kickoff_at' => now()->subMinutes(30), 'status' => 'scheduled',
         ]);
 
@@ -314,7 +347,8 @@ class FetchMatchesTest extends TestCase
             'external_id' => 'espn:401878737',
             'league_id' => $this->league->id,
             'sports_category_id' => $this->football->id,
-            'home_team' => 'Arsenal', 'away_team' => 'Chelsea',
+            'home_team_id' => Team::factory()->named('Arsenal')->create(['sports_category_id' => $this->football->id])->id,
+            'away_team_id' => Team::factory()->named('Chelsea')->create(['sports_category_id' => $this->football->id])->id,
             'kickoff_at' => now()->addMonths(2), 'status' => 'scheduled',
         ]);
 
@@ -325,7 +359,7 @@ class FetchMatchesTest extends TestCase
         $this->assertSame(3, SportMatch::sole()->home_score, '--all filtrni ochmadi');
     }
 
-    /** teams:backfill dagi bilan bir xil regressiya — holat tozalanishi. */
+    /** Artisan buyruq nusxasini qayta ishlatadi — holat tozalanishi shart. */
     public function test_dry_run_dan_keyin_haqiqiy_run_ishlaydi(): void
     {
         $this->fakeProvider([$this->fixture()]);

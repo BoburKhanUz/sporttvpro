@@ -47,7 +47,6 @@ php artisan standings:compute --league=<slug|id> --force
 php artisan matches:fetch                       # fixture import (hozircha TheSportsDB yo'lida)
 php artisan matches:fetch --scores              # faqat hisoblarni yangilaydi
 php artisan matches:finish                      # vaqti o'tgan scheduled -> finished
-php artisan matches:fix-logos                   # logosi yo'q matchlarga badge URL topadi
 
 # Oqimlar va analitika
 php artisan stream:health-check                 # barcha faol HLS manifestlarini tekshiradi
@@ -288,19 +287,22 @@ yangi FK ustunlari.
   "Arsenal FC" bitta jamoa bo'lishi shunga tayanadi.
 - **`Standing`** — `scopeForSeason()`, `scopeOrdered()`, `form_array`, `zone`
   accessorlari.
-- **`SportMatch`** — o'tish davrida: eski matn ustunlari (`home_team`, `away_team`,
-  `league`, `score="2-1"`) VA yangi FK lar (`home_team_id`, `away_team_id`,
-  `league_id`, `home_score`, `away_score`, `season`, `round`, `minute`) **birga**
-  mavjud. `displayHomeTeam()` / `displayAwayTeam()` / `displayLeague()` helperlari
-  FK bog'langan va relation yuklangan bo'lsa jamoa nomini, aks holda eski matn
-  ustunini qaytaradi. Eski ustunlar Faza 5 oxirida olib tashlanadi. Yozganda
-  **ikkalasini** yangilang — faqat matn ustuniga yozilgan tahrir saytda ko'rinmaydi.
+- **`SportMatch`** — jamoa va liga faqat FK (`home_team_id`, `away_team_id`,
+  `league_id`), hisob faqat `home_score` / `away_score`. `home_team`, `away_team`,
+  `league`, `score` matn ustunlari **yo'q** (5.7 da o'chirilgan). Ko'rsatishda
+  `displayHomeTeam()` / `displayAwayTeam()` / `displayLeague()` / `score_display`
+  ishlating va `homeTeam`, `awayTeam`, `league` ni **eager-load qiling** — ro'yxatda
+  unutilsa dev'da exception. FK `null` = raqib hali noma'lum, "TBD" chiqadi.
+  `POST/PUT /api/v1/matches` esa hamon matn qabul qiladi va qaytaradi
+  (`home_team: "Arsenal"`, `score: "2-1"`): kirishda `MatchInputResolver`,
+  javobda `Api\MatchController::present()` o'giradi.
 
 **Import qulfi — `matches.locked_fields`.** Admin formasida haqiqatan o'zgargan
 maydon guruhi (`SportMatch::IMPORT_LOCK_GROUPS`: `home_team`, `away_team`, `league`,
 `score`, `status`, `kickoff`, `venue`, `sport`) importdan himoyalanadi; admin uni
 tahrir formasida yechadi. `matches` ga avtomatik yozadigan **har bir** yangi buyruq
-yoki API ustunni yozishdan oldin `$match->isImportLocked($column)` ni tekshirsin,
+yoki API ustunni yozishdan oldin `$match->isImportLocked($column)` ni tekshirsin
+(guruh nomini ham taniydi — API `score`, `home_team`, `league` kalitlarini yuboradi),
 importga yangi ustun qo'shilsa u guruhga ham kiritilsin. Qulf faqat `external_id` li
 o'yinlarga qo'yiladi. SQL da `whereJsonDoesntContain` bilan filtrlamang — `NULL`
 (qulf yo'q) qatorlar Postgres'da jimgina tushib qoladi.

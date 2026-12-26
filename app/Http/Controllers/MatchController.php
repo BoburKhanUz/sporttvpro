@@ -84,14 +84,11 @@ class MatchController extends Controller
     {
         $match->load([
             'sport:id,name,slug,icon',
-            // `league` relation'i mini jadval va unga havola uchun kerak.
-            // DIQQAT: `$match->league` baribir ESKI MATN ustunini qaytaradi —
-            // modelga `getRelation('league')` orqali murojaat qilinadi.
+            // Nomi, mini jadval va unga havola uchun.
             'league',
             'primaryChannel.activeStreams',
             'channels' => fn ($q) => $q->active()->with('activeStreams'),
-            // Jamoa sahifalariga havola uchun. FK bo'sh bo'lsa (backfill
-            // yurmagan eski yozuvlar) view eski matn ustuniga tushadi.
+            // Nomi va jamoa sahifasiga havola uchun.
             'homeTeam:id,name,slug,logo',
             'awayTeam:id,name,slug,logo',
             // Sostav/forma/H2H — `matches:sync-details` cron tomonidan to'ldiriladi.
@@ -241,7 +238,7 @@ class MatchController extends Controller
             "match.standings.{$match->id}",
             self::MINI_STANDINGS_TTL,
             function () use ($match, $league): ?Collection {
-                // FK'lar bo'sh bo'lsa (backfill hali yurmagan) jamoani jadvalda
+                // FK'lar bo'sh bo'lsa (jamoalar hali noma'lum) ularni jadvalda
                 // topib bo'lmaydi — blokni ko'rsatmaymiz.
                 $teamIds = $this->matchTeamIds($match);
                 if ($teamIds === []) {

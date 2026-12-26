@@ -119,7 +119,7 @@ class MatchImportLockTest extends TestCase
             'homeScore' => 1,
             'awayScore' => 0,
             'minute' => 60,
-            // Matn FK dagi nomdan ATAYLAB farqli — ESPN haqiqatan shunday beradi.
+            // Nom bazadagidan ATAYLAB farqli — ESPN haqiqatan shunday beradi.
             'league' => 'English Premier League',
             'round' => 'Matchday 18',
             'venue' => 'Emirates Stadium',
@@ -235,9 +235,7 @@ class MatchImportLockTest extends TestCase
         $this->edit(['home_score' => 3, 'away_score' => 2]);
         $this->import(['homeScore' => 1, 'awayScore' => 1, 'minute' => 77], scores: true);
 
-        $this->assertSame([3, 2, '3-2'], [
-            $this->column('home_score'), $this->column('away_score'), $this->column('score'),
-        ]);
+        $this->assertSame([3, 2], [$this->column('home_score'), $this->column('away_score')]);
         $this->assertSame(77, $this->column('minute'), 'Qulflanmagan maydon ham to\'xtab qoldi.');
     }
 
@@ -251,7 +249,6 @@ class MatchImportLockTest extends TestCase
 
         $this->match->refresh()->load(['homeTeam', 'awayTeam']);
         $this->assertSame('Liverpool', $this->match->displayHomeTeam());
-        $this->assertSame('Liverpool', $this->match->home_team, 'Matn ustuni FK dan ajralib ketdi.');
         $this->assertSame($this->logo('Liverpool'), $this->match->home_team_logo);
         $this->assertSame('Chelsea', $this->match->displayAwayTeam());
         $this->assertSame('2-0', $this->match->score_display);
@@ -298,13 +295,13 @@ class MatchImportLockTest extends TestCase
     {
         return [
             'mehmon' => ['away_team', ['away_team_id' => fn (self $t) => $t->liverpool->id], [],
-                ['away_team_id' => fn (self $t) => $t->liverpool->id, 'away_team' => 'Liverpool', 'away_team_logo' => 'https://logos.test/liverpool.png']],
+                ['away_team_id' => fn (self $t) => $t->liverpool->id, 'away_team_logo' => 'https://logos.test/liverpool.png']],
             'liga' => ['league', ['league_id' => fn (self $t) => $t->cup->id], [],
-                ['league_id' => fn (self $t) => $t->cup->id, 'league' => 'FA Cup', 'season' => '2026']],
+                ['league_id' => fn (self $t) => $t->cup->id, 'season' => '2026']],
             'liga tozalandi' => ['league', ['league_id' => ''], [],
-                ['league_id' => null, 'league' => null, 'season' => null]],
+                ['league_id' => null, 'season' => null]],
             'hisob tozalandi' => ['score', ['home_score' => '', 'away_score' => ''], [],
-                ['home_score' => null, 'away_score' => null, 'score' => null]],
+                ['home_score' => null, 'away_score' => null]],
             'status' => ['status', ['status' => 'postponed'], [], ['status' => 'postponed']],
             'vaqt' => ['kickoff', ['kickoff_at' => '2026-12-26T18:30'], [], ['kickoff_at' => '2026-12-26 18:30:00']],
             'stadion' => ['venue', ['venue' => 'Wembley'], [], ['venue' => 'Wembley']],
@@ -328,10 +325,7 @@ class MatchImportLockTest extends TestCase
 
     public function test_ozgarishsiz_saqlash_hech_narsani_qulflamaydi(): void
     {
-        // Import matn ustunini FK nomidan farqli yozadi; saqlashda u
-        // tekislanadi, lekin bu admin tahriri EMAS.
         $this->import();
-        $this->assertSame('English Premier League', $this->column('league'));
 
         $this->edit();
         $this->assertNull($this->match->locked_fields);
@@ -339,7 +333,7 @@ class MatchImportLockTest extends TestCase
 
         $this->import(['homeScore' => 4, 'awayScore' => 4, 'status' => 'finished', 'venue' => 'Wembley']);
         $this->assertSame(['4-4', 'finished', 'Wembley'], [
-            $this->column('score'), $this->column('status'), $this->column('venue'),
+            $this->match->fresh()->score_display, $this->column('status'), $this->column('venue'),
         ]);
     }
 
@@ -349,21 +343,6 @@ class MatchImportLockTest extends TestCase
 
         $this->assertSame('Yangi matn', $this->match->description);
         $this->assertNull($this->match->locked_fields);
-    }
-
-    /**
-     * Eski yozuv: FK va sonli hisob bo'sh. Forma ularni nom va "1-0" matnidan
-     * o'zi to'ldiradi — admin hech narsa o'zgartirmagan.
-     */
-    public function test_forma_ozi_toldirgan_qiymat_tahrir_hisoblanmaydi(): void
-    {
-        $this->match->update(['home_team_id' => null, 'home_score' => null, 'away_score' => null]);
-
-        $this->edit();
-
-        $this->assertNull($this->match->locked_fields);
-        $this->assertSame($this->arsenal->id, $this->match->home_team_id);
-        $this->assertSame(1, $this->match->home_score);
     }
 
     /**
@@ -378,8 +357,8 @@ class MatchImportLockTest extends TestCase
         $this->submit(['venue' => 'Wembley'] + $form);
 
         $this->assertSame(['venue'], $this->match->locked_fields);
-        $this->assertSame(['2-1', 2, 'finished', '2026-12-26 15:30:00', 'Wembley'], [
-            $this->column('score'), $this->column('home_score'), $this->column('status'),
+        $this->assertSame([2, 1, 'finished', '2026-12-26 15:30:00', 'Wembley'], [
+            $this->column('home_score'), $this->column('away_score'), $this->column('status'),
             $this->column('kickoff_at'), $this->column('venue'),
         ]);
     }
@@ -424,8 +403,8 @@ class MatchImportLockTest extends TestCase
         $this->assertSame(['venue'], $this->match->locked_fields);
 
         $this->import(['homeScore' => 1, 'awayScore' => 1]);
-        $this->assertSame(['1-1', 1, 'Wembley'], [
-            $this->column('score'), $this->column('home_score'), $this->column('venue'),
+        $this->assertSame([1, 1, 'Wembley'], [
+            $this->column('home_score'), $this->column('away_score'), $this->column('venue'),
         ]);
 
         $this->edit(['unlock' => ['venue']]);
@@ -472,6 +451,8 @@ class MatchImportLockTest extends TestCase
     {
         config(['app.api_secret' => 'test-api-secret']);
         $this->edit(['home_team_id' => $this->liverpool->id, 'home_score' => 3, 'away_score' => 2, 'status' => 'postponed']);
+        $this->match->setImportLocks([...$this->match->locked_fields, 'league']);
+        $this->match->save();
         $this->withHeader('Authorization', 'Bearer test-api-secret');
         $url = "/api/v1/matches/{$this->match->id}";
 
@@ -482,13 +463,15 @@ class MatchImportLockTest extends TestCase
         $this->patchJson("{$url}/status", ['status' => 'finished'])->assertOk()
             ->assertJsonPath('status', 'postponed')
             ->assertJsonPath('skipped_locked', ['status']);
-        $this->putJson($url, ['home_team' => 'Arsenal', 'score' => '0-0', 'venue' => 'Wembley'])->assertOk()
-            ->assertJsonPath('skipped_locked', ['home_team', 'score']);
+        $this->putJson($url, ['home_team' => 'Arsenal', 'league' => 'FA Cup', 'score' => '0-0', 'venue' => 'Wembley'])->assertOk()
+            ->assertJsonPath('home_team', 'Liverpool')
+            ->assertJsonPath('league', 'Premier League')
+            ->assertJsonPath('skipped_locked', ['home_team', 'league', 'score']);
 
         $this->match->refresh();
-        $this->assertSame([$this->liverpool->id, 'Liverpool', 3, 2, '3-2', 'postponed', 'Wembley'], [
-            $this->match->home_team_id, $this->match->home_team, $this->match->home_score,
-            $this->match->away_score, $this->match->score, $this->match->status, $this->match->venue,
+        $this->assertSame([$this->liverpool->id, 3, 2, 'postponed', 'Wembley'], [
+            $this->match->home_team_id, $this->match->home_score,
+            $this->match->away_score, $this->match->status, $this->match->venue,
         ]);
     }
 
@@ -501,20 +484,6 @@ class MatchImportLockTest extends TestCase
             ->patchJson("/api/v1/matches/{$this->match->id}/score", ['score' => '2-2'])
             ->assertOk()
             ->assertExactJson(['id' => $this->match->id, 'score' => '2-2', 'status' => 'live']);
-    }
-
-    public function test_fix_logos_qulflangan_logoga_tegmaydi(): void
-    {
-        $this->edit(['home_team_id' => $this->liverpool->id]);
-        $this->match->update(['external_id' => 'sportsdb_1']);
-        Http::fake(['*' => Http::response(['events' => [[
-            'strHomeTeamBadge' => 'https://x.test/h.png', 'strAwayTeamBadge' => 'https://x.test/a.png', 'strLeagueBadge' => null,
-        ]]])]);
-
-        Artisan::call('matches:fix-logos', ['--all' => true]);
-
-        $this->assertSame($this->logo('Liverpool'), $this->column('home_team_logo'));
-        $this->assertSame('https://x.test/a.png', $this->column('away_team_logo'));
     }
 
     public function test_migratsiya_orqaga_qaytadi_va_malumot_saqlanadi(): void

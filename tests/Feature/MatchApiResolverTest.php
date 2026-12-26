@@ -7,6 +7,7 @@ use App\Models\SportMatch;
 use App\Models\SportsCategory;
 use App\Models\Team;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -14,7 +15,7 @@ use Tests\TestCase;
  *
  * ──────────────────── NIMANI HIMOYA QILADI ────────────────────
  * `POST /api/v1/matches` tarixan `home_team` ni MATN sifatida qabul qiladi
- * va u to'g'ridan-to'g'ri `matches.home_team` ustuniga yozilardi. 5.7
+ * va u ilgari `matches.home_team` ustuniga yozilardi. 5.7
  * bo'yicha o'sha ustunlar olib tashlanadi, lekin API shartnomasi
  * BUZILMASLIGI kerak (CLAUDE.md: eski API orqaga moslik uchun ishlaydi).
  *
@@ -236,8 +237,6 @@ class MatchApiResolverTest extends TestCase
         return SportMatch::create([
             'slug' => 'test-match',
             'sports_category_id' => $this->sport->id,
-            'home_team' => 'Arsenal',
-            'away_team' => 'Chelsea',
             'home_team_id' => Team::where('slug', 'arsenal')->value('id'),
             'away_team_id' => Team::where('slug', 'chelsea')->value('id'),
             'status' => 'scheduled',
@@ -285,5 +284,102 @@ class MatchApiResolverTest extends TestCase
 
         $this->assertLessThanOrEqual(255, strlen($slug));
         $this->assertStringEndsWith(now()->format('Y-m-d'), $slug);
+    }
+
+    /* ───────────────── javob shakli ───────────────── */
+
+    /**
+     * Matn ustunlari yo'q, lekin tashqi mijoz ularni o'qiydi. Ehtiyot
+     * qilinmasa `home_team`/`league` o'rnida butun OBYEKT kelardi: Eloquent
+     * `homeTeam` relation'ini xuddi shu kalit bilan chiqaradi.
+     */
+    public function test_javob_eski_matn_kalitlarini_saqlaydi(): void
+    {
+        $expected = ['home_team' => 'Arsenal', 'away_team' => 'Chelsea', 'league' => 'Premier League', 'score' => '2-1'];
+
+        $id = $this->asApi()
+            ->postJson('/api/v1/matches', $this->payload([
+                'home_team' => 'Arsenal FC', 'league' => 'EPL', 'score' => '2 : 1',
+            ]))
+            ->assertCreated()
+            ->assertJson($expected)
+            ->json('id');
+
+        // Ikkinchi match: bitta qatorda lazy-load himoyasi yoqilmaydi, ya'ni
+        // index'dagi unutilgan eager-load (N+1) sezilmasdi.
+        $this->createMatch()->update(['kickoff_at' => now()->subYear()]);
+        $this->asApi()->getJson('/api/v1/matches')->assertOk()
+            ->assertJson(['data' => [$expected, ['score' => null]], 'total' => 2]);
+        $this->asApi()->putJson("/api/v1/matches/{$id}", ['venue' => 'Wembley'])->assertOk()
+            ->assertJson(['venue' => 'Wembley'] + $expected);
+    }
+
+    public function test_hisob_va_liga_yoq_bolsa_null(): void
+    {
+        $this->asApi()->postJson('/api/v1/matches', $this->payload())->assertCreated()
+            ->assertJsonPath('score', null)
+            ->assertJsonPath('league', null);
+    }
+
+    /* ───────────────── hisob matni ───────────────── */
+
+    /** @return array<string, array{0: string, 1: int, 2: int}> */
+    public static function scores(): array
+    {
+        return [
+            'oddiy tire' => ['2-1', 2, 1],
+            'ikki nuqta' => ['3:0', 3, 0],
+            'en dash' => ["2 \u{2013} 2", 2, 2],
+            'em dash' => ["4 \u{2014} 1", 4, 1],
+            'unicode minus' => ["5\u{2212}3", 5, 3],
+            'qavsli izoh' => ['3 - 2 (AET)', 3, 2],
+            'nol-nol' => ['0-0', 0, 0],
+        ];
+    }
+
+    #[DataProvider('scores')]
+    public function test_hisob_formatlari_ajratiladi(string $raw, int $home, int $away): void
+    {
+        $match = $this->createMatch();
+
+        $this->asApi()->patchJson("/api/v1/matches/{$match->id}/score", ['score' => $raw])
+            ->assertOk()
+            ->assertJsonPath('score', "{$home}-{$away}");
+
+        $this->assertSame([$home, $away], [$match->refresh()->home_score, $match->away_score]);
+    }
+
+    /** Matn ustuni yo'q — tanilmagan hisob 200 bilan jimgina yo'qolmasin. */
+    #[DataProvider('badScores')]
+    public function test_tanilmagan_hisob_422(string $raw): void
+    {
+        $match = $this->createMatch();
+        $match->update(['home_score' => 1, 'away_score' => 1]);
+
+        $this->asApi()->patchJson("/api/v1/matches/{$match->id}/score", ['score' => $raw])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('score');
+
+        $this->assertSame('1-1', $match->fresh()->score_display);
+    }
+
+    /** @return list<array{0: string}> */
+    public static function badScores(): array
+    {
+        return [['vs'], ['TBD'], ['? - ?'], ['7'], ['256-0'], ['0-99999']];
+    }
+
+    public function test_null_hisob_va_ligani_tozalaydi(): void
+    {
+        $match = $this->createMatch();
+        $match->update(['home_score' => 1, 'away_score' => 1, 'league_id' => League::sole()->id]);
+
+        $this->asApi()->putJson("/api/v1/matches/{$match->id}", ['score' => null, 'league' => null])
+            ->assertOk()
+            ->assertJsonPath('score', null)
+            ->assertJsonPath('league', null);
+
+        $match->refresh();
+        $this->assertSame([null, null, null], [$match->home_score, $match->away_score, $match->league_id]);
     }
 }

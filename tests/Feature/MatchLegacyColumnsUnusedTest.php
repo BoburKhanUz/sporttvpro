@@ -9,30 +9,21 @@ use App\Models\SportsCategory;
 use App\Models\Stream;
 use App\Models\Team;
 use Database\Seeders\LanguageSeeder;
+use Illuminate\Database\LazyLoadingViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Ommaviy sahifalar eski MATN ustunlarisiz ham ishlashi kerak.
+ * Ommaviy sahifalar jamoa, liga va hisobni FK va sonlardan ko'rsatadi.
  *
  * ──────────────────── NEGA BU TEST BOR ────────────────────
- * `matches` jadvalida ikkita haqiqat manbai yonma-yon turibdi:
- *     home_team / away_team / league / score   ← eski MATN ustunlari
- *     home_team_id / away_team_id / league_id  ← FK lar
- *     home_score / away_score                  ← sonlar
+ * `matches` da ilgari home_team / away_team / league / score MATN ustunlari
+ * bor edi (5.7 da o'chirildi). Endi nomning yagona manbai — relation, ya'ni
+ * har bir sahifa uni eager-load qilishi SHART: unutilsa production'da N+1
+ * so'rov, test va dev'da esa LazyLoadingViolationException.
  *
- * 5.7 — eski ustunlarni olib tashlash. Lekin ularni o'chirishdan oldin
- * sahifalar FK YO'LIDAN ishlashini ISBOTLASH kerak, aks holda ustun
- * yo'qolgach jamoa nomlari JIMGINA g'oyib bo'lardi: `displayHomeTeam()`
- * relation yuklanmagan bo'lsa `null` qaytaradi va bu xato bermaydi.
- *
- * Shu test aynan shuni modellashtiradi: matn ustunlari BO'SHATILADI
- * (ustun hali bor, lekin qiymati yo'q — o'chirilgandan keyingi holatning
- * aynan o'zi) va sahifalar baribir jamoa nomini ko'rsatishi tekshiriladi.
- *
- * Agar bu testlar yashil bo'lsa — ustunlarni o'chirish XAVFSIZ.
- * Agar qizarsa — qaysi sahifa eager-load qilmayotgani ko'rinadi.
+ * Bu testlar qaysi sahifa eager-load qilmayotganini ko'rsatadi va shablonlar
+ * yo'q ustunga qaytib murojaat qilishini to'sadi.
  */
 class MatchLegacyColumnsUnusedTest extends TestCase
 {
@@ -69,11 +60,6 @@ class MatchLegacyColumnsUnusedTest extends TestCase
             'away_score' => 1,
             'status' => 'live',
             'kickoff_at' => now()->subHour(),
-            // Eski matn ustunlari ATAYLAB to'ldiriladi...
-            'home_team' => 'ESKI MATN UY',
-            'away_team' => 'ESKI MATN MEHMON',
-            'league' => 'ESKI MATN LIGA',
-            'score' => '9-9',
         ]);
 
         // ──────────────── IKKINCHI MATCH — KO'R NUQTANI YOPADI ────────────────
@@ -88,7 +74,7 @@ class MatchLegacyColumnsUnusedTest extends TestCase
         $farHome = Team::create(['name' => 'Fulham', 'slug' => 'fulham', 'sports_category_id' => $sport->id]);
         $farAway = Team::create(['name' => 'Brentford', 'slug' => 'brentford', 'sports_category_id' => $sport->id]);
 
-        $far = SportMatch::create([
+        SportMatch::create([
             'slug' => 'fulham-vs-brentford',
             'sports_category_id' => $sport->id,
             'home_team_id' => $farHome->id,
@@ -96,27 +82,16 @@ class MatchLegacyColumnsUnusedTest extends TestCase
             'league_id' => $league->id,
             'status' => 'scheduled',
             'kickoff_at' => now()->addHours(10),
-            'home_team' => 'ESKI MATN UY 2',
-            'away_team' => 'ESKI MATN MEHMON 2',
         ]);
 
-        DB::table('matches')->where('id', $far->id)->update([
-            'home_team' => '', 'away_team' => '', 'league' => '', 'score' => '',
-        ]);
-
-        // ...va darhol BO'SHATILADI. Ustunlar hali bor, lekin qiymatsiz —
-        // ya'ni o'chirilgandan keyingi holatning aynan o'zi.
-        // `DB::table` ATAYLAB: model mutatorlari va observerlari aralashmasin.
-        DB::table('matches')->where('id', $this->match->id)->update([
-            // BO'SH SATR, null emas: `home_team` va `away_team` ustunlari
-            // NOT NULL. Ko'rsatish nuqtai nazaridan farqi yo'q — ikkalasi
-            // ham "qiymat yo'q" degani va `displayHomeTeam()` uni qaytarsa
-            // sahifada bo'shliq ko'rinadi.
-            'home_team' => '',
-            'away_team' => '',
-            'league' => '',
-            'score' => '',
-        ]);
+        // ──────────────── HAR RO'YXATDA KAMIDA IKKI MATCH ────────────────
+        // Laravel lazy-load himoyasini faqat 2+ qator o'qilganda yoqadi. Jonli
+        // va kelgusi ro'yxatda bittadan match bo'lsa, eager-load olib
+        // tashlansa ham relation jim yuklanib, sahifa testlari yashil qolardi
+        // (mutatsiya bilan aniqlandi).
+        foreach (['live' => now()->subMinutes(30), 'scheduled' => now()->addHours(11)] as $status => $kickoffAt) {
+            SportMatch::factory()->inLeague($league)->create(['status' => $status, 'kickoff_at' => $kickoffAt]);
+        }
     }
 
     /**
@@ -133,11 +108,11 @@ class MatchLegacyColumnsUnusedTest extends TestCase
     }
 
     /**
-     * Jamoa nomlari matn ustunisiz ham chiqishi SHART.
+     * Jamoa nomlari chiqishi SHART.
      *
      * @dataProvider pages
      */
-    public function test_sahifa_matn_ustunisiz_jamoa_nomini_korsatadi(string $url): void
+    public function test_sahifa_jamoa_nomini_korsatadi(string $url): void
     {
         $html = $this->get($url)->assertOk()->getContent();
 
@@ -174,7 +149,7 @@ class MatchLegacyColumnsUnusedTest extends TestCase
      * umuman tekshirilmasdi — mutatsiya bilan aniqlandi (uni olib
      * tashlaganimda birorta test qulamadi).
      */
-    public function test_kanal_sahifasi_matn_ustunisiz_ishlaydi(): void
+    public function test_kanal_sahifasi_jamoa_nomini_korsatadi(): void
     {
         $channel = Channel::create([
             'name' => 'beIN Sports',
@@ -191,7 +166,7 @@ class MatchLegacyColumnsUnusedTest extends TestCase
             'is_primary' => true,
         ]);
 
-        $this->match->forceFill(['channel_id' => $channel->id])->save();
+        SportMatch::query()->update(['channel_id' => $channel->id]);
 
         $html = $this->get('/en/channel/bein-sports')->assertOk()->getContent();
 
@@ -199,21 +174,9 @@ class MatchLegacyColumnsUnusedTest extends TestCase
             'ChannelController homeTeam ni eager-load qilmayapti.');
         $this->assertStringContainsString('Chelsea', $html,
             'ChannelController awayTeam ni eager-load qilmayapti.');
-        $this->assertStringNotContainsString('ESKI MATN', $html);
     }
 
-    /** Eski matn hech qayerda ko'rinmasligi kerak (u bo'shatilgan). */
-    public function test_eski_matn_qiymatlari_korinmaydi(): void
-    {
-        foreach (['/en', '/en/matches', '/en/match/arsenal-vs-chelsea'] as $url) {
-            $html = $this->get($url)->assertOk()->getContent();
-
-            $this->assertStringNotContainsString('ESKI MATN', $html,
-                "«{$url}» hamon eski matn ustuniga tayanyapti.");
-        }
-    }
-
-    /** Hisob `home_score`/`away_score` dan yasalishi kerak, `score` matnidan emas. */
+    /** Hisob `home_score`/`away_score` dan yasaladi. */
     public function test_hisob_sonlardan_yasaladi(): void
     {
         $fresh = $this->match->fresh();
@@ -223,8 +186,40 @@ class MatchLegacyColumnsUnusedTest extends TestCase
         $html = $this->get('/en/match/arsenal-vs-chelsea')->assertOk()->getContent();
 
         $this->assertStringContainsString('2-1', $html);
-        // "9-9" — bo'shatilgan `score` ustunidagi qiymat edi.
-        $this->assertStringNotContainsString('9-9', $html);
+    }
+
+    /**
+     * Yuklanmagan relation BALAND OVOZDA yiqilsin. Zaxira qiymat ("TBD", null)
+     * qaytarsa, eager-load unutilgan sahifa yashil test ostida noto'g'ri
+     * ma'lumot ko'rsatardi.
+     *
+     * RO'YXAT ATAYLAB: Laravel himoyani faqat 2+ qator o'qilganda yoqadi,
+     * bitta o'qilgan modelda relation jim yuklanadi (N+1 bo'lmagani uchun).
+     */
+    public function test_yuklanmagan_relation_jim_otmaydi(): void
+    {
+        $match = SportMatch::orderBy('id')->get()->first();
+
+        foreach (['displayHomeTeam', 'displayAwayTeam', 'displayLeague'] as $method) {
+            try {
+                $value = $match->{$method}();
+                $this->fail("{$method}() yuklanmagan relation bilan qaytardi: ".var_export($value, true));
+            } catch (LazyLoadingViolationException $e) {
+                $this->assertSame(SportMatch::class, $e->model);
+            }
+        }
+    }
+
+    /**
+     * Deploy oynasi: kesh'da (`home.matches`) hali matn atributli eski model
+     * bor. `league` atributi relation'dan ustun tursa sahifa 500 berardi.
+     */
+    public function test_keshdagi_eski_model_liga_nomini_buzmaydi(): void
+    {
+        $match = $this->match->fresh('league');
+        $match->setRawAttributes(['league' => 'ESKI MATN'] + $match->getAttributes());
+
+        $this->assertSame('Premier League', $match->displayLeague());
     }
 
     /** Liga nomi ham FK dan kelishi kerak. */
@@ -238,8 +233,8 @@ class MatchLegacyColumnsUnusedTest extends TestCase
     /**
      * Shablonlarda xom matn ustuniga murojaat QAYTIB PAYDO BO'LMASIN.
      *
-     * Yangi sahifa qo'shilganda oson unutiladi, natijada o'sha sahifa
-     * ustunlar o'chirilgach bo'shab qoladi.
+     * Yangi sahifa qo'shilganda oson unutiladi. Ustun yo'q: dev'da xato
+     * chiqadi, production'da esa o'sha joy jimgina bo'sh qoladi.
      */
     public function test_ommaviy_shablonlarda_xom_ustun_qolmagan(): void
     {
@@ -273,8 +268,8 @@ class MatchLegacyColumnsUnusedTest extends TestCase
         }
 
         $this->assertSame([], $offenders, implode("\n", [
-            'Quyidagi shablonlar eski MATN ustuniga murojaat qilyapti.',
-            'Ular ustunlar o\'chirilgach bo\'shab qoladi — displayHomeTeam() /',
+            'Quyidagi shablonlar o\'chirilgan MATN ustuniga murojaat qilyapti.',
+            'Production\'da u joy bo\'sh chiqadi — displayHomeTeam() /',
             'displayAwayTeam() / displayLeague() / score_display ishlating:',
             ...array_map(fn ($f) => "  · {$f}", $offenders),
         ]));

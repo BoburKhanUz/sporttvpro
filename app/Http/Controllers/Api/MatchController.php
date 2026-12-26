@@ -11,9 +11,11 @@ use Illuminate\Support\Str;
 
 class MatchController extends Controller
 {
+    private const RELATIONS = ['sport', 'primaryChannel', 'homeTeam', 'awayTeam', 'league'];
+
     public function index(Request $request): JsonResponse
     {
-        $query = SportMatch::with(['sport', 'primaryChannel'])
+        $query = SportMatch::with(self::RELATIONS)
             ->orderByDesc('kickoff_at');
 
         if ($request->has('status')) {
@@ -24,7 +26,8 @@ class MatchController extends Controller
             $query->whereDate('kickoff_at', $request->date);
         }
 
-        $matches = $query->paginate($request->integer('per_page', 20));
+        $matches = $query->paginate($request->integer('per_page', 20))
+            ->through($this->present(...));
 
         return response()->json($matches);
     }
@@ -58,7 +61,7 @@ class MatchController extends Controller
 
         $match = SportMatch::create($validated);
 
-        return response()->json($match->load('sport', 'primaryChannel'), 201);
+        return response()->json($this->present($match->load(self::RELATIONS)), 201);
     }
 
     public function update(Request $request, SportMatch $match, MatchInputResolver $resolver): JsonResponse
@@ -84,7 +87,7 @@ class MatchController extends Controller
 
         $match->update($validated);
 
-        return response()->json([...$match->fresh('sport', 'primaryChannel')->toArray(), ...$skipped]);
+        return response()->json([...$this->present($match->fresh(self::RELATIONS)), ...$skipped]);
     }
 
     public function updateScore(Request $request, SportMatch $match, MatchInputResolver $resolver): JsonResponse
@@ -96,13 +99,11 @@ class MatchController extends Controller
 
         [$validated, $skipped] = $this->withoutLocked($validated, $match);
 
-        // "2-1" matni home_score/away_score sonlariga ham yoziladi —
-        // `score` ustuni olib tashlangach shular haqiqat manbai bo'ladi.
         $validated = $resolver->resolve($validated, $match);
 
         $match->update($validated);
 
-        return response()->json(['id' => $match->id, 'score' => $match->score, 'status' => $match->status, ...$skipped]);
+        return response()->json(['id' => $match->id, 'score' => $match->score_display, 'status' => $match->status, ...$skipped]);
     }
 
     public function updateStatus(Request $request, SportMatch $match): JsonResponse
@@ -116,6 +117,27 @@ class MatchController extends Controller
         $match->update($validated);
 
         return response()->json(['id' => $match->id, 'status' => $match->status, ...$skipped]);
+    }
+
+    /**
+     * Javobning TARIXIY shakli: `home_team`, `away_team`, `league`, `score` —
+     * matn. Bazada bu ustunlar yo'q, lekin tashqi mijozlar ularni o'qiydi.
+     *
+     * Usiz mijoz `score` ni umuman topolmasdi, `home_team` va `league` o'rnida
+     * esa satr emas, butun jamoa/liga OBYEKTI kelardi: Eloquent `homeTeam`
+     * relation'ini aynan `home_team` kaliti bilan chiqaradi.
+     *
+     * @return array<string, mixed>
+     */
+    private function present(SportMatch $match): array
+    {
+        return [
+            ...$match->toArray(),
+            'home_team' => $match->displayHomeTeam(),
+            'away_team' => $match->displayAwayTeam(),
+            'league' => $match->displayLeague(),
+            'score' => $match->score_display,
+        ];
     }
 
     /**

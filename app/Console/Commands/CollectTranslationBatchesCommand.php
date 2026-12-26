@@ -43,8 +43,8 @@ class CollectTranslationBatchesCommand extends Command
 
     /**
      * Artisan buyruq nusxasini qayta ishlatadi — holat tozalanmasa hisoblagichlar
-     * qo'shilib ketadi va hisobot yolg'on bo'ladi (`teams:backfill` da aynan
-     * shu xato jonli sinovda topilgan).
+     * qo'shilib ketadi va hisobot yolg'on bo'ladi (aynan shu
+     * xato boshqa buyruqda jonli sinovda topilgan).
      */
     private function resetState(): void
     {

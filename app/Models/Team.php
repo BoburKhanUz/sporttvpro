@@ -109,7 +109,7 @@ class Team extends Model
     /* ── Nom bo'yicha moslashtirish ── */
 
     /**
-     * Matn ko'rinishidagi jamoa nomini (eski `matches.home_team` yoki ESPN javobi)
+     * Matn ko'rinishidagi jamoa nomini (API so'rovi yoki ESPN javobi)
      * `teams` yozuviga bog'laydi. Uch bosqichda qidiradi:
      *   1) aniq nom / qisqa nom
      *   2) `aliases` JSON ichidan (Postgres: jsonb @>)
