@@ -11,10 +11,9 @@ use Illuminate\Validation\ValidationException;
  * Tashqi so'rovdagi jamoa/liga NOMLARINI FK larga aylantiradi.
  *
  * ──────────────────── NEGA KERAK ────────────────────
- * `POST /api/v1/matches` tarixan `home_team` ni MATN sifatida qabul
- * qiladi va u to'g'ridan-to'g'ri `matches.home_team` ustuniga yozilardi.
- * 5.7 bo'yicha o'sha matn ustunlari olib tashlanadi, lekin API shartnomasi
- * BUZILMASLIGI kerak (CLAUDE.md: eski API orqaga moslik uchun ishlaydi).
+ * `POST /api/v1/matches` tarixan `home_team`, `league` va `score` ni MATN
+ * sifatida qabul qiladi. Bazada bunday ustunlar endi yo'q (ROADMAP 5.7),
+ * lekin API shartnomasi BUZILMASLIGI kerak.
  *
  * Yechim: API hamon nom qabul qiladi, lekin bu qatlam uni `teams` va
  * `leagues` yozuvlariga bog'laydi.
@@ -37,9 +36,9 @@ class MatchInputResolver
      * Nomlarni FK larga aylantiradi.
      *
      * Kirish massivida `home_team` / `away_team` / `league` bo'lsa, ular
-     * mos `*_id` kalitlariga almashtiriladi. Nom maydonlari natijada
-     * QOLDIRILADI — chaqiruvchi ularni o'zi hal qiladi (o'tish davrida
-     * eski ustunlar hali to'ldirilishi mumkin).
+     * mos `*_id` kalitlariga, `score` esa `home_score`/`away_score` ga
+     * almashtiriladi. Matn kalitlari natijadan OLIB TASHLANADI — ular ustun
+     * emas va modelga berilsa jimgina tashlab yuborilardi.
      *
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
@@ -79,7 +78,12 @@ class MatchInputResolver
         if (array_key_exists('league', $input)) {
             $leagueName = trim((string) $input['league']);
 
-            if ($leagueName !== '') {
+            // `league: null` — ligani olib tashlash so'rovi. Ilgari u matn
+            // ustunini tozalardi; e'tiborsiz qoldirsak 200 qaytib, hech narsa
+            // o'zgarmasdi.
+            if ($leagueName === '') {
+                $input['league_id'] = null;
+            } else {
                 $league = $this->matchLeague($leagueName, $sportId);
 
                 if ($league === null) {
@@ -95,18 +99,11 @@ class MatchInputResolver
             }
         }
 
-        // "2-1" matnini sonlarga ajratamiz — `score` ustuni ketganda ham
-        // API shu formatni qabul qilaverishi kerak.
-        if (array_key_exists('score', $input) && filled($input['score'])) {
-            [$home, $away] = $this->parseScore((string) $input['score']);
-
-            if ($home !== null) {
-                $input['home_score'] = $home;
-                $input['away_score'] = $away;
-            }
+        if (array_key_exists('score', $input)) {
+            [$input['home_score'], $input['away_score']] = $this->parseScore($input['score']);
         }
 
-        return $input;
+        return array_diff_key($input, array_flip(['home_team', 'away_team', 'league', 'score']));
     }
 
     /**
@@ -129,14 +126,26 @@ class MatchInputResolver
     }
 
     /**
-     * "2-1", "2 : 1", "115 - 122" → [2, 1].
+     * "2-1", "2 : 1", "115 - 122" → [2, 1]. Bo'sh qiymat hisobni tozalaydi.
+     *
+     * Tanilmagan matn ("TBD") ilgari `score` ustunida saqlanib qolardi. Endi uni
+     * qo'yadigan joy yo'q — e'tiborsiz qoldirish o'rniga 422 beramiz.
      *
      * @return array{0: ?int, 1: ?int}
+     *
+     * @throws ValidationException
      */
-    private function parseScore(string $score): array
+    private function parseScore(?string $score): array
     {
-        if (! preg_match('/(\d+)\D+(\d+)/', $score, $m)) {
+        if (blank($score)) {
             return [null, null];
+        }
+
+        // 255 — ustun unsignedTinyInteger, admin formasidagi chegara bilan bir xil
+        if (! preg_match('/(\d+)\D+(\d+)/', $score, $m) || max((int) $m[1], (int) $m[2]) > 255) {
+            throw ValidationException::withMessages([
+                'score' => ["Hisob tanilmadi: «{$score}». Kutilgan ko'rinish: 2-1."],
+            ]);
         }
 
         return [(int) $m[1], (int) $m[2]];

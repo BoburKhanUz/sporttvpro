@@ -292,26 +292,6 @@ class ComputedProviderTest extends TestCase
         $this->assertSame(1, $rows['Alfa']->goalsFor);
     }
 
-    #[Test]
-    public function it_reads_legacy_score_text_when_score_columns_are_empty(): void
-    {
-        $league = League::factory()->create(['current_season' => self::SEASON]);
-        $teams = $this->teams(['Alfa', 'Beta']);
-
-        SportMatch::factory()
-            ->inLeague($league)
-            ->between($teams['Alfa'], $teams['Beta'])
-            ->legacyScore('2-1')
-            ->create();
-
-        $rows = $this->standings($league);
-
-        $this->assertSame(2, $rows['Alfa']->goalsFor);
-        $this->assertSame(1, $rows['Alfa']->goalsAgainst);
-        $this->assertSame(3, $rows['Alfa']->points);
-        $this->assertSame(0, $rows['Beta']->points);
-    }
-
     /* ───────────────────────────── (5) form maydoni ─────────────────────── */
 
     #[Test]
@@ -443,18 +423,16 @@ class ComputedProviderTest extends TestCase
 
         $this->play($league, $teams['Alfa'], $teams['Beta'], 1, 0);
 
-        // Faqat eski matn ustunlari to'ldirilgan (FK yo'q) — backfill bajarilmagan holat
+        // Jamoalari hali noma'lum (masalan, pley-off juftligi)
         SportMatch::factory()->inLeague($league)->finished(5, 0)->create([
             'home_team_id' => null,
             'away_team_id' => null,
-            'home_team' => 'Ghost Home',
-            'away_team' => 'Ghost Away',
         ]);
 
         $rows = $this->standings($league);
 
         $this->assertCount(2, $rows);
-        $this->assertArrayNotHasKey('Ghost Home', $rows);
+        $this->assertEqualsCanonicalizing(['Alfa', 'Beta'], array_keys($rows));
     }
 
     #[Test]

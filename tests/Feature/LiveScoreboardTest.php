@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AnalyticsEvent;
 use App\Models\SportMatch;
+use App\Models\Team;
 use App\Services\Live\LiveScoreboard;
 use Database\Seeders\LanguageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,9 +30,11 @@ class LiveScoreboardTest extends TestCase
         static $n = 0;
         $n++;
 
-        return SportMatch::create(array_merge([
-            'home_team' => "Home {$n}",
-            'away_team' => "Away {$n}",
+        // FK ATAYLAB: jamoasiz o'yinda Eloquent eager-load so'rovini umuman
+        // yubormaydi va undagi xato ustun nomi sezilmay qoladi.
+        return SportMatch::factory()->create(array_merge([
+            'home_team_id' => Team::factory()->named("Home {$n}"),
+            'away_team_id' => Team::factory()->named("Away {$n}"),
             'slug' => "match-{$n}",
             'status' => 'scheduled',
             'kickoff_at' => now()->addHours(2),
@@ -55,6 +58,8 @@ class LiveScoreboardTest extends TestCase
         $this->assertSame([], $payload['upcoming']);
 
         $row = $payload['live'][0];
+        $this->assertStringStartsWith('Home ', $row['home']);
+        $this->assertStringStartsWith('Away ', $row['away']);
         $this->assertSame(2, $row['home_score']);
         $this->assertSame(1, $row['away_score']);
         $this->assertSame(67, $row['minute']);
@@ -198,8 +203,8 @@ class LiveScoreboardTest extends TestCase
         $this->seed(LanguageSeeder::class);
 
         $this->match([
-            'home_team' => 'Arsenal',
-            'away_team' => 'Chelsea',
+            'home_team_id' => Team::factory()->named('Arsenal'),
+            'away_team_id' => Team::factory()->named('Chelsea'),
             'status' => 'live',
             'home_score' => 2,
             'away_score' => 1,

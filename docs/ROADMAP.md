@@ -19,13 +19,13 @@
 | **2** Normallashtirish | ✅ Yakunlandi | Migratsiya, modellar, backfill |
 | **3** Turnir jadvallari | ✅ Yakunlandi | 16 liga jonli sinxronlangan, 376 qator |
 | **4** Match sahifasi | ✅ Yakunlandi | Ma'lumot + forma/H2H/sostav/voqealar/translyatsiya |
-| **5** Jamoalar | 🟡 Deyarli | Sahifa, sitemap, backfill 100% ✅ · **5.3/5.4** (o'yinchi, bombardir), **5.5**, **5.7** (ustunlarni o'chirish) qoldi |
+| **5** Jamoalar | 🟡 Deyarli | Sahifa, sitemap, backfill 100% ✅ · **5.3/5.4** (o'yinchi, bombardir), **5.5** qoldi |
 | **6** Live tajriba | ✅ Yakunlandi | Skorbord + API + kesh; `activeViewers` P-6 ham hal bo'ldi |
 | **7** Kontent mashinasi | ✅ Yakunlandi | Tarjima, parallel parse, RSS manbalar DB'da + admin UI |
 | **8** Monitoring, CI | ✅ Yakunlandi | Dead-man switch, Telegram, GitHub Actions |
 | **9–10** | ⬜ Boshlanmagan | Audit qoldiqlari, foydalanuvchi funksiyalari |
 
-**Testlar: 548/548 o'tadi** (2351 assert). Boshlanishida 2 ta default `ExampleTest` edi.
+**Testlar: 537 ta** (DNS yo'q muhitda 1 tasi o'tkazib yuboriladi). Boshlanishida 2 ta default `ExampleTest` edi.
 CI: `.github/workflows/ci.yml` — pint, 8.2/8.3 testlar, Postgres migratsiya+rollback+testlar,
 Vite build, `composer audit`.
 
@@ -313,11 +313,11 @@ Schema::table('matches', function (Blueprint $table) {
 });
 ```
 
-> Eski `home_team` / `away_team` / `league` / `score` matn ustunlari **saqlanib qoladi** — bosqichma-bosqich o'tish uchun. Faza 5 oxirida olib tashlanadi.
+> Eski `home_team` / `away_team` / `league` / `score` matn ustunlari o'tish davrida saqlangan edi, **5.7 da o'chirildi**.
 
 ### 2.4 Backfill
-- [ ] `teams:backfill` — mavjud `matches` dagi noyob jamoa nomlaridan `teams` yaratish, `aliases` orqali fuzzy moslashtirish, keyin `home_team_id`/`away_team_id` to'ldirish
-- [ ] `matches:split-scores` — `"2-1"` → `home_score=2, away_score=1`
+- [x] `teams:backfill` (vazifasi tugagach 5.7 da o'chirildi) — mavjud `matches` dagi noyob jamoa nomlaridan `teams` yaratish, `aliases` orqali fuzzy moslashtirish, keyin `home_team_id`/`away_team_id` to'ldirish
+- [x] `matches:split-scores` (5.7 da o'chirildi) — `"2-1"` → `home_score=2, away_score=1`
 - [ ] `leagues:import` — `config/match_sources.php` dan `leagues` jadvaliga ko'chirish
 
 ### 2.5 Yo'l-yo'lakay tuzatiladigan auditdagi xatolar
@@ -428,12 +428,10 @@ ESPN `summary` endpointi hammasini bepul beradi (yuqorida tasdiqlangan).
 - [ ] **5.4** `top_scorers` — bombardirlar ro'yxati (`/standings/{league}/scorers`)
 - [ ] **5.5** Jamoa bo'yicha yangiliklar (teglar orqali)
 - [x] **5.6** `sitemap-teams.xml`
-- [~] **5.7** 🟡 ZARUR SHART BAJARILDI — backfill 100% (206/206 match, league_id 0 null).
-      Admin match formasi FK ga o'tdi (select + ikkita son, qidiruv `whereHas`).
-      Ustunlarning O'ZI hali turibdi: admin ularga FK dan nusxa yozadi
-      (`Admin/MatchController::withLegacyColumns()`), slug/API/buyruqlar va
-      testlar hali o'qiydi. O'chirish bir marta urinib qaytarilgan — avval
-      testlar matn ustunlaridan tozalansin.
+- [x] **5.7** `matches` dan eski matn ustunlari (`home_team`, `away_team`, `league`,
+      `score`) o'chirildi. Nom faqat FK dan, hisob faqat ikkita sondan. API matn
+      shaklini saqlaydi. Migratsiya FK siz matn qolgan bo'lsa to'xtaydi — ma'lumot
+      jimgina yo'qolmaydi; `down()` matnni FK dan qayta tiklaydi.
 
 > Jamoa sahifalari — ikkinchi eng katta SEO manbai. "Arsenal o'yinlari", "Реал Мадрид расписание".
 

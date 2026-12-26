@@ -298,4 +298,38 @@ class StandingsFlowTest extends TestCase
         $response->assertHeader('Content-Type', 'application/xml');
         $response->assertSee('/en/standings/premier-league', false);
     }
+
+    /**
+     * Seeder'dagi aliaslar jonli bazada UCHRAGAN nomlarni qoplashi kerak.
+     *
+     * Bu nomlar TheSportsDB davridan qolgan va jonli bazada aynan shu
+     * ko'rinishda topilgan.
+     */
+    public function test_seeder_eski_nomlarni_qoplaydi(): void
+    {
+        $this->seed(LeaguesSeeder::class);
+
+        $legacyNames = [
+            'English Premier League' => 'premier-league',
+            'Spanish La Liga' => 'la-liga',
+            'German Bundesliga' => 'bundesliga',
+            'Italian Serie A' => 'serie-a',
+            'French Ligue 1' => 'ligue-1',
+            // Bu ikkisi alias talab qilmaydi — nomlari aynan mos keladi,
+            // lekin ligalar jadvalida BO'LISHI shart.
+            'UEFA Champions League' => 'uefa-champions-league',
+            'UEFA Europa League' => 'uefa-europa-league',
+        ];
+
+        foreach ($legacyNames as $legacy => $expectedSlug) {
+            $league = League::where('slug', $expectedSlug)->first();
+
+            $this->assertNotNull($league, "Liga yo'q: {$expectedSlug}");
+
+            $matches = $league->name === $legacy
+                || in_array($legacy, (array) $league->aliases, true);
+
+            $this->assertTrue($matches, "«{$legacy}» → {$expectedSlug} ga bog'lanmaydi.");
+        }
+    }
 }

@@ -90,7 +90,7 @@
                 </select>
             </div>
             <div>
-                @include('admin.matches._score-inputs', ['home' => $match->home_score_display, 'away' => $match->away_score_display])
+                @include('admin.matches._score-inputs', ['home' => $match->home_score, 'away' => $match->away_score])
             </div>
             <label class="flex items-center gap-2 cursor-pointer pt-7">
                 <input type="hidden" name="is_featured" value="0">

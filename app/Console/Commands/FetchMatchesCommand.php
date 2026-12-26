@@ -77,7 +77,7 @@ class FetchMatchesCommand extends Command
     /**
      * Buyruq nusxasi Artisan tomonidan QAYTA ISHLATILADI — bitta jarayonda
      * ikkinchi chaqiruvda oldingi holat qolib ketadi va hisobot yolg'on
-     * bo'ladi. `teams:backfill` da aynan shu xato jonli sinovda topilgan.
+     * bo'ladi. Aynan shu xato jonli sinovda topilgan.
      */
     private function resetState(): void
     {

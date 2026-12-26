@@ -208,7 +208,7 @@ class StandingsCommandsTest extends TestCase
         $a = Team::factory()->create(['name' => 'Away FC', 'sports_category_id' => $league->sports_category_id]);
         SportMatch::factory()->create([
             'league_id' => $league->id, 'home_team_id' => $h->id, 'away_team_id' => $a->id,
-            'home_score' => 2, 'away_score' => 1, 'score' => '2-1',
+            'home_score' => 2, 'away_score' => 1,
             'status' => 'finished', 'season' => '2026-2027',
         ]);
 
@@ -229,7 +229,7 @@ class StandingsCommandsTest extends TestCase
         $a = Team::factory()->create(['sports_category_id' => $league->sports_category_id]);
         SportMatch::factory()->create([
             'league_id' => $league->id, 'home_team_id' => $h->id, 'away_team_id' => $a->id,
-            'home_score' => 2, 'away_score' => 1, 'score' => '2-1',
+            'home_score' => 2, 'away_score' => 1,
             'status' => 'finished', 'season' => '2026-2027',
         ]);
         Standing::create([
@@ -261,7 +261,7 @@ class StandingsCommandsTest extends TestCase
         $a = Team::factory()->create(['sports_category_id' => $league->sports_category_id]);
         SportMatch::factory()->create([
             'league_id' => $league->id, 'home_team_id' => $h->id, 'away_team_id' => $a->id,
-            'home_score' => 2, 'away_score' => 1, 'score' => '2-1',
+            'home_score' => 2, 'away_score' => 1,
             'status' => 'finished', 'season' => '2026-2027',
         ]);
         Standing::create([
@@ -308,7 +308,7 @@ class StandingsCommandsTest extends TestCase
         $a = Team::factory()->create(['sports_category_id' => $league->sports_category_id]);
         SportMatch::factory()->create([
             'league_id' => $league->id, 'home_team_id' => $h->id, 'away_team_id' => $a->id,
-            'home_score' => 2, 'away_score' => 1, 'score' => '2-1',
+            'home_score' => 2, 'away_score' => 1,
             'status' => 'finished', 'season' => '2026-2027',
         ]);
         Cache::put('standings.index', 'eski', 600);
@@ -369,7 +369,7 @@ class StandingsCommandsTest extends TestCase
         $a = Team::factory()->create(['sports_category_id' => $league->sports_category_id]);
         SportMatch::factory()->create([
             'league_id' => $league->id, 'home_team_id' => $h->id, 'away_team_id' => $a->id,
-            'home_score' => 2, 'away_score' => 1, 'score' => '2-1',
+            'home_score' => 2, 'away_score' => 1,
             'status' => 'finished', 'season' => '2026-2027',
         ]);
 

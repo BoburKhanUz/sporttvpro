@@ -22,9 +22,8 @@ use Illuminate\Support\Collection;
  * yubormaydi — demak rate limit, timeout va parse xatosi ham yo'q.
  *
  * MANBA: faqat `status = 'finished'` va hisobi bor o'yinlar. Jamoalar FAQAT
- * `home_team_id` / `away_team_id` FK'lari orqali olinadi — eski matn ustunlar
- * ("Arsenal" vs "Arsenal FC" muammosi) ishlatilmaydi. Demak `teams:backfill`
- * bajarilmagan bo'lsa jadval bo'sh chiqadi, bu kutilgan holat.
+ * `home_team_id` / `away_team_id` FK'lari orqali olinadi; jamoasi hali
+ * noma'lum (FK null) o'yin hisobga olinmaydi.
  *
  * MAVSUM: `matches.season` ustuni bo'yicha qat'iy filtrlanadi. Mavsumi
  * to'ldirilmagan eski qatorlar hisobga OLINMAYDI — aks holda bir necha mavsum
@@ -158,10 +157,6 @@ class ComputedProvider implements SportsDataProvider
     /**
      * Hisoblashga kiradigan o'yinlar: shu liga, shu mavsum, tugagan,
      * ikkala jamoasi FK orqali bog'langan va hisobi bor.
-     *
-     * Hisob ikki joyda bo'lishi mumkin: yangi `home_score`/`away_score`
-     * ustunlari yoki eski `score` matni ("2-1"). Ikkalasini ham qabul qilamiz,
-     * o'qishda esa `home_score_display` accessor'i farqni yashiradi.
      */
     protected function finishedMatchesQuery(League $league, string $season): Builder
     {
@@ -171,14 +166,8 @@ class ComputedProvider implements SportsDataProvider
             ->where('status', FixtureData::STATUS_FINISHED)
             ->whereNotNull('home_team_id')
             ->whereNotNull('away_team_id')
-            ->where(fn (Builder $q) => $q
-                ->where(fn (Builder $scored) => $scored
-                    ->whereNotNull('home_score')
-                    ->whereNotNull('away_score'))
-                ->orWhere(fn (Builder $legacy) => $legacy
-                    ->whereNotNull('score')
-                    ->where('score', '!=', ''))
-            );
+            ->whereNotNull('home_score')
+            ->whereNotNull('away_score');
     }
 
     /**
@@ -206,8 +195,8 @@ class ComputedProvider implements SportsDataProvider
                 continue;
             }
 
-            $homeScore = $match->home_score_display;
-            $awayScore = $match->away_score_display;
+            $homeScore = $match->home_score;
+            $awayScore = $match->away_score;
 
             if ($homeScore === null || $awayScore === null) {
                 continue;
@@ -711,28 +700,25 @@ class ComputedProvider implements SportsDataProvider
         return null;
     }
 
-    /** SportMatch → FixtureData. Jamoa nomlari FK'dan, bo'lmasa eski matndan. */
+    /** SportMatch → FixtureData. homeTeam/awayTeam eager-load qilingan bo'lishi shart. */
     private function toFixture(SportMatch $match, League $league): FixtureData
     {
-        $home = $match->relationLoaded('homeTeam') ? $match->getRelation('homeTeam') : null;
-        $away = $match->relationLoaded('awayTeam') ? $match->getRelation('awayTeam') : null;
-
         $status = FixtureData::isValidStatus((string) $match->status)
             ? (string) $match->status
             : FixtureData::normalizeStatus($match->status, null, $match->kickoff_at);
 
         return new FixtureData(
             externalId: $match->external_id ?: 'local:'.$match->getKey(),
-            homeTeamName: (string) ($match->displayHomeTeam() ?? ''),
-            awayTeamName: (string) ($match->displayAwayTeam() ?? ''),
-            homeTeamLogo: $match->home_team_logo ?: $home?->logo,
-            awayTeamLogo: $match->away_team_logo ?: $away?->logo,
+            homeTeamName: $match->displayHomeTeam(),
+            awayTeamName: $match->displayAwayTeam(),
+            homeTeamLogo: $match->home_team_logo ?: $match->homeTeam?->logo,
+            awayTeamLogo: $match->away_team_logo ?: $match->awayTeam?->logo,
             kickoffAt: ($match->kickoff_at ?? now())->copy()->utc(),
             status: $status,
-            homeScore: $match->home_score_display,
-            awayScore: $match->away_score_display,
+            homeScore: $match->home_score,
+            awayScore: $match->away_score,
             minute: $match->minute,
-            league: $match->displayLeague() ?? $league->name,
+            league: $league->name,
             round: $match->round,
             venue: $match->venue,
             season: $match->season ?? $league->current_season,

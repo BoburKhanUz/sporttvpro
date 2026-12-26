@@ -12,9 +12,9 @@ use Illuminate\Support\Str;
  * ESPN manbasi: `/scoreboard?dates=YYYYMMDD` → `events[].competitions[0]`
  * (`competitors[]`, `status.type.state`, `status.displayClock`, `venue`, `season`).
  *
- * Bu DTO `matches` jadvalining MATN ustunlariga (home_team, away_team, league)
- * mos keladi; FK'lar (league_id, home_team_id, away_team_id, sports_category_id)
- * sinxron komandasida Team::matchByName() orqali hal qilinadi.
+ * Jamoa va liga bu yerda faqat NOM: provider bizning ID larni bilmaydi. FK'lar
+ * (league_id, home_team_id, away_team_id, sports_category_id) sinxron
+ * komandasida Team::matchByName() orqali hal qilinadi.
  */
 final readonly class FixtureData
 {
@@ -87,7 +87,7 @@ final readonly class FixtureData
         // Faqat $status === 'live' bo'lganda ma'noga ega.
         public ?int $minute = null,
 
-        // Liga nomi — matn: "Premier League". Eski `matches.league` ustuni uchun;
+        // Liga nomi — matn: "Premier League". Bazaga YOZILMAYDI;
         // FK (league_id) chaqiruvchi tomonda qo'yiladi.
         public ?string $league = null,
 
@@ -107,10 +107,8 @@ final readonly class FixtureData
      * Kalitlar `matches` jadvalining ustun nomlari bilan BIR XIL.
      *
      * Bu yerda YO'Q (chaqiruvchi qo'shadi): external_source, sports_category_id,
-     * league_id, home_team_id, away_team_id, channel_id, slug.
-     *
-     * Eski `score` matn ustuni ham to'ldiriladi — bosqichma-bosqich o'tish uchun
-     * (view'lar hali o'sha ustunni o'qiydi, Faza 5 oxirida olib tashlanadi).
+     * league_id, home_team_id, away_team_id, channel_id, slug. Jamoa va liga
+     * nomlari ham yo'q: ular `teams`/`leagues` da turadi, matchda faqat FK.
      *
      * @return array<string, int|string|CarbonInterface|null>
      */
@@ -118,15 +116,11 @@ final readonly class FixtureData
     {
         return [
             'external_id' => $this->externalId,
-            'home_team' => $this->homeTeamName,
-            'away_team' => $this->awayTeamName,
             'home_team_logo' => $this->homeTeamLogo,
             'away_team_logo' => $this->awayTeamLogo,
-            'league' => $this->league,
             'venue' => $this->venue,
             'kickoff_at' => $this->kickoffAt,
             'status' => $this->status,
-            'score' => $this->scoreText(),
             'home_score' => $this->homeScore,
             'away_score' => $this->awayScore,
             'season' => $this->season,
@@ -145,14 +139,13 @@ final readonly class FixtureData
     {
         return [
             'status' => $this->status,
-            'score' => $this->scoreText(),
             'home_score' => $this->homeScore,
             'away_score' => $this->awayScore,
             'minute' => $this->minute,
         ];
     }
 
-    /** Eski `matches.score` ustuni uchun "2-1"; hisob yo'q bo'lsa null. */
+    /** Buyruq chiqishi uchun "2-1"; hisob yo'q bo'lsa null. */
     public function scoreText(): ?string
     {
         return $this->hasScore() ? $this->homeScore.'-'.$this->awayScore : null;

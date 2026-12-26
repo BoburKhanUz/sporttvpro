@@ -110,14 +110,10 @@ class AdminMatchFormTest extends TestCase
         $this->assertMatchesRegularExpression('/3\s*[-–:]\s*2/u', strip_tags($html), 'Yangi hisob chiqmadi.');
     }
 
-    /** Admin tahriri ikkala manbani bir xil qiladi, shuning uchun bu yerda ular ATAYLAB farqli. */
     public function test_match_sahifasi_sarlavhasi_ham_fk_dan_olinadi(): void
     {
-        $this->match->update(['home_team' => 'ESKI UY', 'away_team' => 'ESKI MEHMON']);
-
         $this->get('/en/match/test-match')->assertOk()
-            ->assertSee('<title>Arsenal vs Chelsea', false)
-            ->assertDontSee('ESKI');
+            ->assertSee('<title>Arsenal vs Chelsea', false);
     }
 
     /** Kesh avval ESKI qiymat bilan to'ldiriladi — invalidatsiya ham sinaladi. */
@@ -153,18 +149,6 @@ class AdminMatchFormTest extends TestCase
         $this->get('/en/match/test-match')->assertOk()
             ->assertViewHas('miniStandings', fn ($groups) => $groups->flatten(1)
                 ->pluck('team_id')->contains($this->liverpool->id));
-    }
-
-    /** Matn ustunlari hali o'qiladi (slug, API) — ikki manba ajralib ketmasin. */
-    public function test_eski_matn_ustunlari_fk_bilan_bir_xil_qoladi(): void
-    {
-        $this->save(['home_team_id' => $this->liverpool->id, 'home_score' => 3, 'away_score' => 2]);
-
-        $this->match->refresh();
-        $this->assertSame('Liverpool', $this->match->home_team);
-        $this->assertSame('Chelsea', $this->match->away_team);
-        $this->assertSame('Premier League', $this->match->getAttributes()['league']);
-        $this->assertSame('3-2', $this->match->score);
     }
 
     public function test_hisobni_tozalash_eski_hisobni_qaytarmaydi(): void
@@ -230,39 +214,35 @@ class AdminMatchFormTest extends TestCase
         $this->assertStringContainsString('name="away_score" min="0" max="255" value="0"', $html);
     }
 
-    /** Backfill yurmagan yozuv: nom bo'yicha taklif qilinadi va hech narsa yo'qolmaydi. */
-    public function test_fk_siz_eski_yozuv_tahrirda_malumot_yoqotmaydi(): void
+    /** Pley-off: import juftlikni bilmagan, admin aniqlangach jamoani tanlaydi. */
+    public function test_nomalum_jamoa_ornini_admin_toldiradi(): void
     {
-        $this->match->update([
-            'home_team_id' => null, 'away_team_id' => null, 'league_id' => null,
-            'home_team' => 'Arsenal FC', 'league' => 'Eski Kubok', 'home_team_logo' => 'https://logos.test/eski.png',
-        ]);
+        $this->match->update(['home_team_id' => null, 'home_team_logo' => null]);
 
-        $html = $this->get("/admin/matches/{$this->match->id}/edit")->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/value="'.$this->arsenal->id.'"\s+selected\s*>Arsenal</', $html);
+        $this->get('/admin/matches')->assertOk()->assertSee('TBD vs Chelsea');
+        $this->get('/en/match/test-match')->assertOk()->assertSee('TBD vs Chelsea');
+        $this->get("/admin/matches/{$this->match->id}/edit")->assertOk();
 
-        $this->save(['league_id' => '']);
+        $this->save(['home_team_id' => $this->liverpool->id]);
 
-        $this->match->refresh();
-        $this->assertSame($this->arsenal->id, $this->match->home_team_id);
-        $this->assertSame('Eski Kubok', $this->match->displayLeague());
-        $this->assertSame('https://logos.test/eski.png', $this->match->home_team_logo);
+        $this->get('/en/match/test-match')->assertOk()->assertSee('Liverpool vs Chelsea');
+        $this->assertSame('https://logos.test/liverpool.png', $this->match->fresh()->home_team_logo);
     }
 
-    /** Matn ustunlari ATAYLAB boshqa: qidiruv va ro'yxat ularga qaramasligi kerak. */
     public function test_royxat_va_qidiruv_fk_nomlari_bilan_ishlaydi(): void
     {
-        $this->match->update(['home_team' => 'ESKI MATN', 'league' => 'ESKI LIGA', 'score' => '9-9']);
+        // Ikkinchi qator: bittasida lazy-load himoyasi yoqilmaydi va
+        // ro'yxatdagi unutilgan eager-load sezilmasdi.
+        SportMatch::factory()->between($this->arsenal, $this->chelsea)->inLeague($this->epl)->scheduled()->create();
 
         foreach (['arsen', 'CHELS', 'premier'] as $q) {
             $this->get("/admin/matches?q={$q}")->assertOk()
                 ->assertSee('Arsenal vs Chelsea')
                 ->assertSee('Premier League')
-                ->assertSee('1-0')
-                ->assertDontSee('ESKI');
+                ->assertSee('1-0');
         }
 
-        $this->get('/admin/matches?q=eski')->assertOk()->assertDontSee('Arsenal vs Chelsea');
+        $this->get('/admin/matches?q=liverpool')->assertOk()->assertDontSee('Arsenal vs Chelsea');
     }
 
     /** `teams` dan ko'chirilgan yo'lni o'chirsak, jamoa logosi hamma joyda yo'qolardi. */

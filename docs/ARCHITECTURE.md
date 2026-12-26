@@ -15,23 +15,24 @@ sports_categories ──┬── leagues ──┬── standings ────
                     └── matches ──┴── match_details
 ```
 
-`matches` jadvali **o'tish davrida**: eski matn ustunlari (`home_team`,
-`away_team`, `league`, `score`) va yangi FK lar (`home_team_id`, `away_team_id`,
-`league_id`, `home_score`, `away_score`) birga mavjud.
+`matches` da jamoa va liga faqat FK (`home_team_id`, `away_team_id`,
+`league_id`), hisob esa ikkita son (`home_score`, `away_score`). Eski matn
+ustunlari (`home_team`, `away_team`, `league`, `score`) o'chirilgan (ROADMAP 5.7).
 
-Ko'rsatish uchun helperlar ishlatiladi — shablonlar xom ustunga murojaat
-qilmaydi:
+Ko'rsatish uchun helperlar ishlatiladi; relation'lar eager-load qilingan
+bo'lishi shart:
 
 ```php
-$match->displayHomeTeam()   // homeTeam relation'idan
+$match->displayHomeTeam()   // homeTeam relation'idan; FK null bo'lsa "TBD"
 $match->displayAwayTeam()
 $match->displayLeague()
 $match->score_display       // home_score/away_score dan "2-1"
 ```
 
-> **Holat:** backfill 100% yakunlangan (206/206 match FK bilan bog'langan),
-> barcha ommaviy sahifalar FK yo'lida. Matn ustunlarini o'chirish —
-> ROADMAP 5.7 ning oxirgi qadami.
+> **API shartnomasi o'zgarmagan:** `/api/v1/matches` hamon matn qabul qiladi va
+> qaytaradi. Kirishda `MatchInputResolver`, javobda
+> `Api\MatchController::present()` o'giradi. Tanilmagan jamoa, liga yoki hisob
+> matni — 422.
 
 ### Nomlarni moslashtirish
 
@@ -276,7 +277,7 @@ O'zgartirgandan keyin `AdService::clearCache()`.
 
 ## 7. Test strategiyasi
 
-**548 test.** Uch qoida:
+**537 test.** Uch qoida:
 
 1. **Tarmoqqa chiqadigan test yo'q.** Provider testlari saqlangan fixture'lardan
    o'qiydi, HTTP testlari `Http::fake()` + `preventStrayRequests()`.
@@ -298,7 +299,7 @@ Ba'zi testlar kodni emas, **naqshni** qo'riqlaydi:
 | Test | Nimani to'sadi |
 |---|---|
 | `LocalTimeComponentTest::test_shablonlarda_xom_format_qolmagan` | Yangi sahifada belgisiz UTC paydo bo'lishini |
-| `MatchLegacyColumnsUnusedTest::test_ommaviy_shablonlarda_xom_ustun_qolmagan` | Eski matn ustuniga qaytishni |
+| `MatchLegacyColumnsUnusedTest::test_ommaviy_shablonlarda_xom_ustun_qolmagan` | O'chirilgan matn ustuniga murojaatni |
 | `TranslationKeyIntegrityTest` | Tarjima kaliti biror tilda yetishmay qolishini |
 
 Bularni "yumshatmang" — ular aynan unutilishi oson narsalarni ushlaydi.

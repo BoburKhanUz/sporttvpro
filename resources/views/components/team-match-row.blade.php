@@ -13,12 +13,8 @@
 @php
     $isHome = (int) $match->home_team_id === (int) $team->id;
 
-    $opponent = $isHome
-        ? ($match->relationLoaded('awayTeam') ? $match->awayTeam : null)
-        : ($match->relationLoaded('homeTeam') ? $match->homeTeam : null);
-
-    // FK bo'sh bo'lsa (backfill yurmagan) eski matn ustuniga tushamiz
-    $opponentName = $opponent?->name ?: ($isHome ? $match->displayAwayTeam() : $match->displayHomeTeam());
+    $opponent = $isHome ? $match->awayTeam : $match->homeTeam;
+    $opponentName = $isHome ? $match->displayAwayTeam() : $match->displayHomeTeam();
     $opponentSlug = $opponent?->slug;
 
     $ourScore = $isHome ? $match->home_score : $match->away_score;

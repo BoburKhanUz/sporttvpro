@@ -98,10 +98,8 @@
                     <i class="fa-solid fa-shield text-2xl text-slate-600"></i>
                 </div>
                 @endif
-                {{-- Jamoa sahifasiga havola — FK bog'langan bo'lsa.
-                     Backfill yurmagan eski yozuvlarda home_team_id bo'sh,
-                     shunda oddiy matn qoladi. --}}
-                @if($match->relationLoaded('homeTeam') && $match->homeTeam)
+                {{-- Jamoasi hali noma'lum (TBD) o'yinda havola qo'yadigan sahifa yo'q. --}}
+                @if($match->homeTeam)
                 <h2 class="text-lg sm:text-xl font-bold">
                     <a href="{{ route('team.show', ['locale' => app()->getLocale(), 'team' => $match->homeTeam->slug]) }}"
                        class="hover:text-red-400 transition-colors">{{ $match->homeTeam->name }}</a>
@@ -134,7 +132,7 @@
                     <i class="fa-solid fa-shield text-2xl text-slate-600"></i>
                 </div>
                 @endif
-                @if($match->relationLoaded('awayTeam') && $match->awayTeam)
+                @if($match->awayTeam)
                 <h2 class="text-lg sm:text-xl font-bold">
                     <a href="{{ route('team.show', ['locale' => app()->getLocale(), 'team' => $match->awayTeam->slug]) }}"
                        class="hover:text-red-400 transition-colors">{{ $match->awayTeam->name }}</a>

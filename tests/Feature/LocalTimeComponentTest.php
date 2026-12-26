@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\SportMatch;
+use App\Models\Team;
 use Database\Seeders\LanguageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -115,8 +116,8 @@ class LocalTimeComponentTest extends TestCase
         $this->seed(LanguageSeeder::class);
 
         SportMatch::create([
-            'home_team' => 'Arsenal',
-            'away_team' => 'Chelsea',
+            'home_team_id' => Team::factory()->named('Arsenal')->create()->id,
+            'away_team_id' => Team::factory()->named('Chelsea')->create()->id,
             'slug' => 'arsenal-vs-chelsea',
             'kickoff_at' => now()->addDay()->setTime(0, 30),
             'status' => 'scheduled',

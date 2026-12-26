@@ -19,8 +19,8 @@ class MatchController extends Controller
     /**
      * Import qulfi guruhi => formadagi maydonlari.
      *
-     * `league_logo`, `season` va matn ustunlari bu yerda yo'q: ular formada
-     * yo'q, FK dan hosil bo'ladi va guruh bilan birga qulflanadi.
+     * `league_logo` va `season` bu yerda yo'q: ular formada yo'q, FK dan
+     * hosil bo'ladi va guruh bilan birga qulflanadi.
      */
     private const LOCK_FORM_FIELDS = [
         'home_team' => ['home_team_id'],
@@ -37,7 +37,6 @@ class MatchController extends Controller
     {
         $query = SportMatch::with([
             'sport:id,name', 'primaryChannel:id,name',
-            // display*() helperlari relation yuklanmagan bo'lsa eski matnga tushadi
             'homeTeam:id,name', 'awayTeam:id,name', 'league:id,name',
         ])
             ->latest('kickoff_at');
@@ -49,8 +48,6 @@ class MatchController extends Controller
             $query->where('sports_category_id', $request->sport);
         }
         if ($request->filled('q')) {
-            // Nomlar FK jadvallaridan izlanadi: ro'yxatda ko'rinadigan nom ham
-            // o'sha yerdan keladi, matn ustuni esa eskirgan bo'lishi mumkin.
             // whereLike — Postgres'da ILIKE, SQLite'da LIKE (testlar uchun).
             $byName = fn ($t) => $t->where(fn ($n) => $n
                 ->whereLike('name', "%{$request->q}%")
@@ -89,7 +86,7 @@ class MatchController extends Controller
             'is_featured' => $request->boolean('is_featured'),
         ]);
 
-        $validated = $this->withLegacyColumns($request->validate($this->rules()));
+        $validated = $this->withLeague($request->validate($this->rules()));
 
         $validated = $this->withLogos($request, $validated);
 
@@ -134,7 +131,7 @@ class MatchController extends Controller
 
         [$validated, $locks] = $this->detectEdits($request, $request->validate($this->rules($match)), $match);
 
-        $validated = $this->withLegacyColumns($validated, $match);
+        $validated = $this->withLeague($validated, $match);
 
         $validated = $this->withLogos($request, $validated, $match);
 
@@ -169,11 +166,8 @@ class MatchController extends Controller
     }
 
     /**
-     * Jamoa va liga FK orqali tanlanadi, nom qo'lda yozilmaydi.
-     *
-     * Ommaviy sahifalar nomni FK dan, hisobni home_score/away_score dan oladi.
-     * Admin ilgari faqat matn ustunlariga yozardi va tahriri saytda
-     * KO'RINMASDI — xatosiz, jimgina.
+     * Jamoa va liga FK orqali tanlanadi, nom qo'lda yozilmaydi — xato
+     * yozilgan nom birorta jamoa sahifasiga bog'lanmasdi.
      *
      * @return array<string, mixed>
      */
@@ -212,24 +206,20 @@ class MatchController extends Controller
     /**
      * Formada ko'rinadigan (bazadagi emas!) qiymatlar.
      *
-     * Farqi muhim: eski yozuvda FK va sonli hisob bo'sh, forma esa ularni nom
-     * va "2-1" matnidan to'ldiradi; vaqt soniyasiz ko'rinadi. Bazadagi qiymat
-     * bilan solishtirsak admin tegmagan maydon ham "o'zgargan" chiqardi.
+     * Farqi muhim: vaqt formada soniyasiz, stadion esa chetidagi probelsiz
+     * keladi. Bazadagi qiymat bilan solishtirsak admin tegmagan maydon ham
+     * "o'zgargan" chiqardi.
      *
      * @return array<string, mixed>
      */
     private function formValues(SportMatch $match): array
     {
-        // Backfill yurmagan eski yozuvda FK bo'sh — select bo'sh ochilib,
-        // admin jamoani qayta izlamasin deb nom bo'yicha taklif qilamiz.
-        $sportId = $match->sports_category_id;
-
         return [
-            'home_team_id' => $match->home_team_id ?? Team::matchByName((string) $match->home_team, $sportId)?->id,
-            'away_team_id' => $match->away_team_id ?? Team::matchByName((string) $match->away_team, $sportId)?->id,
+            'home_team_id' => $match->home_team_id,
+            'away_team_id' => $match->away_team_id,
             'league_id' => $match->league_id,
-            'home_score' => $match->home_score_display,
-            'away_score' => $match->away_score_display,
+            'home_score' => $match->home_score,
+            'away_score' => $match->away_score,
             'status' => $match->status,
             'kickoff_at' => $match->kickoff_at->format('Y-m-d\TH:i'),
             // TrimStrings yuborilgan qiymatni qirqadi — taqqoslash teng bo'lsin.
@@ -303,44 +293,19 @@ class MatchController extends Controller
     }
 
     /**
-     * Eski matn ustunlarini FK dan KO'CHIRIB yozadi.
-     *
-     * Ular hali turibdi (home_team/away_team — NOT NULL) va slug, API javobi
-     * hamda ayrim buyruqlar ularni o'qiydi. Bir tomondan yozilsa ikkita
-     * haqiqat manbai yana ajralib ketadi. Ustunlar o'chirilganda (ROADMAP
-     * 5.7) shu metod ham o'chadi.
+     * Liga almashsa unga bog'liq logo va mavsum ham almashadi: mavsumsiz yoki
+     * eski mavsumli tugagan o'yin standings:compute hisobiga kirmaydi.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
-    private function withLegacyColumns(array $data, ?SportMatch $match = null): array
+    private function withLeague(array $data, ?SportMatch $match = null): array
     {
-        $data['home_team'] = Team::findOrFail($data['home_team_id'])->name;
-        $data['away_team'] = Team::findOrFail($data['away_team_id'])->name;
-
-        $home = $data['home_score'] ?? null;
-        $away = $data['away_score'] ?? null;
-
-        // Kalitlar har doim yoziladi: hisob tozalansa eski "2-1" matni
-        // score_display ning zaxira yo'li orqali qaytib chiqmasin.
-        $data['home_score'] = $home;
-        $data['away_score'] = $away;
-        $data['score'] = $home === null ? null : "{$home}-{$away}";
-
         $league = isset($data['league_id']) ? League::findOrFail($data['league_id']) : null;
         $data['league_id'] = $league?->id;
 
-        // Ligasi FK ga bog'lanmagan eski yozuv: select bo'sh turadi, lekin bu
-        // admin ligani olib tashladi degani emas — matnni saqlab qolamiz.
-        if ($league === null && $match !== null && $match->league_id === null) {
-            return $data;
-        }
-
-        $data['league'] = $league?->name;
-
         if ($match === null || $match->league_id !== $league?->id) {
             $data['league_logo'] = $league?->logo_url;
-            // Mavsumsiz tugagan o'yin standings:compute hisobiga kirmaydi.
             $data['season'] = $league?->current_season;
         }
 
@@ -363,9 +328,7 @@ class MatchController extends Controller
 
             if ($request->hasFile($column)) {
                 $data[$column] = $request->file($column)->store('matches', 'public');
-            } elseif ($match === null || ($match->{"{$side}_team_id"} ?? $teamId) !== $teamId) {
-                // FK bo'sh eski yozuv "almashgan" hisoblanmaydi — unda jamoa
-                // endi bog'lanyapti, mavjud logosi to'g'ri.
+            } elseif ($match === null || $match->{"{$side}_team_id"} !== $teamId) {
                 $data[$column] = Team::findOrFail($teamId)->logo;
             } else {
                 continue;

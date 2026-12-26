@@ -18,11 +18,17 @@ class SportMatch extends Model
     protected $table = 'matches';
 
     /**
+     * Raqibi hali noma'lum tomon (FK null): pley-off juftligi aniqlanmagan
+     * yoki jamoa o'chirilgan. Bo'sh joy emas, shu ko'rsatiladi.
+     */
+    public const UNKNOWN_TEAM = 'TBD';
+
+    /**
      * Import qulfi guruhlari: guruh => u himoya qiladigan ustunlar.
      *
      * NEGA GURUH, ALOHIDA USTUN EMAS: bir ma'lumot bir nechta ustunda turadi
-     * (home_team_id + home_team, home_score + score). Biri qulflanib, ikkinchisi
-     * import bilan yangilansa ikki haqiqat manbai ajralib ketardi. Logo jamoa
+     * (home_score + away_score, league_id + season). Biri qulflanib, ikkinchisi
+     * import bilan yangilansa ular bir-biriga zid bo'lib qolardi. Logo jamoa
      * bilan birga, chunki aks holda yangi jamoa yonida eskisining logosi qaytardi.
      *
      * `minute` va `round` ATAYLAB yo'q: admin formasida ular yo'q, daqiqa esa
@@ -34,10 +40,10 @@ class SportMatch extends Model
      * @var array<string, list<string>>
      */
     public const IMPORT_LOCK_GROUPS = [
-        'home_team' => ['home_team_id', 'home_team', 'home_team_logo'],
-        'away_team' => ['away_team_id', 'away_team', 'away_team_logo'],
-        'league' => ['league_id', 'league', 'league_logo', 'season'],
-        'score' => ['home_score', 'away_score', 'score'],
+        'home_team' => ['home_team_id', 'home_team_logo'],
+        'away_team' => ['away_team_id', 'away_team_logo'],
+        'league' => ['league_id', 'league_logo', 'season'],
+        'score' => ['home_score', 'away_score'],
         'status' => ['status'],
         'kickoff' => ['kickoff_at'],
         'venue' => ['venue'],
@@ -53,16 +59,12 @@ class SportMatch extends Model
         'home_team_id',
         'away_team_id',
         'slug',
-        'home_team',
-        'away_team',
         'home_team_logo',
         'away_team_logo',
-        'league',
         'league_logo',
         'venue',
         'kickoff_at',
         'status',
-        'score',
         'home_score',
         'away_score',
         'season',
@@ -97,7 +99,12 @@ class SportMatch extends Model
 
     public static function generateUniqueSlug(self $match): string
     {
-        $base = Str::slug("{$match->home_team}-vs-{$match->away_team}-live-stream");
+        // Relation emas, to'g'ridan-to'g'ri so'rov: saqlanmagan modelda o'qilgan
+        // relation keshda qolib, keyin FK almashsa eski jamoani ko'rsatardi.
+        $name = fn (?int $teamId): string => ($teamId ? Team::whereKey($teamId)->value('name') : null)
+            ?? self::UNKNOWN_TEAM;
+
+        $base = Str::slug("{$name($match->home_team_id)}-vs-{$name($match->away_team_id)}-live-stream");
         $slug = $base;
         $i = 1;
         while (static::where('slug', $slug)->exists()) {
@@ -112,13 +119,17 @@ class SportMatch extends Model
     /**
      * Admin qulflagan guruhga kiruvchi ustunmi?
      *
+     * Guruh nomining o'zi ham qabul qilinadi: API hisob va nomni `score`,
+     * `home_team`, `league` kalitida yuboradi — bunday ustun yo'q, lekin
+     * qulf ularni ham to'xtatishi shart.
+     *
      * `matches` ga avtomatik yozadigan HAR BIR joy (buyruq, API) ustunni
      * yozishdan oldin shuni so'rashi kerak.
      */
     public function isImportLocked(string $column): bool
     {
         foreach ($this->locked_fields ?? [] as $group) {
-            if (in_array($column, self::IMPORT_LOCK_GROUPS[$group] ?? [], true)) {
+            if ($column === $group || in_array($column, self::IMPORT_LOCK_GROUPS[$group] ?? [], true)) {
                 return true;
             }
         }
@@ -178,12 +189,6 @@ class SportMatch extends Model
         return $this->belongsToMany(Channel::class, 'channel_match', 'match_id', 'channel_id');
     }
 
-    /**
-     * DIQQAT: `league` nomli matn ustuni ham bor va Eloquent'da ustun qiymati
-     * relation'dan ustun turadi — ya'ni `$match->league` baribir ESKI MATNNI qaytaradi
-     * (shu sabab mavjud view'lar buzilmaydi). Modelga bog'lanish uchun
-     * `$match->getRelation('league')` yoki `displayLeague()` dan foydalaning.
-     */
     public function league(): BelongsTo
     {
         return $this->belongsTo(League::class, 'league_id');
@@ -247,91 +252,42 @@ class SportMatch extends Model
             : asset('storage/'.$this->away_team_logo);
     }
 
-    /* ── O'tish davri: yangi ustunlar ↔ eski matn ustunlari ── */
-
-    /**
-     * Yangi home_score ustuni bo'sh bo'lsa, eski "2-1" matnidan birinchi raqamni oladi.
-     */
-    public function getHomeScoreDisplayAttribute(): ?int
-    {
-        if ($this->home_score !== null) {
-            return $this->home_score;
-        }
-
-        return static::parseScoreText($this->score)[0];
-    }
-
-    /**
-     * Yangi away_score ustuni bo'sh bo'lsa, eski "2-1" matnidan ikkinchi raqamni oladi.
-     */
-    public function getAwayScoreDisplayAttribute(): ?int
-    {
-        if ($this->away_score !== null) {
-            return $this->away_score;
-        }
-
-        return static::parseScoreText($this->score)[1];
-    }
+    /* ── Ko'rsatish ── */
 
     /**
      * Ko'rsatish uchun hisob: "2-1" yoki null.
      */
     public function getScoreDisplayAttribute(): ?string
     {
-        $home = $this->home_score_display;
-        $away = $this->away_score_display;
-        if ($home === null || $away === null) {
-            return $this->score ?: null;
+        if ($this->home_score === null || $this->away_score === null) {
+            return null;
         }
 
-        return $home.'-'.$away;
+        return $this->home_score.'-'.$this->away_score;
     }
 
     /**
-     * "2-1" / "2 : 1" ko'rinishidagi matnni [home, away] ga ajratadi.
-     *
-     * @return array{0: ?int, 1: ?int}
+     * Ro'yxatda relation yuklanmagan bo'lsa preventLazyLoading() XATO beradi —
+     * bu ataylab. relationLoaded() bilan tekshirib o'tkazib yuborsak, eager-load unutilgan
+     * sahifada jamoa nomi jimgina yo'qolardi.
      */
-    protected static function parseScoreText(?string $score): array
+    public function displayHomeTeam(): string
     {
-        if (! $score || ! preg_match('/(\d+)\D+(\d+)/', $score, $m)) {
-            return [null, null];
-        }
+        return $this->homeTeam->name ?? self::UNKNOWN_TEAM;
+    }
 
-        return [(int) $m[1], (int) $m[2]];
+    public function displayAwayTeam(): string
+    {
+        return $this->awayTeam->name ?? self::UNKNOWN_TEAM;
     }
 
     /**
-     * home_team_id bog'langan bo'lsa jamoa nomi, aks holda eski matn ustuni.
-     * preventLazyLoading yoqilgani uchun relationLoaded() bilan tekshiramiz.
+     * getRelationValue(), `$this->league` emas: deploy paytida kesh'dan
+     * (`home.matches`) chiqqan eski modelda shu nomli MATN atributi bo'ladi va
+     * u relation'dan ustun turib, sahifani yiqitardi.
      */
-    public function displayHomeTeam(): ?string
-    {
-        if ($this->home_team_id && $this->relationLoaded('homeTeam') && $this->homeTeam) {
-            return $this->homeTeam->name;
-        }
-
-        return $this->home_team;
-    }
-
-    public function displayAwayTeam(): ?string
-    {
-        if ($this->away_team_id && $this->relationLoaded('awayTeam') && $this->awayTeam) {
-            return $this->awayTeam->name;
-        }
-
-        return $this->away_team;
-    }
-
     public function displayLeague(): ?string
     {
-        if ($this->league_id && $this->relationLoaded('league')) {
-            $league = $this->getRelation('league');
-            if ($league) {
-                return $league->name;
-            }
-        }
-
-        return $this->league;
+        return $this->getRelationValue('league')?->name;
     }
 }

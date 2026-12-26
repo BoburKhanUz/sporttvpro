@@ -79,8 +79,6 @@ class TeamPageTest extends TestCase
             'sports_category_id' => $this->league->sports_category_id,
             'home_team_id' => $this->team->id,
             'away_team_id' => $this->opponent->id,
-            'home_team' => $this->team->name,
-            'away_team' => $this->opponent->name,
             'kickoff_at' => now()->addDay(),
             'status' => 'scheduled',
         ], $attributes));
@@ -105,7 +103,13 @@ class TeamPageTest extends TestCase
 
     public function test_kelgusi_oyin_korinadi(): void
     {
+        // IKKITA: bitta qatorda Laravel lazy-load himoyasi yoqilmaydi va
+        // TeamController'da eager-load yo'qolsa test buni sezmasdi.
         $this->match(['kickoff_at' => now()->addDays(2)]);
+        $this->match([
+            'home_team_id' => $this->opponent->id, 'away_team_id' => $this->team->id,
+            'kickoff_at' => now()->addDays(3),
+        ]);
 
         $this->get($this->url())
             ->assertOk()
@@ -134,8 +138,6 @@ class TeamPageTest extends TestCase
         $this->match([
             'home_team_id' => $this->opponent->id,
             'away_team_id' => $this->team->id,
-            'home_team' => $this->opponent->name,
-            'away_team' => $this->team->name,
             'status' => 'finished',
             'kickoff_at' => now()->subDay(),
             'home_score' => 1, 'away_score' => 3,
@@ -309,19 +311,17 @@ class TeamPageTest extends TestCase
         $this->assertNull(Cache::get('sitemap.teams'), 'sitemap keshi tozalanmadi');
     }
 
-    /** FK bo'sh bo'lsa (backfill yurmagan eski yozuv) havola emas, oddiy matn. */
+    /** Jamoalar hali noma'lum bo'lsa havola emas, oddiy "TBD". */
     public function test_fk_bosh_bolsa_havola_qoyilmaydi(): void
     {
         $match = $this->match([
             'home_team_id' => null,
             'away_team_id' => null,
-            'home_team' => 'Eski Jamoa',
-            'away_team' => 'Boshqa Jamoa',
         ]);
 
         $this->get("/en/match/{$match->slug}")
             ->assertOk()
-            ->assertSee('Eski Jamoa')
-            ->assertDontSee('/en/team/eski-jamoa', escape: false);
+            ->assertSee('TBD vs TBD')
+            ->assertDontSee('/en/team/', escape: false);
     }
 }

@@ -7,6 +7,7 @@ use App\Models\League;
 use App\Models\MatchDetail;
 use App\Models\SportMatch;
 use App\Models\SportsCategory;
+use App\Models\Team;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -51,8 +52,8 @@ class MatchDetailViewTest extends TestCase
             'external_source' => 'espn',
             'league_id' => $league->id,
             'sports_category_id' => $football->id,
-            'home_team' => 'Aston Villa',
-            'away_team' => 'Leeds United',
+            'home_team_id' => Team::firstOrCreate(['name' => 'Aston Villa'])->id,
+            'away_team_id' => Team::firstOrCreate(['name' => 'Leeds United'])->id,
             'kickoff_at' => now()->addHours(3),
             'status' => 'scheduled',
         ]);
