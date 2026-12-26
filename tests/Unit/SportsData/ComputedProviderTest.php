@@ -32,6 +32,11 @@ class ComputedProviderTest extends TestCase
     {
         parent::setUp();
 
+        // Factory yaratgan sport'ning ID si oldindan noma'lum: Postgres'da
+        // rollback sequence'ni qaytarmaydi va ID tasodifan boshqa sportga
+        // (masalan 2 — hokkey) tushib, 3/1/0 o'rniga uning qoidasi olinardi.
+        config(['sports_data.sport_keys' => []]);
+
         $this->provider = new ComputedProvider;
     }
 

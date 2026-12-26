@@ -7,7 +7,7 @@
 #  UCHTA ALOHIDA ISH (job), har biri boshqa narsani ushlaydi:
 #    lint       — formatlash va sintaksis (eng tez, eng arzon)
 #    test       — 380+ test, SQLite :memory: (phpunit.xml dagi sozlama)
-#    postgres   — migratsiyalar HAQIQIY Postgres 16 da
+#    postgres   — migratsiyalar VA testlar HAQIQIY Postgres 16 da
 #
 #  NEGA ALOHIDA POSTGRES ISHI: testlar SQLite'da ishlaydi, production esa
 #  Postgres. Ikkalasining farqlari jimgina yiqitadi va CLAUDE.md da ataylab
@@ -80,6 +80,14 @@ jobs:
           cp .env.example .env || touch .env
           php artisan key:generate --force
 
+      # Sahifa testlari layout'dagi @vite ni chizadi va manifest'siz 500 oladi.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
       - name: Testlar
         # DB sozlamasi phpunit.xml dan keladi: sqlite :memory:.
         # TARMOQQA CHIQADIGAN TEST BO'LMASLIGI KERAK — barcha provider
@@ -87,7 +95,7 @@ jobs:
         run: php artisan test
 
   postgres:
-    name: Migratsiyalar (Postgres 16)
+    name: Migratsiyalar va testlar (Postgres 16)
     runs-on: ubuntu-latest
 
     services:
@@ -155,6 +163,27 @@ jobs:
           php artisan migrate --force
           php artisan db:seed --class=LanguageSeeder --force
           php artisan db:seed --class=LeaguesSeeder --force
+
+      # Sahifa testlari layout'dagi @vite ni chizadi va manifest'siz 500 oladi.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+      - name: Testlar — production bilan bir xil bazada
+        # SQLite mavjud bo'lmagan ustunni satr deb o'qiydi va varchar
+        # uzunligini tekshirmaydi: jonli o'yinda bosh sahifani 500 qilgan
+        # xato aynan shu sababdan yashil testlar ostida yashiringan edi.
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: sporttv_test
+          DB_USERNAME: postgres
+          DB_PASSWORD: secret
+        run: php artisan test
 
   frontend:
     name: Vite build
