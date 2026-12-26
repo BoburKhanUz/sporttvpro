@@ -244,4 +244,46 @@ class MatchApiResolverTest extends TestCase
             'kickoff_at' => now()->addDay(),
         ]);
     }
+
+    /* ───────────────── slug ───────────────── */
+
+    public function test_slug_bilan_yaratish_va_band_slug_422(): void
+    {
+        $this->asApi()->postJson('/api/v1/matches', $this->payload(['slug' => 'mening-slugim']))
+            ->assertCreated()
+            ->assertJsonPath('slug', 'mening-slugim');
+
+        $this->asApi()->postJson('/api/v1/matches', $this->payload(['slug' => 'mening-slugim']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('slug');
+    }
+
+    public function test_bir_juftlik_bir_kunda_ikki_marta_yaratiladi(): void
+    {
+        $slugs = [];
+        foreach ([1, 8, 15] as $days) {
+            $slugs[] = $this->asApi()
+                ->postJson('/api/v1/matches', $this->payload(['kickoff_at' => now()->addDays($days)->toIso8601String()]))
+                ->assertCreated()
+                ->json('slug');
+        }
+
+        $base = 'arsenal-vs-chelsea-'.now()->format('Y-m-d');
+        $this->assertSame([$base, "{$base}-1", "{$base}-2"], $slugs);
+    }
+
+    /** Uzunlik SQLite'da tekshirilmaydi — shuning uchun slug o'zi o'lchanadi. */
+    public function test_juda_uzun_nomlar_slug_ustuniga_sigadi(): void
+    {
+        $long = str_repeat('a', 190);
+        Team::create(['name' => $long, 'sports_category_id' => $this->sport->id]);
+
+        $slug = $this->asApi()
+            ->postJson('/api/v1/matches', $this->payload(['home_team' => $long, 'away_team' => $long]))
+            ->assertCreated()
+            ->json('slug');
+
+        $this->assertLessThanOrEqual(255, strlen($slug));
+        $this->assertStringEndsWith(now()->format('Y-m-d'), $slug);
+    }
 }

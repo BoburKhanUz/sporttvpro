@@ -507,4 +507,109 @@ class StreamProxySsrfTest extends TestCase
         $response->assertStatus(502);
         $this->assertStringContainsString('too large', (string) $response->getContent());
     }
+
+    /* ───────── Manzillarni yechish: port, ildiz yo'li, redirect hosti ───────── */
+
+    /** @return array{0: list<string>, 1: string} proksi URL'lari va manifest matni */
+    private function proxiedUrls(string $streamUrl, string $manifest): array
+    {
+        Http::fake([$streamUrl => Http::response($manifest, 200, ['Content-Type' => 'application/x-mpegurl'])]);
+        $this->stream->forceFill(['url' => $streamUrl])->save();
+
+        $body = (string) $this->get($this->manifestUrl())->assertOk()->getContent();
+        preg_match_all('~https?://[^\s"]*/segment\?[^\s"]+~', $body, $m);
+
+        $urls = array_map(function (string $url): string {
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+            return $query['url'];
+        }, $m[0]);
+
+        return [$urls, $body];
+    }
+
+    public function test_port_va_ildiz_yoli_saqlanadi(): void
+    {
+        [$urls, $body] = $this->proxiedUrls('http://'.self::CDN.':8080/live/a/index.m3u8', implode("\n", [
+            '#EXTM3U',
+            '#EXT-X-KEY:METHOD=AES-128,URI="/keys/k.key"',
+            '#EXT-X-SESSION-KEY:METHOD=SAMPLE-AES,URI="data:text/plain;base64,AAAA"',
+            'seg1.ts?t=1&x=2',
+            '/root/seg2.ts',
+            '//'.self::CDN.':8080/seg3.ts',
+        ]));
+
+        $base = 'http://'.self::CDN.':8080';
+        $this->assertSame([
+            $base.'/keys/k.key',
+            $base.'/live/a/seg1.ts?t=1&x=2',
+            $base.'/root/seg2.ts',
+            $base.'/seg3.ts',
+        ], $urls);
+
+        // data: kaliti tarmoq manzili emas — o'zgarishsiz qoladi
+        $this->assertStringContainsString('URI="data:text/plain;base64,AAAA"', $body);
+    }
+
+    /** Redirect'dan keyingi hostdagi segment VA ichki pleylist ham ishlaydi. */
+    public function test_redirect_hostidagi_segmentlar_ochiladi(): void
+    {
+        $edge = 'https://edge.sporttv-test.example';
+        Http::fake([
+            'https://'.self::CDN.'/live/stream.m3u8' => Http::response('', 302, ['Location' => $edge.'/x/master.m3u8']),
+            $edge.'/x/master.m3u8' => Http::response("#EXTM3U\nsub/low.m3u8", 200, ['Content-Type' => 'application/x-mpegurl']),
+            $edge.'/x/sub/low.m3u8' => Http::response("#EXTM3U\nseg1.ts", 200, ['Content-Type' => 'application/x-mpegurl']),
+            $edge.'/x/sub/seg1.ts' => Http::response('SEGMENT', 200, ['Content-Type' => 'video/mp2t']),
+        ]);
+
+        $lastLine = fn (string $body): string => last(explode("\n", $body));
+
+        $sub = $lastLine((string) $this->get($this->manifestUrl())->assertOk()->getContent());
+        $segment = $lastLine((string) $this->get($sub)->assertOk()->getContent());
+
+        $this->assertSame('SEGMENT', $this->get($segment)->assertOk()->getContent());
+
+        // Imzo aynan shu URL va shu oqim uchun — boshqasiga ko'chirib bo'lmaydi
+        $this->get(str_replace('seg1.ts', 'boshqa.ts', $segment))->assertForbidden();
+        $this->get(preg_replace('/&sig=.*/', '', $segment))->assertForbidden();
+        $this->get($segment.'0')->assertForbidden();
+
+        $other = Stream::create([
+            'channel_id' => $this->stream->channel_id, 'label' => 'B',
+            'url' => 'https://boshqa.example/a.m3u8', 'is_active' => true,
+        ]);
+        $this->get(str_replace("/{$this->stream->id}/segment", "/{$other->id}/segment", $segment))->assertForbidden();
+    }
+
+    /** Imzo domen siyosatini kengaytirib yubormasin: manifestdagi begona host yopiq. */
+    public function test_manifestdagi_begona_host_imzolanmaydi(): void
+    {
+        Http::fake([
+            'https://'.self::CDN.'/live/stream.m3u8' => Http::response(
+                "#EXTM3U\nhttps://begona.example/seg.ts", 200, ['Content-Type' => 'application/x-mpegurl']
+            ),
+            '*' => Http::response('MAXFIY', 200, ['Content-Type' => 'video/mp2t']),
+        ]);
+
+        $line = last(explode("\n", (string) $this->get($this->manifestUrl())->getContent()));
+
+        $this->assertStringContainsString('begona.example', $line);
+        $this->get($line)->assertForbidden();
+    }
+
+    /** Imzoli bo'lsa ham SSRF tekshiruvi ishlaydi (DNS keyin ichki IP ga o'tsa). */
+    public function test_imzoli_segment_ham_ichki_ip_ga_otmaydi(): void
+    {
+        $edge = 'https://edge.sporttv-test.example';
+        Http::fake([
+            'https://'.self::CDN.'/live/stream.m3u8' => Http::response('', 302, ['Location' => $edge.'/m.m3u8']),
+            $edge.'/m.m3u8' => Http::response("#EXTM3U\nseg1.ts", 200, ['Content-Type' => 'application/x-mpegurl']),
+            '*' => Http::response('MAXFIY', 200, ['Content-Type' => 'video/mp2t']),
+        ]);
+        $segment = last(explode("\n", (string) $this->get($this->manifestUrl())->getContent()));
+
+        FakeDnsStreamProxyController::$dnsMap['edge.sporttv-test.example'] = ['10.0.0.5'];
+
+        $this->get($segment)->assertForbidden();
+    }
 }

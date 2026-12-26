@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Language;
 use App\Services\LanguageService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class LanguageController extends Controller
 {
@@ -28,11 +29,15 @@ class LanguageController extends Controller
     public function store(Request $request)
     {
         $request->merge([
+            'code' => strtolower(trim((string) $request->input('code'))),
             'status' => $request->boolean('status'),
             'is_default' => $request->boolean('is_default'),
         ]);
 
         $validated = $request->validate([
+            // Aynan 2 harf: marshrutdagi {locale} faqat [a-z]{2} ni qabul qiladi,
+            // uzunroq kodli til saqlanardi-yu, sahifalari 404 berardi.
+            'code' => ['required', 'regex:/^[a-z]{2}$/', Rule::unique('languages', 'code')],
             'name' => 'required|string|max:100',
             'native_name' => 'nullable|string|max:100',
             'direction' => 'required|in:ltr,rtl',
@@ -59,11 +64,15 @@ class LanguageController extends Controller
     public function update(Request $request, Language $language)
     {
         $request->merge([
+            'code' => strtolower(trim((string) $request->input('code'))),
             'status' => $request->boolean('status'),
             'is_default' => $request->boolean('is_default'),
         ]);
 
         $validated = $request->validate([
+            // Aynan 2 harf: marshrutdagi {locale} faqat [a-z]{2} ni qabul qiladi,
+            // uzunroq kodli til saqlanardi-yu, sahifalari 404 berardi.
+            'code' => ['required', 'regex:/^[a-z]{2}$/', Rule::unique('languages', 'code')->ignore($language)],
             'name' => 'required|string|max:100',
             'native_name' => 'nullable|string|max:100',
             'direction' => 'required|in:ltr,rtl',

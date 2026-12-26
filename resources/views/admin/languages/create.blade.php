@@ -10,7 +10,7 @@
         <div class="grid grid-cols-2 gap-4">
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Language Code') }} *</label>
-                <input type="text" name="code" value="{{ old('code') }}" required maxlength="5"
+                <input type="text" name="code" value="{{ old('code') }}" required maxlength="2"
                        class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent"
                        placeholder="en">
                 @error('code') <p class="text-red-400 text-xs mt-1">{{ $message }}</p> @enderror

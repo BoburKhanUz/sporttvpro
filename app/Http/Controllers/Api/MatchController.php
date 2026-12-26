@@ -45,11 +45,10 @@ class MatchController extends Controller
             'sports_category_id' => 'nullable|integer|exists:sports_categories,id',
             'channel_id' => 'nullable|integer|exists:channels,id',
             'is_featured' => 'boolean',
-            'slug' => 'nullable|string|max:300|unique:sport_matches,slug',
+            'slug' => 'nullable|string|max:255|unique:matches,slug',
         ]);
 
-        $validated['slug'] = $validated['slug']
-            ?? Str::slug($validated['home_team'].'-vs-'.$validated['away_team'].'-'.now()->format('Y-m-d'));
+        $validated['slug'] ??= $this->uniqueSlug($validated['home_team'], $validated['away_team']);
 
         // Nomlarni FK larga aylantiramiz. API shartnomasi O'ZGARMAYDI —
         // u hamon `home_team` matnini qabul qiladi (CLAUDE.md: eski API
@@ -112,5 +111,23 @@ class MatchController extends Controller
         $match->update($validated);
 
         return response()->json(['id' => $match->id, 'status' => $match->status]);
+    }
+
+    /**
+     * Sana — YUBORILGAN kun, shuning uchun bir juftlikning ikki o'yini bir
+     * kunda kiritilsa slug to'qnashadi. Shakl o'zgarmaydi (eski havolalar),
+     * faqat to'qnashganda raqam qo'shiladi.
+     */
+    private function uniqueSlug(string $home, string $away): string
+    {
+        // Ustun varchar(255), ikkita nom esa 200 tadan belgi bo'lishi mumkin
+        $base = Str::limit(Str::slug($home.'-vs-'.$away), 235, '').'-'.now()->format('Y-m-d');
+        $slug = $base;
+
+        for ($i = 1; SportMatch::where('slug', $slug)->exists(); $i++) {
+            $slug = "{$base}-{$i}";
+        }
+
+        return $slug;
     }
 }
