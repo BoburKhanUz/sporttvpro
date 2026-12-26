@@ -190,6 +190,31 @@ class AdCacheTest extends TestCase
         $this->assertSame(0, $this->countQueries($visit));
     }
 
+    /* ───────────────── 3 bosqichli tanlov ───────────────── */
+
+    /** Bosqich priority'dan ustun: zaxira eng katta priority bilan ham oxirida. */
+    public function test_mamlakat_keyin_global_keyin_zaxira(): void
+    {
+        $this->network->update(['priority' => 5]);
+        $tiers = [
+            'DE' => $this->makeNetwork(['country_codes' => ['DE', 'AT'], 'priority' => 1]),
+            'ZAXIRA' => $this->makeNetwork(['is_fallback' => true, 'priority' => 9]),
+        ];
+        foreach ($tiers as $code => $network) {
+            $network->placements()->create(['ad_slot_id' => $this->slot->id, 'ad_code' => $code]);
+        }
+
+        $this->assertSame('DE', $this->ad('de'));
+        $this->assertSame('ESKI', $this->ad('FR'));
+        $this->assertSame('ESKI', $this->ad(null));
+
+        $this->network->update(['is_active' => false]);
+        $this->app->make(AdService::class)->clearCache();
+
+        $this->assertSame('DE', $this->ad('DE'));
+        $this->assertSame('ZAXIRA', $this->ad('FR'));
+    }
+
     /* ───────────────── kampaniya muddati ───────────────── */
 
     /** Bo'sh natija keshlangani uchun kampaniya kechikib boshlanmasin. */
