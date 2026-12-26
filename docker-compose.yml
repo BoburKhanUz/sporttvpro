@@ -101,12 +101,22 @@ services:
       dockerfile: Dockerfile
     container_name: sporttv-scheduler
     restart: unless-stopped
-    command: php artisan schedule:work --verbose --no-interaction
+    # O'ldirilgan vazifa qulfi yechilmay qoladi va vazifa muddat tugaguncha jim
+    # turadi. Scheduler yagona, shuning uchun ko'tarilganda qolgan har qanday
+    # qulf eskidir. `exec` — signal sh'da qolib ketmasin.
+    command: ["sh", "-c", "php artisan schedule:clear-cache && exec php artisan schedule:work --verbose --no-interaction"]
+    # PID 1 dagi PHP signalni e'tiborsiz qoldiradi va har restart 10 soniya
+    # kutib SIGKILL bilan tugardi; init signalni yetkazadi. SIGTERM — php-fpm
+    # image'i sukutda SIGQUIT yuboradi.
+    init: true
+    stop_signal: SIGTERM
     volumes:
       - .:/var/www/html
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     env_file: .env
     environment:
       - DB_HOST=postgres

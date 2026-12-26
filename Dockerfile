@@ -13,8 +13,12 @@ RUN apt-get update && apt-get install -y \
 # Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
-# PHP config
-RUN echo "opcache.enable=1\nopcache.memory_consumption=256\nopcache.max_accelerated_files=20000" > /usr/local/etc/php/conf.d/opcache.ini
+# PHP va FPM config. /usr/local ichida turadi, chunki compose repozitoriyani
+# /var/www/html ustiga bind mount qiladi. `php-fpm -t` — xato sozlama build'da
+# yiqilsin, production'da emas.
+COPY docker/php/php.ini /usr/local/etc/php/conf.d/zz-sporttv.ini
+COPY docker/php/fpm-pools.conf /usr/local/etc/php-fpm.d/zz-sporttv.conf
+RUN php-fpm -t
 
 WORKDIR /var/www/html
 
@@ -26,6 +30,6 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction \
     && php artisan view:cache \
     && chown -R www-data:www-data storage bootstrap/cache
 
-EXPOSE 9000
+EXPOSE 9000 9001
 
 CMD ["php-fpm"]
