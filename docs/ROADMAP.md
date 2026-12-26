@@ -25,7 +25,7 @@
 | **8** Monitoring, CI | ✅ Yakunlandi | Dead-man switch, Telegram, GitHub Actions |
 | **9–10** | ⬜ Boshlanmagan | Audit qoldiqlari, foydalanuvchi funksiyalari |
 
-**Testlar: 460/460 o'tadi** (1714 assert). Boshlanishida 2 ta default `ExampleTest` edi.
+**Testlar: 548/548 o'tadi** (2351 assert). Boshlanishida 2 ta default `ExampleTest` edi.
 CI: `.github/workflows/ci.yml` — pint, 8.2/8.3 testlar, Postgres migratsiya+rollback+testlar,
 Vite build, `composer audit`.
 

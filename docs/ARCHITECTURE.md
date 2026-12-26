@@ -276,7 +276,7 @@ O'zgartirgandan keyin `AdService::clearCache()`.
 
 ## 7. Test strategiyasi
 
-**481 test.** Uch qoida:
+**548 test.** Uch qoida:
 
 1. **Tarmoqqa chiqadigan test yo'q.** Provider testlari saqlangan fixture'lardan
    o'qiydi, HTTP testlari `Http::fake()` + `preventStrayRequests()`.

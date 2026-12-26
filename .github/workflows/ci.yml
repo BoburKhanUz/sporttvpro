@@ -69,7 +69,12 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: pdo_sqlite, pdo_pgsql, intl, mbstring, bcmath
+          # `gd` ATAYLAB sanab o'tilgan: logo yuklash testlari
+          # `UploadedFile::fake()->image()` ishlatadi, u esa GD talab qiladi.
+          # Runner obrazida u sukut bo'yicha bor, lekin e'lon qilinmasa
+          # obraz o'zgargan kuni testlar tushunarsiz `LogicException:
+          # GD extension is not installed` bilan yiqiladi.
+          extensions: pdo_sqlite, pdo_pgsql, intl, mbstring, bcmath, gd
           coverage: none
 
       - name: Composer paketlari
@@ -118,7 +123,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: pdo_pgsql, intl, mbstring, bcmath
+          extensions: pdo_pgsql, intl, mbstring, bcmath, gd
           coverage: none
 
       - name: Composer paketlari
