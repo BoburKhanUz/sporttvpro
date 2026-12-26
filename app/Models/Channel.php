@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class Channel extends Model
@@ -83,12 +84,38 @@ class Channel extends Model
 
     /* ── Helpers ── */
 
-    public function getPrimaryStreamAttribute(): ?Stream
+    /**
+     * Pleyerga beriladigan oqimlar, ijro tartibida.
+     *
+     * Salomatlik BARCHA kanallar bo'ylab birga hisoblanadi: asosiy kanal o'lik,
+     * boshqasi sog'lom bo'lsa, o'lik oqim umuman chiqmaydi. Sog'lomi hech
+     * qayerda bo'lmasa hammasi qaytadi — tekshiruv yanglishgan bo'lishi mumkin.
+     *
+     * `activeStreams` oldindan yuklangan bo'lishi shart.
+     *
+     * @param  iterable<Channel|null>  $channels  ustuvorlik tartibida
+     * @return Collection<int, Stream>
+     */
+    public static function playableStreamsAcross(iterable $channels): Collection
     {
-        return $this->activeStreams
-            ->sortByDesc('is_primary')
-            ->sortBy('priority')
-            ->first();
+        $streams = collect($channels)
+            ->filter()
+            ->flatMap(fn (Channel $channel) => $channel->activeStreams->sortBy([
+                ['is_primary', 'desc'],
+                ['priority', 'asc'],
+                ['id', 'asc'],
+            ]))
+            ->values();
+
+        $healthy = $streams->where('health_status', 1)->values();
+
+        return $healthy->isNotEmpty() ? $healthy : $streams;
+    }
+
+    /** @return Collection<int, Stream> */
+    public function playableStreams(): Collection
+    {
+        return static::playableStreamsAcross([$this]);
     }
 
     public function getLogoUrlAttribute(): ?string

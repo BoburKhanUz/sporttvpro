@@ -21,9 +21,13 @@
 
     // `channels` relation'i MatchController da eager-load qilingan
     // (preventLazyLoading yoqilgan — bu yerda so'rov yubormaymiz).
-    $channels = $match?->relationLoaded('channels')
-        ? $match->channels->filter(fn ($c) => $c->activeStreams->isNotEmpty())
-        : collect();
+    // Pleyer bilan bir xil tanlov: sog'lom oqim bor joyda o'lik kanalga
+    // havola bermaymiz.
+    $channels = $match?->relationLoaded('channels') ? $match->channels : collect();
+    $playableIds = \App\Models\Channel::playableStreamsAcross(
+        $match?->relationLoaded('primaryChannel') ? $channels->concat([$match->primaryChannel]) : $channels
+    )->pluck('channel_id');
+    $channels = $channels->whereIn('id', $playableIds);
 @endphp
 
 @if($broadcasts !== [] || $channels->isNotEmpty())

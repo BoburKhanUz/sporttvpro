@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Channel;
 use App\Models\League;
 use App\Models\SportMatch;
 use App\Models\SportsCategory;
 use App\Models\Standing;
+use App\Models\Stream;
 use App\Services\SeoService;
 use App\Services\SportsData\DTO\MatchDetailData;
 use Closure;
@@ -99,36 +101,24 @@ class MatchController extends Controller
 
         abort_if(in_array($match->status, ['cancelled']), 404);
 
-        // Build stream list from primary channel or broadcast channels
-        $streams = collect();
-        $watchChannel = null;
+        // Asosiy kanal birinchi, keyin translyatsiya kanallari
+        $channels = collect([$match->primaryChannel])->concat($match->channels)
+            ->filter()
+            ->keyBy('id');
 
-        if ($match->primaryChannel && $match->primaryChannel->activeStreams->isNotEmpty()) {
-            $watchChannel = $match->primaryChannel;
-            $streams = $match->primaryChannel->activeStreams->map(fn ($s) => [
-                'id' => $s->id,
-                'label' => $s->label,
-                'url' => route('stream.proxy.manifest', ['stream' => $s->id]),
-                'quality' => $s->quality,
-            ])->values();
-        }
+        $playable = Channel::playableStreamsAcross($channels);
 
-        // Also collect broadcast channel streams
-        foreach ($match->channels as $ch) {
-            if ($ch->activeStreams->isNotEmpty() && $ch->id !== $match->channel_id) {
-                foreach ($ch->activeStreams as $s) {
-                    $streams->push([
-                        'id' => $s->id,
-                        'label' => $ch->name.' — '.$s->label,
-                        'url' => route('stream.proxy.manifest', ['stream' => $s->id]),
-                        'quality' => $s->quality,
-                    ]);
-                }
-                if (! $watchChannel) {
-                    $watchChannel = $ch;
-                }
-            }
-        }
+        // Havola pleyerda birinchi ochiladigan oqim kanaliga olib borsin
+        $watchChannel = $channels->get($playable->first()?->channel_id);
+
+        $streams = $playable->map(fn (Stream $s) => [
+            'id' => $s->id,
+            'label' => $s->channel_id === $match->channel_id
+                ? $s->label
+                : $channels[$s->channel_id]->name.' — '.$s->label,
+            'url' => route('stream.proxy.manifest', ['stream' => $s->id]),
+            'quality' => $s->quality,
+        ]);
 
         // Related matches (same sport, same day)
         $relatedMatches = SportMatch::active()
