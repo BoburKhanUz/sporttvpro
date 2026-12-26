@@ -96,7 +96,7 @@
                         </div>
                         <div class="min-w-0">
                             <p class="font-semibold text-white truncate max-w-xs">
-                                {{ $match->home_team }} vs {{ $match->away_team }}
+                                {{ $match->displayHomeTeam() }} vs {{ $match->displayAwayTeam() }}
                             </p>
                             <p class="text-xs text-slate-500">
                                 #{{ $match->id }}
@@ -106,8 +106,8 @@
                                 @if($match->is_featured)
                                     <i class="fa-solid fa-star text-amber-400 ml-1"></i>
                                 @endif
-                                @if($match->score)
-                                    <span class="text-red-400 font-mono font-bold ml-1">{{ $match->score }}</span>
+                                @if($match->score_display)
+                                    <span class="text-red-400 font-mono font-bold ml-1">{{ $match->score_display }}</span>
                                 @endif
                             </p>
                         </div>
@@ -116,7 +116,7 @@
 
                 <td class="px-6 py-4">
                     <p class="text-slate-300">{{ $match->sport?->name ?? '—' }}</p>
-                    <p class="text-xs text-slate-600 truncate max-w-[160px]">{{ $match->league ?? '' }}</p>
+                    <p class="text-xs text-slate-600 truncate max-w-[160px]">{{ $match->displayLeague() }}</p>
                 </td>
 
                 <td class="px-6 py-4 whitespace-nowrap text-slate-400 text-xs">

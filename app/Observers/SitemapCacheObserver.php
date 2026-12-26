@@ -10,6 +10,7 @@ use App\Models\SportMatch;
 use App\Models\SportsCategory;
 use App\Models\Standing;
 use App\Models\Team;
+use App\Services\Live\LiveScoreboard;
 use Illuminate\Support\Facades\Cache;
 
 class SitemapCacheObserver
@@ -29,6 +30,8 @@ class SitemapCacheObserver
         SportMatch::class => [
             'sitemap.matches', 'sitemap.index',
             'home.matches',
+            // Admin hisobni tuzatganda skorbord TTL kutmasin.
+            LiveScoreboard::CACHE_KEY,
             // Yangi o'yin qo'shilganda jamoa sitemap'ga kirishi mumkin —
             // u faqat O'YINI BOR jamoalarni ro'yxatlaydi.
             // DIQQAT: "team.*" YOZIB BO'LMAYDI — wildcard kengaytirish faqat

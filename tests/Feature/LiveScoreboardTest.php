@@ -148,7 +148,9 @@ class LiveScoreboardTest extends TestCase
 
         $this->assertSame([], Cache::get(LiveScoreboard::CACHE_KEY)['live']);
 
-        $this->match(['status' => 'live']);
+        // Hodisasiz yoziladi: observer keshni o'zi tozalaydi, ommaviy
+        // update()/upsert() esa yo'q — refresh() aynan o'sha holat uchun.
+        SportMatch::withoutEvents(fn () => $this->match(['status' => 'live']));
 
         // payload() hali eski keshni beradi...
         $this->assertSame([], $scoreboard->payload()['live']);

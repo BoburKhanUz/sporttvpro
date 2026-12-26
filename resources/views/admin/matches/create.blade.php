@@ -12,18 +12,10 @@
         </h3>
         <div class="grid lg:grid-cols-2 gap-5">
             <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Home Team') }} *</label>
-                <input type="text" name="home_team" value="{{ old('home_team') }}" required
-                       class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                       placeholder="e.g. Manchester United">
-                @error('home_team') <p class="text-red-400 text-xs mt-1">{{ $message }}</p> @enderror
+                @include('admin.matches._team-select', ['name' => 'home_team_id', 'label' => __('Home Team'), 'selected' => null])
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Away Team') }} *</label>
-                <input type="text" name="away_team" value="{{ old('away_team') }}" required
-                       class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                       placeholder="e.g. Liverpool">
-                @error('away_team') <p class="text-red-400 text-xs mt-1">{{ $message }}</p> @enderror
+                @include('admin.matches._team-select', ['name' => 'away_team_id', 'label' => __('Away Team'), 'selected' => null])
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Home Team Logo') }}</label>
@@ -38,10 +30,7 @@
                 @error('away_team_logo') <p class="text-red-400 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('League / Tournament') }}</label>
-                <input type="text" name="league" value="{{ old('league') }}"
-                       class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                       placeholder="e.g. Premier League">
+                @include('admin.matches._league-select', ['selected' => null])
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Venue') }}</label>
@@ -84,10 +73,7 @@
                 </select>
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Score') }}</label>
-                <input type="text" name="score" value="{{ old('score') }}"
-                       class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                       placeholder="e.g. 2 - 1">
+                @include('admin.matches._score-inputs', ['home' => null, 'away' => null])
             </div>
             <label class="flex items-center gap-2 cursor-pointer pt-7">
                 <input type="hidden" name="is_featured" value="0">
