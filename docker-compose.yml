@@ -97,6 +97,31 @@ services:
     networks:
       - sporttv
 
+  # ── Lokal tarjimon worker'i (faqat TRANSLATION_DRIVER=local) ──
+  # Yoqish: .env da COMPOSE_PROFILES=local-translator. Alohida turadi, chunki
+  # bitta maqola soatlab ishlanadi va asosiy worker'dagi hamma job uni kutardi.
+  queue-translation:
+    profiles: ["local-translator"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sporttv-queue-translation
+    restart: unless-stopped
+    command: php artisan queue:work translation --sleep=10 --tries=3 --timeout=7200 --max-time=3600
+    # Uzilsa ham ish yo'qolmaydi: tayyor bo'laklar keshda turadi.
+    stop_grace_period: 60s
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - postgres
+      - redis
+    env_file: .env
+    environment:
+      - DB_HOST=postgres
+      - REDIS_HOST=redis
+    networks:
+      - sporttv
+
   # ── Scheduler ──
   scheduler:
     build:

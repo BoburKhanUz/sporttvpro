@@ -12,6 +12,7 @@ use App\Models\Standing;
 use App\Observers\SitemapCacheObserver;
 use App\Services\Translation\ClaudeTranslator;
 use App\Services\Translation\Contracts\Translator;
+use App\Services\Translation\LocalTranslator;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -19,6 +20,7 @@ use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -31,10 +33,15 @@ class AppServiceProvider extends ServiceProvider
         // SINGLETON EMAS, bind: har bir job (va har bir test) yangi nusxa
         // oladi. Uzoq ishlaydigan queue worker'da singleton bo'lsa, bitta
         // ClaudeTranslator obyekti maqoladan maqolaga holat olib yurardi.
-        $this->app->bind(Translator::class, fn () => new ClaudeTranslator(
-            client: $this->app->make(AnthropicClient::class),
-            config: (array) config('translation', []),
-        ));
+        $this->app->bind(Translator::class, fn () => match (config('translation.driver', 'claude')) {
+            'claude' => new ClaudeTranslator(
+                client: $this->app->make(AnthropicClient::class),
+                config: (array) config('translation', []),
+            ),
+            'local' => new LocalTranslator((array) config('translation.local', [])),
+            // Xato yozilgan nom jimgina Claude'ga tushib, pul ketkazmasin.
+            default => throw new InvalidArgumentException('TRANSLATION_DRIVER noma\'lum: '.config('translation.driver')),
+        });
 
         // SDK klienti alohida bog'lanadi, chunki ClaudeTranslator uni
         // KONSTRUKTOR orqali oladi — testda shu bitta bindingni almashtirib

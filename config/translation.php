@@ -29,11 +29,42 @@ return [
     'enabled' => (bool) env('TRANSLATION_ENABLED', true),
 
     /*
-    | Qaysi driver ishlatiladi. Hozircha faqat 'claude'; kelajakda
-    | 'deepl' yoki 'null' (test uchun) qo'shilsa shu kalit almashadi.
+    | Qaysi driver ishlatiladi: 'claude' yoki 'local' (o'z serverimizdagi
+    | ochiq model, pastdagi `local` bo'limi).
     | SportsData qatlamidagi `leagues.provider` bilan bir xil naqsh.
     */
     'driver' => env('TRANSLATION_DRIVER', 'claude'),
+
+    /*
+    | 'local' driver — Hy-MT3 7B, alohida VPS'dagi llama.cpp
+    | (docker-compose.translator.yml). API puli yo'q, lekin sekin: oddiy
+    | CPU'da bitta maqola 4 tilga ~25 daqiqa. Shuning uchun u alohida
+    | `translation` navbatida, alohida worker'da ishlaydi.
+    */
+    'local' => [
+        'base_url' => (string) env('TRANSLATION_LOCAL_URL', ''),
+        'key' => (string) env('TRANSLATION_LOCAL_KEY', ''),
+        'model' => (string) env('TRANSLATION_LOCAL_MODEL', 'hy-mt3-7b'),
+
+        // BITTA bo'lak (segment_chars) uchun kutish, butun maqola uchun emas.
+        'timeout' => (int) env('TRANSLATION_LOCAL_TIMEOUT', 600),
+        'segment_chars' => 800,
+
+        // Uzunroq maqola serverni soatlab band qiladi. 0 — chegara yo'q.
+        'max_source_chars' => (int) env('TRANSLATION_LOCAL_MAX_CHARS', 8000),
+
+        // Job'ning umumiy vaqti (s). `translation` ulanishining retry_after
+        // (config/queue.php) BUNDAN KATTA bo'lsin, aks holda ishlayotgan
+        // maqolani ikkinchi worker ham boshlaydi.
+        'job_timeout' => 7200,
+
+        // Navbatda shundan ortiq kutmaydi: server kelgan maqolalardan sekinroq,
+        // navbat chuqur bo'lsa yangi xabar kechagi xabarlarni kutib qolardi.
+        'queue_depth' => 3,
+
+        // Bundan eski maqola avtomatik tarjima qilinmaydi (`--import` bilan bo'ladi).
+        'max_age_hours' => (int) env('TRANSLATION_LOCAL_MAX_AGE_HOURS', 24),
+    ],
 
     /*
     | Model ID. HARDCODE QILINMAYDI — SDK enum'ida yangiroq ID'lar ham bor
@@ -57,6 +88,21 @@ return [
     | streaming'ga o'tish kerak bo'ladi.
     */
     'max_tokens' => (int) env('TRANSLATION_MAX_TOKENS', 16000),
+
+    /*
+    | Manbaning 1 belgisi BITTA tilda taxminan nechta javob tokeniga aylanadi.
+    |
+    | NEGA KERAK: javobi `max_tokens` ga sig'maydigan maqola baribir kesiladi —
+    | puli to'lanadi, saytga esa chiqmaydi. Shuning uchun u Claude'ga umuman
+    | yuborilmaydi. Eng uzun maqola (sarlavha + matn, belgi):
+    |
+    |     max_tokens / (til soni × shu qiymat)
+    |     16000 → 5 tilda 8000 belgi, 2 tilda 20000 belgi
+    |
+    | Bu TAXMIN, haqiqiy hisob emas. Log'da 'truncated' uchrayversa oshiring;
+    | sig'adigan maqolalar rad etilayotgan bo'lsa kamaytiring. 0 — tekshiruv yo'q.
+    */
+    'output_tokens_per_char' => (float) env('TRANSLATION_OUTPUT_TOKENS_PER_CHAR', 0.4),
 
     /*
     | HTTP so'rov timeout'i (sekund). Opus uzun maqolani 5 tilga o'girishi

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\NewsImport;
+use App\Models\TranslationBatch;
 use App\Services\Monitoring\AlertService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -34,7 +35,7 @@ use Illuminate\Support\Str;
 class ReapStuckImportsCommand extends Command
 {
     protected $signature = 'imports:reap
-                            {--stuck=30 : Necha daqiqadan keyin "qotgan" deb hisoblansin}
+                            {--stuck= : Necha daqiqadan keyin "qotgan" deb hisoblansin (sukut 30, lokal tarjimonda uzunroq)}
                             {--dry-run : Hech narsa o\'zgartirmaydi, faqat ko\'rsatadi}';
 
     protected $description = '"processing" holatida qotib qolgan news_imports qatorlarini qaytaradi yoki failed qiladi';
@@ -67,7 +68,7 @@ class ReapStuckImportsCommand extends Command
     {
         $this->resetState();
 
-        $stuckMinutes = max(1, (int) $this->option('stuck'));
+        $stuckMinutes = max(1, (int) ($this->option('stuck') ?? $this->defaultStuckMinutes()));
         $dryRun = (bool) $this->option('dry-run');
         $maxAttempts = max(1, (int) config('translation.retry.max_attempts', self::DEFAULT_MAX_ATTEMPTS));
 
@@ -78,6 +79,9 @@ class ReapStuckImportsCommand extends Command
             ->select(['id', 'source_name', 'source_title', 'status', 'retry_count', 'updated_at'])
             ->where('status', 'processing')
             ->where('updated_at', '<', $threshold)
+            // Batch natijasi 24 soatgacha kutiladi va puli TO'LANGAN: 'pending' ga
+            // qaytarilsa o'sha maqola uchun ikkinchi marta to'lanardi.
+            ->whereNotIn('id', $this->awaitingBatch())
             ->orderBy('updated_at')
             ->limit(self::MAX_ROWS)
             ->get();
@@ -113,6 +117,24 @@ class ReapStuckImportsCommand extends Command
     }
 
     /* ─────────────────────────── qatorlar ──────────────────────────────── */
+
+    /** Lokal tarjimonda bitta maqola qonuniy ravishda soatlab 'processing' da turadi. */
+    private function defaultStuckMinutes(): int
+    {
+        return config('translation.driver') === 'local'
+            ? intdiv((int) config('translation.local.job_timeout', 7200), 60) + 30
+            : 30;
+    }
+
+    /** @return list<int> */
+    private function awaitingBatch(): array
+    {
+        return TranslationBatch::unresolved()
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>=', now()))
+            ->get(['id', 'import_map'])
+            ->flatMap(fn (TranslationBatch $batch): array => $batch->importIds())
+            ->all();
+    }
 
     /** Qatorni 'pending' ga qaytaradi va urinishlar sonini oshiradi. */
     private function requeue(NewsImport $import, int $stuckMinutes, int $minutes, bool $dryRun): void

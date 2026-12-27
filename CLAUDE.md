@@ -144,8 +144,14 @@ app/Services/Translation/
 ├── DTO/TranslationRequest.php      // news_imports qatori → normallashtirilgan so'rov
 ├── DTO/TranslatedArticle.php       // til → title/slug/body/meta_description + meta
 ├── Exceptions/TranslationException.php
-└── ClaudeTranslator.php            // anthropic-ai/sdk driveri
+├── ClaudeTranslator.php            // anthropic-ai/sdk driveri (sukut)
+└── LocalTranslator.php             // TRANSLATION_DRIVER=local: Hy-MT3, o'z serverimizda
 ```
+
+**Lokal driver** sekin (maqola ~25 daqiqa), shuning uchun alohida `translation`
+navbat ulanishida ishlaydi; `job_timeout < retry_after` shartini buzmang. U qayta
+yozmaydi, faqat tarjima qiladi — manba tilida matn CHIQMAYDI. Batafsil:
+`docs/TRANSLATION.md`, 7-bo'lim.
 
 Yagona sozlama nuqtasi — `config/translation.php` (enabled, driver, model,
 max_tokens, timeout, target_languages, cache_ttl, style, glossary, retry, batch).

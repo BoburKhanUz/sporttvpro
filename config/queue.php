@@ -76,6 +76,21 @@ return [
             'after_commit' => false,
         ],
 
+        // Lokal tarjimon (TRANSLATION_DRIVER=local): bitta job soatlab ishlaydi.
+        // Asosiy ulanishda tursa retry_after uni "qotgan" deb qayta berardi, va
+        // boshqa hamma job uni kutardi. retry_after translation.local.job_timeout dan katta.
+        'translation' => [
+            'driver' => env('QUEUE_CONNECTION', 'database'),
+            'connection' => env('QUEUE_CONNECTION', 'database') === 'redis'
+                ? env('REDIS_QUEUE_CONNECTION', 'default')
+                : env('DB_QUEUE_CONNECTION'),
+            'table' => env('DB_QUEUE_TABLE', 'jobs'),
+            'queue' => 'translation',
+            'retry_after' => 7800,
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
         'deferred' => [
             'driver' => 'deferred',
         ],

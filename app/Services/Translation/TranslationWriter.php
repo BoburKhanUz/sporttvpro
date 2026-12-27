@@ -48,7 +48,8 @@ class TranslationWriter
 
         $request = TranslationRequest::fromImport($import, $targets);
 
-        if ((bool) config('translation.skip_source_language', true)) {
+        // Lokal model qayta yozmaydi: manba tilida birovning matni aynan chiqardi.
+        if ((bool) config('translation.skip_source_language', true) || config('translation.driver') === 'local') {
             $request = $request->withoutSourceLanguage();
         }
 
@@ -136,7 +137,9 @@ class TranslationWriter
             (string) $request->sportContext,
             (string) $request->sourceName,
             implode(',', $languages),
-            (string) config('translation.model', ''),
+            config('translation.driver') === 'local'
+                ? 'local:'.config('translation.local.model')
+                : (string) config('translation.model', ''),
         ]));
     }
 
@@ -292,6 +295,7 @@ class TranslationWriter
                     $languageId,
                 );
 
+                $attributes['content'] = $this->withParagraphs((string) $attributes['content']);
                 $attributes['title'] = Str::limit((string) $attributes['title'], 250, '');
                 $attributes['meta_title'] = Str::limit((string) $attributes['meta_title'], 250, '');
 
@@ -324,6 +328,21 @@ class TranslationWriter
 
             return (int) $news->id;
         });
+    }
+
+    /**
+     * Manbalar oddiy matn bo'lib keladi, tarjima ham shunday. Sahifa esa HTML
+     * chiqaradi va qator uzilishini ko'rsatmaydi: butun maqola bitta blok bo'lardi.
+     */
+    protected function withParagraphs(string $content): string
+    {
+        if (preg_match('#<(p|br|div|ul|ol|h[1-6]|blockquote)\b#i', $content) === 1) {
+            return $content;
+        }
+
+        $paragraphs = array_filter(array_map('trim', preg_split('/\R+/u', $content) ?: [$content]));
+
+        return implode("\n", array_map(static fn (string $text): string => "<p>{$text}</p>", $paragraphs));
     }
 
     /**

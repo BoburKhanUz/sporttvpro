@@ -7,6 +7,7 @@ use App\Services\Translation\ClaudeTranslator;
 use App\Services\Translation\DTO\TranslationRequest;
 use App\Services\Translation\Exceptions\TranslationException;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
@@ -553,10 +554,86 @@ class ClaudeTranslatorTest extends TestCase
             $this->translator($transport)->translate($this->request(['uz']));
             $this->fail('TranslationException kutilgan edi');
         } catch (TranslationException $e) {
-            $this->assertTrue($e->isRetryable());
+            // Qayta urinish yana shu yerda kesiladi va yana to'liq pul oladi.
+            $this->assertFalse($e->isRetryable());
             $this->assertSame('truncated', $e->context()['reason']);
             $this->assertStringContainsString('max_tokens', $e->getMessage());
         }
+    }
+
+    /* ─────────────────────────────────────────────
+     * Juda uzun maqola — so'rovdan OLDIN to'xtatiladi
+     * ───────────────────────────────────────────── */
+
+    /** @param list<string> $languages */
+    private function requestOfLength(int $length, array $languages): TranslationRequest
+    {
+        // Sarlavha ham chiqishga tushadi, shuning uchun u ham hisobga kiradi.
+        return new TranslationRequest(
+            sourceTitle: str_repeat('s', 100),
+            sourceContent: str_repeat('a', $length - 100),
+            sourceLanguage: 'en',
+            targetLanguages: $languages,
+        );
+    }
+
+    /** @return array<string, array{list<string>, int}> */
+    public static function lengthLimits(): array
+    {
+        return [
+            '5 til' => [['en', 'uz', 'ru', 'es', 'ar'], 8000],
+            '2 til' => [['uz', 'ru'], 20000],
+        ];
+    }
+
+    /** @param list<string> $languages */
+    #[Test]
+    #[DataProvider('lengthLimits')]
+    public function it_sends_an_article_at_the_limit_and_stops_one_character_above(array $languages, int $limit): void
+    {
+        $transport = new FakeTransport($this->successResponse(array_fill_keys(
+            $languages,
+            ['title' => 'T', 'slug' => 'tt', 'body' => 'B', 'meta_description' => 'M'],
+        )));
+        // Qiymat config'dan olinadi: sukut 0 ga tushib qolsa himoya jimgina o'chardi.
+        $translator = $this->translator($transport, [
+            'output_tokens_per_char' => config('translation.output_tokens_per_char'),
+        ]);
+
+        $translator->translate($this->requestOfLength($limit, $languages));
+        $this->assertCount(1, $transport->requests);
+        $this->assertNotEmpty($translator->batchRequestFor($this->requestOfLength($limit, $languages), 'import-1'));
+
+        $calls = [
+            'sync' => fn () => $translator->translate($this->requestOfLength($limit + 1, $languages)),
+            'batch' => fn () => $translator->batchRequestFor($this->requestOfLength($limit + 1, $languages), 'import-1'),
+        ];
+
+        foreach ($calls as $path => $call) {
+            try {
+                $call();
+                $this->fail("{$path}: TranslationException kutilgan edi");
+            } catch (TranslationException $e) {
+                $this->assertSame('too_long', $e->context()['reason'], $path);
+                $this->assertFalse($e->isRetryable(), $path);
+                $this->assertStringContainsString((string) $limit, $e->getMessage());
+            }
+        }
+
+        $this->assertCount(1, $transport->requests, 'Uzun maqola uchun so\'rov ketmasligi kerak');
+    }
+
+    #[Test]
+    public function a_zero_ratio_turns_the_length_check_off(): void
+    {
+        $transport = new FakeTransport($this->successResponse([
+            'uz' => ['title' => 'T', 'slug' => 'tt', 'body' => 'B', 'meta_description' => 'M'],
+        ]));
+
+        $this->translator($transport, ['output_tokens_per_char' => 0.0])
+            ->translate($this->requestOfLength(100000, ['uz']));
+
+        $this->assertCount(1, $transport->requests);
     }
 
     /* ─────────────────────────────────────────────
