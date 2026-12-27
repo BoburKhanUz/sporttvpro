@@ -44,6 +44,7 @@
     $posWidth = '2.25rem';
 
     $winPercent = (bool) $league?->usesWinPercent();
+    $overtime = (bool) $league?->hasOvertimeLosses();
 @endphp
 
 @if($groupList->isNotEmpty())
@@ -85,14 +86,22 @@
                                 <span aria-hidden="true">{{ $abbr('Won (abbr)', 'W') }}</span>
                                 <span class="sr-only">{{ __('Won') }}</span>
                             </th>
+                            @unless($overtime)
                             <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Drawn') }}">
                                 <span aria-hidden="true">{{ $abbr('Drawn (abbr)', 'D') }}</span>
                                 <span class="sr-only">{{ __('Drawn') }}</span>
                             </th>
+                            @endunless
                             <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Lost') }}">
                                 <span aria-hidden="true">{{ $abbr('Lost (abbr)', 'L') }}</span>
                                 <span class="sr-only">{{ __('Lost') }}</span>
                             </th>
+                            @if($overtime)
+                            <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Overtime losses') }}">
+                                <span aria-hidden="true">{{ $abbr('Overtime losses (abbr)', 'OTL') }}</span>
+                                <span class="sr-only">{{ __('Overtime losses') }}</span>
+                            </th>
+                            @endif
                             <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500 hidden sm:table-cell" title="{{ __('Goals') }}">
                                 <span aria-hidden="true">{{ $abbr('Goals (abbr)', 'G') }}</span>
                                 <span class="sr-only">{{ __('Goals') }}</span>
@@ -166,8 +175,13 @@
 
                             @unless($compact)
                             <td class="px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->won }}</td>
+                            @unless($overtime)
                             <td class="px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->drawn }}</td>
+                            @endunless
                             <td class="px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->lost }}</td>
+                            @if($overtime)
+                            <td class="px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->ot_lost }}</td>
+                            @endif
                             <td class="px-2 py-2.5 text-center text-xs text-slate-500 tabular-nums whitespace-nowrap hidden sm:table-cell">
                                 {{ $standing->goals_for }}<span class="text-slate-700">:</span>{{ $standing->goals_against }}
                             </td>

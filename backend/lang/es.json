@@ -551,5 +551,14 @@
     "watching": "viendo",
     "{1} :count meeting|[2,*] :count meetings": "{1} :count enfrentamiento|[2,*] :count enfrentamientos",
     "Win percentage": "Porcentaje de victorias",
-    "Current :league table: position, played, won, drawn, lost, goal difference and win percentage.": "Clasificación actual de :league: posición, jugados, ganados, empatados, perdidos, diferencia y porcentaje de victorias."
+    "Current :league table: position, played, won, drawn, lost, goal difference and win percentage.": "Clasificación actual de :league: posición, jugados, ganados, empatados, perdidos, diferencia y porcentaje de victorias.",
+    "Overtime losses": "Derrotas en la prórroga",
+    "Overtime losses (abbr)": "DP",
+    "Full table": "Tabla completa",
+    "Highlighted rows show the teams in this match.": "Las filas resaltadas son los equipos de este partido.",
+    "Today": "Hoy",
+    "Tomorrow": "Mañana",
+    "Pagination Navigation": "Navegación de páginas",
+    "pagination.previous": "&laquo; Anterior",
+    "pagination.next": "Siguiente &raquo;"
 }

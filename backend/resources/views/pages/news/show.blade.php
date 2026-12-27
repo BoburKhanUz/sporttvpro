@@ -5,8 +5,8 @@
 {
     "@@context": "https://schema.org",
     "@@type": "NewsArticle",
-    "headline": {{ Js::from($tr->title) }},
-    "description": {{ Js::from($tr->excerpt ?? '') }},
+    "headline": {!! Js::encode($tr->title) !!},
+    "description": {!! Js::encode($tr->excerpt ?? '') !!},
     "url": "{{ url()->current() }}",
     @if($news->image_url)
     "image": {
@@ -31,7 +31,7 @@
         }
     }
     @if($news->category)
-    ,"articleSection": {{ Js::from($news->category->name) }}
+    ,"articleSection": {!! Js::encode($news->category->name) !!}
     @endif
 }
 </script>

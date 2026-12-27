@@ -69,6 +69,10 @@ final readonly class StandingRow
         // NULL != NULL qoidasi tufayli ishlamay qoladi va har sinxronda
         // dublikat qator paydo bo'ladi.
         public string $group = '',
+
+        // Qo'shimcha vaqt/bullitdagi mag'lubiyat (NHL) — $lost ga KIRMAYDI.
+        // ESPN: `otLosses`.
+        public int $otLost = 0,
     ) {}
 
     /**
@@ -88,7 +92,7 @@ final readonly class StandingRow
      *           'synced_at' => now(),
      *       ])->all(),
      *       ['league_id', 'season', 'group', 'team_id'],
-     *       ['position', 'played', 'won', 'drawn', 'lost', 'goals_for',
+     *       ['position', 'played', 'won', 'drawn', 'lost', 'ot_lost', 'goals_for',
      *        'goals_against', 'goal_diff', 'points', 'form', 'note', 'synced_at'],
      *   );
      *
@@ -103,6 +107,7 @@ final readonly class StandingRow
             'won' => $this->won,
             'drawn' => $this->drawn,
             'lost' => $this->lost,
+            'ot_lost' => $this->otLost,
             'goals_for' => $this->goalsFor,
             'goals_against' => $this->goalsAgainst,
             'goal_diff' => $this->goalDiff,

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
 use Tests\TestCase;
 
@@ -306,6 +307,24 @@ class TranslationKeyIntegrityTest extends TestCase
                 ."bu sahifalar '{$locale}' tilida INGLIZCHA chiqadi. Birinchilari: "
                 .implode(' | ', array_slice($missing, 0, 5))
             );
+        }
+    }
+
+    /** Tarjimasi unutilgan kalit xato bermaydi — sahifada jimgina inglizcha turadi. */
+    public function test_ommaviy_sahifalardagi_har_bir_matn_tarjima_qilingan(): void
+    {
+        $keys = [];
+        foreach (File::allFiles(resource_path('views')) as $file) {
+            if (str_starts_with($file->getRelativePathname(), 'admin')) {
+                continue;
+            }
+            preg_match_all("/__\(\s*'((?:[^'\\\\]|\\\\.)*)'/", $file->getContents(), $found);
+            array_push($keys, ...array_map(fn ($key) => str_replace("\\'", "'", $key), $found[1]));
+        }
+
+        $this->assertGreaterThan(100, count(array_unique($keys)));
+        foreach (['uz', 'ru', 'es', 'ar'] as $locale) {
+            $this->assertSame([], array_values(array_diff(array_unique($keys), array_keys($this->load($locale)))), $locale);
         }
     }
 }

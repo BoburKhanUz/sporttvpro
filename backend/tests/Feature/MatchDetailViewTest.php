@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Channel;
 use App\Models\Language;
 use App\Models\League;
 use App\Models\MatchDetail;
+use App\Models\News;
 use App\Models\SportMatch;
 use App\Models\SportsCategory;
 use App\Models\Team;
@@ -271,5 +273,58 @@ class MatchDetailViewTest extends TestCase
             ->assertOk()
             ->assertSee('SportsEvent', escape: false)
             ->assertSee('Aston Villa');
+    }
+
+    /** Js::from() bitta qo'shtirnoq yozadi — bu JSON emas, qidiruv tizimi blokni tashlab yuboradi. */
+    public function test_json_ld_haqiqiy_json(): void
+    {
+        $this->match->homeTeam->update(['name' => "Nott'm \"Forest\" </script>"]);
+        $channel = Channel::create(['name' => 'Kanal', 'is_active' => true]);
+        $channel->streams()->create(['label' => 'HD', 'url' => 'https://cdn.example.com/a.m3u8', 'is_active' => true, 'health_status' => 1]);
+        $news = News::create(['status' => 'published', 'published_at' => now()->subHour()]);
+        $news->translations()->create([
+            'language_id' => Language::firstOrFail()->id, 'title' => "O'yin \"sharhi\"", 'slug' => 'sharh', 'content' => '<p>Matn</p>',
+        ]);
+
+        foreach ([$this->url(), "/en/team/{$this->match->awayTeam->slug}", route('channel.show', ['locale' => 'en', 'channel' => $channel->slug]), "/en/news/{$news->id}-sharh.html"] as $url) {
+            preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $this->get($url)->getContent(), $blocks);
+            $this->assertNotEmpty($blocks[1], $url);
+            foreach ($blocks[1] as $json) {
+                $this->assertIsArray(json_decode($json, true), $url.': '.json_last_error_msg());
+            }
+        }
+    }
+
+    /* ──────────────────── o'zbekcha sahifa ──────────────────── */
+
+    public function test_ozbekcha_sahifada_inglizcha_va_kirillcha_matn_yoq(): void
+    {
+        Language::create(['code' => 'uz', 'name' => 'Uzbek', 'native_name' => "O'zbek", 'status' => true, 'sort_order' => 2]);
+        Cache::flush();
+        $this->detail();
+
+        $html = $this->get("/uz/match/{$this->match->slug}")->assertOk()
+            ->assertSee('Kelgusi')->assertDontSee('Upcoming')
+            ->assertSee('soat ichida')
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('#title="Everton — 2-1">\s*G\s*<#u', $html);
+        $this->assertDoesNotMatchRegularExpression('/\p{Cyrillic}/u', str_replace('Русский', '', strip_tags($html)));
+    }
+
+    /** ESPN "3-0" ni g'olibdan boshlab yozadi: yutqazgan jamoada 0-3 chiqsin, yangisi birinchi. */
+    public function test_forma_hisobi_shu_jamoa_nomidan_va_yangisi_birinchi(): void
+    {
+        $game = fn (string $result, string $score, string $date, string $opponent) => [
+            'gameResult' => $result, 'score' => $score, 'gameDate' => $date, 'opponent' => ['displayName' => $opponent],
+        ];
+        $this->detail(['last_five_games' => [['team' => ['displayName' => 'Aston Villa'], 'events' => [
+            $game('L', '3-0', '2026-11-28T15:00Z', 'Eskiroq'),
+            $game('W', '2-1', '2026-12-19T15:00Z', 'Yangiroq'),
+        ]]]]);
+
+        $this->get($this->url())->assertOk()
+            ->assertSeeInOrder(['Yangiroq — 2-1', 'Eskiroq — 0-3'])
+            ->assertDontSee('3-0');
     }
 }

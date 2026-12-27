@@ -5,8 +5,8 @@
 {
     "@@context": "https://schema.org",
     "@@type": "SportsEvent",
-    "name": {{ Js::from($match->displayHomeTeam() . ' vs ' . $match->displayAwayTeam()) }},
-    "description": {{ Js::from($seo['metaDescription'] ?? '') }},
+    "name": {!! Js::encode($match->displayHomeTeam() . ' vs ' . $match->displayAwayTeam()) !!},
+    "description": {!! Js::encode($seo['metaDescription'] ?? '') !!},
     "startDate": "{{ $match->kickoff_at->toIso8601String() }}",
     "eventStatus": "{{ $match->status === 'postponed' ? 'https://schema.org/EventPostponed' : 'https://schema.org/EventScheduled' }}",
     "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
@@ -17,17 +17,17 @@
     "competitor": [
         {
             "@@type": "SportsTeam",
-            "name": {{ Js::from($match->displayHomeTeam()) }}
+            "name": {!! Js::encode($match->displayHomeTeam()) !!}
         },
         {
             "@@type": "SportsTeam",
-            "name": {{ Js::from($match->displayAwayTeam()) }}
+            "name": {!! Js::encode($match->displayAwayTeam()) !!}
         }
     ]
     @if($match->displayLeague())
     ,"superEvent": {
         "@@type": "SportsEvent",
-        "name": {{ Js::from($match->displayLeague()) }}
+        "name": {!! Js::encode($match->displayLeague()) !!}
     }
     @endif
     ,"organizer": {
@@ -92,7 +92,7 @@
         <div class="flex items-center justify-center gap-6 sm:gap-10">
             <div class="flex-1 text-center">
                 @if($match->home_team_logo_url)
-                <img src="{{ $match->home_team_logo_url }}" alt="{{ $match->displayHomeTeam() }}" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-xl object-cover mb-3" loading="eager">
+                <img src="{{ $match->home_team_logo_url }}" alt="{{ $match->displayHomeTeam() }}" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain mb-3" loading="eager">
                 @else
                 <div class="w-16 h-16 sm:w-20 sm:h-20 mx-auto bg-slate-800 rounded-xl flex items-center justify-center mb-3">
                     <i class="fa-solid fa-shield text-2xl text-slate-600"></i>
@@ -126,7 +126,7 @@
 
             <div class="flex-1 text-center">
                 @if($match->away_team_logo_url)
-                <img src="{{ $match->away_team_logo_url }}" alt="{{ $match->displayAwayTeam() }}" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-xl object-cover mb-3" loading="eager">
+                <img src="{{ $match->away_team_logo_url }}" alt="{{ $match->displayAwayTeam() }}" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain mb-3" loading="eager">
                 @else
                 <div class="w-16 h-16 sm:w-20 sm:h-20 mx-auto bg-slate-800 rounded-xl flex items-center justify-center mb-3">
                     <i class="fa-solid fa-shield text-2xl text-slate-600"></i>
@@ -147,7 +147,7 @@
 
     <div class="grid lg:grid-cols-3 gap-6">
         {{-- Main Column --}}
-        <div class="lg:col-span-2 space-y-6">
+        <div class="lg:col-span-2 min-w-0 space-y-6">
             {{-- Player --}}
             @if($streams->isNotEmpty())
             @include('components.player', ['streams' => $streams->toArray(), 'poster' => null, 'channelId' => $watchChannel?->id])
@@ -165,7 +165,7 @@
             </div>
             @endif
             @else
-            <div class="aspect-video bg-slate-900 border border-slate-800 rounded-2xl flex flex-col items-center justify-center">
+            <div class="px-4 py-12 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col items-center justify-center text-center">
                 <i class="fa-solid fa-tv text-4xl text-slate-700 mb-3"></i>
                 @if($match->status === 'scheduled')
                 <p class="text-slate-400 font-medium">{{ __('Match starts at') }} <x-local-time :at="$match->kickoff_at" variant="time" class="font-semibold text-white" /></p>
@@ -250,7 +250,7 @@
         </div>
 
         {{-- Sidebar --}}
-        <aside class="space-y-6">
+        <aside class="min-w-0 space-y-6">
             {{-- Ad: Sidebar --}}
             <x-ad slot="sidebar_ad" class="flex justify-center" />
 

@@ -446,5 +446,14 @@
     "watching": "watching",
     "{1} :count meeting|[2,*] :count meetings": "{1} :count meeting|[2,*] :count meetings",
     "Win percentage": "Win percentage",
-    "Current :league table: position, played, won, drawn, lost, goal difference and win percentage.": "Current :league table: position, played, won, drawn, lost, goal difference and win percentage."
+    "Current :league table: position, played, won, drawn, lost, goal difference and win percentage.": "Current :league table: position, played, won, drawn, lost, goal difference and win percentage.",
+    "Overtime losses": "Overtime losses",
+    "Overtime losses (abbr)": "OTL",
+    "Full table": "Full table",
+    "Highlighted rows show the teams in this match.": "Highlighted rows show the teams in this match.",
+    "Today": "Today",
+    "Tomorrow": "Tomorrow",
+    "Pagination Navigation": "Pagination Navigation",
+    "pagination.previous": "&laquo; Previous",
+    "pagination.next": "Next &raquo;"
 }

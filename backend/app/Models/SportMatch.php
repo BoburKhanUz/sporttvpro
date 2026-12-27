@@ -221,11 +221,11 @@ class SportMatch extends Model
     public function getStatusBadgeAttribute(): array
     {
         return match ($this->status) {
-            'live' => ['label' => 'LIVE', 'class' => 'bg-red-600/20 text-red-400'],
-            'scheduled' => ['label' => 'Upcoming', 'class' => 'bg-blue-600/20 text-blue-400'],
-            'finished' => ['label' => 'Finished', 'class' => 'bg-slate-600/20 text-slate-400'],
-            'postponed' => ['label' => 'Postponed', 'class' => 'bg-amber-600/20 text-amber-400'],
-            'cancelled' => ['label' => 'Cancelled', 'class' => 'bg-red-600/20 text-red-400'],
+            'live' => ['label' => __('LIVE'), 'class' => 'bg-red-600/20 text-red-400'],
+            'scheduled' => ['label' => __('Upcoming'), 'class' => 'bg-blue-600/20 text-blue-400'],
+            'finished' => ['label' => __('Finished'), 'class' => 'bg-slate-600/20 text-slate-400'],
+            'postponed' => ['label' => __('Postponed'), 'class' => 'bg-amber-600/20 text-amber-400'],
+            'cancelled' => ['label' => __('Cancelled'), 'class' => 'bg-red-600/20 text-red-400'],
             default => ['label' => ucfirst($this->status), 'class' => 'bg-slate-600/20 text-slate-400'],
         };
     }
