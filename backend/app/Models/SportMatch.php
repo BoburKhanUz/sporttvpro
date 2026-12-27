@@ -237,7 +237,7 @@ class SportMatch extends Model
         }
 
         return str_starts_with($this->home_team_logo, 'http')
-            ? $this->home_team_logo
+            ? Team::darkLogoUrl($this->home_team_logo)
             : asset('storage/'.$this->home_team_logo);
     }
 
@@ -248,7 +248,7 @@ class SportMatch extends Model
         }
 
         return str_starts_with($this->away_team_logo, 'http')
-            ? $this->away_team_logo
+            ? Team::darkLogoUrl($this->away_team_logo)
             : asset('storage/'.$this->away_team_logo);
     }
 

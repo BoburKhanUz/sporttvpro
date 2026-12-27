@@ -11,6 +11,8 @@ use App\Models\Stream;
 use App\Services\SeoService;
 use App\Services\SportsData\DTO\MatchDetailData;
 use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -85,6 +87,53 @@ class MatchController extends Controller
         );
 
         return view('pages.match.index', compact('liveMatches', 'upcomingMatches', 'upcomingByLeague', 'upcomingByDate', 'sportsCategories', 'activeSport', 'seo', 'hreflangs'));
+    }
+
+    /**
+     * Tugagan o'yinlar, kunma-kun. Kun berilmasa — natija bor oxirgi kun:
+     * "bugun" ertalab deyarli har doim bo'sh bo'lardi.
+     */
+    public function results(Request $request, string $locale, ?string $sport = null)
+    {
+        $activeSport = $sport ? SportsCategory::active()->where('slug', $sport)->firstOrFail() : null;
+
+        $finished = fn () => SportMatch::query()
+            ->where('status', 'finished')
+            ->when($activeSport, fn ($q) => $q->where('sports_category_id', $activeSport->id));
+
+        $asked = $request->query('date');
+        $day = is_string($asked) && Carbon::hasFormat($asked, 'Y-m-d')
+            ? Carbon::createFromFormat('!Y-m-d', $asked)
+            : Carbon::parse($finished()->max('kickoff_at') ?? now())->startOfDay();
+        $nextDay = $day->copy()->addDay();
+
+        $matches = $finished()
+            ->where('kickoff_at', '>=', $day)->where('kickoff_at', '<', $nextDay)
+            ->with(['homeTeam:id,name,short_name,slug,logo', 'awayTeam:id,name,short_name,slug,logo', 'league:id,name,short_name,slug,logo'])
+            ->orderBy('kickoff_at')->orderBy('id')
+            ->get();
+
+        // Tugmalar natijasi yo'q kunlarni sakrab o'tadi — bo'sh sahifa ochilmasin
+        $previous = $finished()->where('kickoff_at', '<', $day)->max('kickoff_at');
+        $next = $finished()->where('kickoff_at', '>=', $nextDay)->min('kickoff_at');
+
+        $seo = $this->seoService->meta(
+            $activeSport ? __(':sport Results', ['sport' => $activeSport->name]) : __('Match Results'),
+            __('Final scores of finished matches, day by day, on SPORTTV.PRO'),
+        );
+
+        return view('pages.match.results', [
+            'matchesByLeague' => $matches->groupBy(fn (SportMatch $m) => (string) $m->displayLeague())->sortKeys(),
+            'day' => $day,
+            'previousDay' => $previous ? Carbon::parse($previous)->toDateString() : null,
+            'nextDay' => $next ? Carbon::parse($next)->toDateString() : null,
+            'activeSport' => $activeSport,
+            'sportsCategories' => SportsCategory::active()
+                ->whereHas('matches', fn ($q) => $q->where('status', 'finished'))
+                ->orderBy('sort_order')->get(),
+            'seo' => $seo,
+            'hreflangs' => $this->seoService->hreflangsForRoute('matches.results', $activeSport ? ['sport' => $activeSport->slug] : []),
+        ]);
     }
 
     public function show(string $locale, SportMatch $match)

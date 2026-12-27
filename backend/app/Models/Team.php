@@ -259,7 +259,7 @@ class Team extends Model
      * AQSh ligalarida variant hamma jamoada bor. Futbolda esa ayrimlarida
      * 404, shuning uchun faqat tekshirilganlari ro'yxatda.
      */
-    protected static function darkLogoUrl(string $url): string
+    public static function darkLogoUrl(string $url): string
     {
         if (preg_match('~^https://a\.espncdn\.com/i/teamlogos/(\w+)/500/(\w+)\.png$~', $url, $m) !== 1) {
             return $url;

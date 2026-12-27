@@ -89,7 +89,8 @@
         </div>
 
         {{-- Teams Row --}}
-        <div class="flex items-center justify-center gap-6 sm:gap-10">
+        {{-- dir="ltr": arabchada mezbon o'ngga o'tib, hisob esa o'tmay, natija teskari o'qilardi --}}
+        <div dir="ltr" class="flex items-center justify-center gap-6 sm:gap-10">
             <div class="flex-1 text-center">
                 @if($match->home_team_logo_url)
                 <img src="{{ $match->home_team_logo_url }}" alt="{{ $match->displayHomeTeam() }}" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain mb-3" loading="eager">

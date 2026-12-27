@@ -560,5 +560,11 @@
     "Tomorrow": "Завтра",
     "Pagination Navigation": "Навигация по страницам",
     "pagination.previous": "&laquo; Назад",
-    "pagination.next": "Вперёд &raquo;"
+    "pagination.next": "Вперёд &raquo;",
+    "Results": "Результаты",
+    ":sport Results": "Результаты: :sport",
+    "Final scores of finished matches, day by day, on SPORTTV.PRO": "Итоговые счета завершённых матчей по дням на SPORTTV.PRO",
+    "Previous day": "Предыдущий день",
+    "Next day": "Следующий день",
+    "No finished matches on this day.": "В этот день нет завершённых матчей."
 }

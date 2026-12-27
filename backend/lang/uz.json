@@ -560,5 +560,11 @@
     "Tomorrow": "Ertaga",
     "Pagination Navigation": "Sahifalar bo'yicha o'tish",
     "pagination.previous": "&laquo; Oldingi",
-    "pagination.next": "Keyingi &raquo;"
+    "pagination.next": "Keyingi &raquo;",
+    "Results": "Natijalar",
+    ":sport Results": ":sport natijalari",
+    "Final scores of finished matches, day by day, on SPORTTV.PRO": "SPORTTV.PRO da tugagan o'yinlar hisobi, kunma-kun",
+    "Previous day": "Oldingi kun",
+    "Next day": "Keyingi kun",
+    "No finished matches on this day.": "Bu kunda tugagan o'yin yo'q."
 }

@@ -29,28 +29,7 @@
     </div>
 </div>
 
-{{-- Sport Filter Tabs --}}
-@if(isset($sportsCategories) && $sportsCategories->count())
-<div class="border-b border-white/[0.04] bg-[#080b16]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex items-center gap-1 overflow-x-auto scrollbar-hidden py-3">
-            <a href="{{ route('matches.index', ['locale' => app()->getLocale()]) }}"
-               class="flex-shrink-0 px-4 py-2 rounded-lg text-xs font-semibold transition-all
-                      {{ !($activeSport ?? false) ? 'bg-red-600 text-white' : 'text-slate-400 hover:text-white hover:bg-white/[0.04]' }}">
-                {{ __('All') }}
-            </a>
-            @foreach($sportsCategories as $sport)
-            <a href="{{ route('matches.index', ['locale' => app()->getLocale(), 'sport' => $sport->slug]) }}"
-               class="flex-shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-all
-                      {{ ($activeSport ?? false) && $activeSport->id === $sport->id ? 'bg-red-600 text-white' : 'text-slate-400 hover:text-white hover:bg-white/[0.04]' }}">
-                <i class="fa-solid {{ $sport->icon ?? 'fa-medal' }} text-[10px]"></i>
-                {{ $sport->name }}
-            </a>
-            @endforeach
-        </div>
-    </div>
-</div>
-@endif
+@include('pages.match._tabs', ['routeName' => 'matches.index'])
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
 

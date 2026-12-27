@@ -64,6 +64,7 @@ class SitemapController extends Controller
                 ['name' => 'home',          'priority' => '1.0', 'changefreq' => 'hourly'],
                 ['name' => 'live.index',    'priority' => '0.9', 'changefreq' => 'always'],
                 ['name' => 'matches.index', 'priority' => '0.8', 'changefreq' => 'hourly'],
+                ['name' => 'matches.results', 'priority' => '0.7', 'changefreq' => 'hourly'],
                 ['name' => 'news.index',    'priority' => '0.8', 'changefreq' => 'hourly'],
                 ['name' => 'standings.index', 'priority' => '0.8', 'changefreq' => 'daily'],
                 ['name' => 'help',          'priority' => '0.4', 'changefreq' => 'monthly'],

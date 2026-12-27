@@ -455,5 +455,12 @@
     "Tomorrow": "Tomorrow",
     "Pagination Navigation": "Pagination Navigation",
     "pagination.previous": "&laquo; Previous",
-    "pagination.next": "Next &raquo;"
+    "pagination.next": "Next &raquo;",
+    "Results": "Results",
+    "Match Results": "Match Results",
+    ":sport Results": ":sport Results",
+    "Final scores of finished matches, day by day, on SPORTTV.PRO": "Final scores of finished matches, day by day, on SPORTTV.PRO",
+    "Previous day": "Previous day",
+    "Next day": "Next day",
+    "No finished matches on this day.": "No finished matches on this day."
 }
