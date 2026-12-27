@@ -76,13 +76,7 @@ class NewsController extends Controller
             if (isset($trData['excerpt'])) {
                 $trData['excerpt'] = $this->sanitizeHtml($trData['excerpt']);
             }
-            $slug = Str::slug($trData['title']) ?: 'news';
-            $baseSlug = $slug;
-            $counter = 1;
-            while (NewsTranslation::where('language_id', $trData['language_id'])->where('slug', $slug)->exists()) {
-                $slug = $baseSlug.'-'.$counter++;
-            }
-            $trData['slug'] = $slug;
+            $trData['slug'] = NewsTranslation::uniqueSlug(null, $trData['title'], (int) $trData['language_id']);
             $news->translations()->create($trData);
         }
 
@@ -164,22 +158,14 @@ class NewsController extends Controller
             if (isset($trData['excerpt'])) {
                 $trData['excerpt'] = $this->sanitizeHtml($trData['excerpt']);
             }
-            $slug = Str::slug($trData['title']) ?: 'news';
-            $baseSlug = $slug;
-            $counter = 1;
-            while (NewsTranslation::where('language_id', $trData['language_id'])
-                ->where('slug', $slug)
-                ->where('news_id', '!=', $news->id)
-                ->exists()) {
-                $slug = $baseSlug.'-'.$counter++;
-            }
-            $trData['slug'] = $slug;
             $langId = $trData['language_id'];
             $incomingLanguageIds[] = $langId;
 
             if ($existingIds->has($langId)) {
+                // Slug tegilmaydi: sarlavha tahriri tarqalgan havolani o'zgartirmasin
                 $news->translations()->where('language_id', $langId)->update($trData);
             } else {
+                $trData['slug'] = NewsTranslation::uniqueSlug(null, $trData['title'], (int) $langId);
                 $news->translations()->create($trData);
             }
         }

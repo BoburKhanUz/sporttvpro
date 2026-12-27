@@ -398,8 +398,8 @@ DELETE /api/v1/news/{id}
 > - `title`, `slug`, `image_path` — ko'pi bilan **255** belgi (ustun uzunligi);
 > - `per_page` 1–100 oralig'iga keltiriladi.
 >
-> `published` yangilik saytda faqat `published_at` to'ldirilgan va vaqti kelgan
-> bo'lsa ochiladi — aks holda sahifasi 404.
+> `published` yangilikda `published_at` berilmasa hozirgi vaqt qo'yiladi. Vaqti
+> kelmagan yangilik sahifasi 404.
 
 ### Matches
 ```

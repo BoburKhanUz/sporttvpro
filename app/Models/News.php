@@ -28,6 +28,18 @@ class News extends Model
         'published_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        // Sanasiz "published" maqola saytda hech qayerda chiqmaydi, panelda esa
+        // chop etilgan ko'rinadi. Sana o'chirilsa eskisi qoladi — maqola
+        // ro'yxat boshiga qaytib chiqmasin.
+        static::saving(function (News $news) {
+            if ($news->status === 'published' && $news->published_at === null) {
+                $news->published_at = $news->getOriginal('published_at') ?? now();
+            }
+        });
+    }
+
     /* ── Scopes ── */
 
     public function scopePublished($query)

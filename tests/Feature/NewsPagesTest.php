@@ -40,6 +40,13 @@ class NewsPagesTest extends TestCase
     {
         $news = News::create($attributes + ['status' => 'published', 'published_at' => now()->subHour()]);
 
+        // Model sanani o'zi to'ldiradi; bazaga boshqa yo'l bilan tushgan sanasiz
+        // yozuvni model'ni chetlab yasaymiz.
+        if ($news->published_at !== null && array_key_exists('published_at', $attributes) && $attributes['published_at'] === null) {
+            News::whereKey($news->id)->update(['published_at' => null]);
+            $news->refresh();
+        }
+
         foreach ($slugs as $code => $slug) {
             $news->translations()->create([
                 'language_id' => Language::where('code', $code)->value('id'),
