@@ -16,7 +16,7 @@
             <h1 class="text-3xl md:text-4xl font-extrabold text-white mb-3 tracking-tight">{{ __('DMCA Policy') }}</h1>
             <p class="text-slate-400 text-sm md:text-base mb-10 border-b border-slate-700/50 pb-6">{{ __('Updated') }}: <span class="text-slate-300 font-medium">{{ date('F d, Y') }}</span></p>
 
-            <div class="prose prose-invert prose-slate max-w-none space-y-8 text-slate-300 leading-relaxed text-sm md:text-base">
+            <div class="space-y-8 text-slate-300 leading-relaxed text-sm md:text-base">
                 <section class="group">
                     <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-3 group-hover:text-red-400 transition-colors">
                         <div class="w-8 h-8 rounded-lg bg-red-500/10 text-red-400 flex items-center justify-center text-sm"><i class="fa-solid fa-copyright"></i></div>

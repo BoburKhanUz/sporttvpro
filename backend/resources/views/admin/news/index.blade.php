@@ -28,7 +28,7 @@
                 <td class="px-6 py-4">
                     <div class="flex items-center gap-3">
                         @if($item->image_path)
-                        <img src="{{ asset('storage/' . $item->image_path) }}" alt="{{ $title }}" class="w-12 h-8 rounded-lg object-cover flex-shrink-0" loading="lazy">
+                        <img src="{{ $item->image_url }}" alt="{{ $title }}" class="w-12 h-8 rounded-lg object-cover flex-shrink-0" loading="lazy">
                         @else
                         <div class="w-12 h-8 rounded-lg bg-slate-800 flex items-center justify-center flex-shrink-0">
                             <i class="fa-solid fa-image text-slate-600 text-xs"></i>

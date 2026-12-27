@@ -8,6 +8,7 @@ use App\Models\NewsImport;
 use App\Models\NewsTag;
 use App\Models\NewsTranslation;
 use App\Models\SportsCategory;
+use App\Models\User;
 use App\Services\LanguageService;
 use App\Services\Translation\DTO\TranslatedArticle;
 use App\Services\Translation\TranslationWriter;
@@ -261,5 +262,44 @@ class NewsPagesTest extends TestCase
         $newsId = (new TranslationWriter)->persist($import, $article, app(LanguageService::class));
 
         $this->assertSame('news-2', NewsTranslation::where('news_id', $newsId)->where('language_id', $id)->value('slug'));
+    }
+
+    /** Plagin yo'q edi: `prose` sinflari jim ishlamay, abzas va sarlavhalar yopishib qolgandi. */
+    public function test_maqola_matnini_bezaydigan_plagin_ulangan(): void
+    {
+        $this->assertStringContainsString("@plugin '@tailwindcss/typography';", file_get_contents(resource_path('css/app.css')));
+        $this->assertArrayHasKey(
+            '@tailwindcss/typography',
+            json_decode(file_get_contents(base_path('package.json')), true)['devDependencies'],
+        );
+    }
+
+    public function test_maqola_sahifasida_rasm_yoki_sport_foni_chiqadi(): void
+    {
+        $sport = SportsCategory::factory()->create(['icon' => 'fa-basketball']);
+        $attrs = ['sports_category_id' => $sport->id];
+        $news = $this->news(['ru' => 'a'], $attrs + ['published_at' => '2026-05-09 12:00:00', 'image_path' => 'https://x.test/a.jpg']);
+        // Ikki yozuv: lazy loading himoyasi bitta qatorda ishlamaydi
+        $this->news(['ru' => 'b'], $attrs + ['image_path' => 'https://x.test/b.jpg']);
+        $this->news(['ru' => 'c'], $attrs);
+
+        $html = $this->get("/ru/news/{$news->id}-a.html")->assertOk()->getContent();
+
+        $this->assertStringContainsString('<img src="https://x.test/a.jpg"', $html);
+        // b ikki joyda: o'xshash maqolalar va yon ustun
+        $this->assertSame(2, substr_count($html, '<img src="https://x.test/b.jpg"'));
+        // Sarlavhadagi belgi + 5 ta rasm foni
+        $this->assertSame(6, substr_count($html, 'fa-solid fa-basketball'));
+        $this->assertStringContainsString('9 мая 2026', $html);
+    }
+
+    public function test_admin_tashqi_rasm_manzilini_buzmaydi(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $news = $this->news(['en' => 'a'], ['image_path' => 'https://x.test/a.jpg']);
+        $this->news(['en' => 'b']);
+
+        $this->get(route('admin.news.index'))->assertOk()->assertSee('src="https://x.test/a.jpg"', false);
+        $this->get(route('admin.news.edit', $news))->assertOk()->assertDontSee('storage/https:', false);
     }
 }

@@ -102,7 +102,7 @@ class NewsController extends Controller
             'translations.language',
             'tags:id,name,slug',
             'category:id,name,slug',
-            'sport:id,name,slug',
+            'sport:id,name,slug,icon',
         ]);
 
         $tr = $news->translations->firstWhere('language_id', $langId);
@@ -133,7 +133,7 @@ class NewsController extends Controller
             ->with([
                 'translations' => fn ($q) => $q->where('language_id', $langId),
                 'category:id,name,slug',
-                'sport:id,name,slug',
+                'sport:id,name,slug,icon',
             ])
             ->latest('published_at')
             ->take(4)
@@ -170,6 +170,7 @@ class NewsController extends Controller
             ->where('id', '!=', $news->id)
             ->with([
                 'translations' => fn ($q) => $q->where('language_id', $langId),
+                'sport:id,name,icon',
             ])
             ->latest('published_at')
             ->take(5)

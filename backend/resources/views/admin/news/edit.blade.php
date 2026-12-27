@@ -182,7 +182,7 @@
 
             {{-- Image --}}
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4"
-                 x-data="{ preview: {{ $news->image_path ? '\'' . asset('storage/' . $news->image_path) . '\'' : 'null' }}, changed: false }">
+                 x-data="{ preview: {{ $news->image_path ? '\'' . $news->image_url . '\'' : 'null' }}, changed: false }">
                 <h3 class="font-semibold text-sm uppercase tracking-wide text-slate-400">
                     <i class="fa-solid fa-image mr-1.5"></i> {{ __('Featured Image') }}
                 </h3>
