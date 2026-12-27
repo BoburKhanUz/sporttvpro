@@ -372,4 +372,54 @@ class StandingsFlowTest extends TestCase
             $this->get("/uz/standings/{$slug}")->assertOk()->assertSee('Ochko')->assertSee('>59<', false)->assertDontSee("G'alaba foizi");
         }
     }
+
+    /** NHL da qo'shimcha vaqtdagi mag'lubiyat yo'qolib, o'yinlar soni chiqmasdi. */
+    public function test_nhl_qoshimcha_vaqt_maglubiyati_alohida_chiqadi(): void
+    {
+        $this->seedCatalog();
+        Http::preventStrayRequests();
+        $fixture = json_decode((string) file_get_contents(base_path('tests/Fixtures/espn/standings-nhl.json')), true, 512, JSON_THROW_ON_ERROR);
+        Http::fake(['*espn.com/*/hockey/nhl/standings*' => Http::response($fixture)]);
+
+        $this->artisan('standings:sync', ['--league' => 'nhl'])->assertExitCode(0);
+
+        $rows = Standing::with('team:id,name,slug')->get();
+        $this->assertCount(6, $rows);
+        foreach ($rows as $row) {
+            $this->assertSame($row->played, $row->won + $row->lost + $row->ot_lost, $row->team->name);
+        }
+
+        $carolina = $rows->firstWhere('team.name', 'Carolina Hurricanes');
+        $this->assertSame([28, 6, 3], [$carolina->won, $carolina->lost, $carolina->ot_lost]);
+
+        // Qayta sinxron mavjud qatorni ham yangilaydi (migratsiyadan keyin u 0)
+        Standing::query()->update(['ot_lost' => 0]);
+        $this->artisan('standings:sync', ['--league' => 'nhl'])->assertExitCode(0);
+        $this->assertSame(3, $carolina->fresh()->ot_lost);
+
+        $title = "Qo'shimcha vaqtda mag'lubiyat";
+        $this->get('/uz/standings/nhl')->assertOk()->assertSee($title)->assertDontSee('title="Durang"', false);
+        $this->get(route('team.show', ['locale' => 'uz', 'team' => $carolina->team->slug]))->assertOk()->assertSee($title);
+
+        // Boshqa sportda durang ustuni qoladi
+        $nfl = League::where('slug', 'nfl')->firstOrFail();
+        $carolina->replicate()->fill(['league_id' => $nfl->id])->save();
+        $this->get('/uz/standings/nfl')->assertOk()->assertSee('title="Durang"', false)->assertDontSee($title);
+    }
+
+    /** Beysbolda qo'shimcha inning mag'lubiyati `losses` ichida — ikki marta sanalmasin. */
+    public function test_beysbolda_qoshimcha_inning_ikki_marta_sanalmaydi(): void
+    {
+        $this->seedCatalog();
+        Http::preventStrayRequests();
+        $stat = fn (string $name, string $value) => ['name' => $name, 'displayValue' => $value];
+        Http::fake(['*espn.com/*/baseball/mlb/standings*' => Http::response(['children' => [['name' => 'AL', 'standings' => ['entries' => [[
+            'team' => ['id' => '10', 'displayName' => 'New York Yankees'],
+            'stats' => [$stat('wins', '93'), $stat('losses', '68'), $stat('gamesPlayed', '161'), $stat('OTLosses', '11')],
+        ]]]]]])]);
+
+        $this->artisan('standings:sync', ['--league' => 'mlb'])->assertExitCode(0);
+
+        $this->assertSame([68, 0], [Standing::firstOrFail()->lost, Standing::firstOrFail()->ot_lost]);
+    }
 }

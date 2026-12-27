@@ -551,5 +551,7 @@
     "watching": "смотрят",
     "{1} :count meeting|[2,*] :count meetings": "{1} :count встреча|[2,*] :count встреч",
     "Win percentage": "Процент побед",
-    "Current :league table: position, played, won, drawn, lost, goal difference and win percentage.": "Текущая таблица :league: место, игры, победы, ничьи, поражения, разница и процент побед."
+    "Current :league table: position, played, won, drawn, lost, goal difference and win percentage.": "Текущая таблица :league: место, игры, победы, ничьи, поражения, разница и процент побед.",
+    "Overtime losses": "Поражения в овертайме",
+    "Overtime losses (abbr)": "ПО"
 }

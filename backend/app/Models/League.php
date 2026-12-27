@@ -60,6 +60,12 @@ class League extends Model
         return config('sports_data.espn_sport_keys')[Str::before((string) $this->provider_code, '/')] ?? null;
     }
 
+    /** Qo'shimcha vaqtdagi mag'lubiyat alohida sanaladimi (xokkey)? Unda durang yo'q. */
+    public function hasOvertimeLosses(): bool
+    {
+        return app(SportsDataManager::class)->sportKey($this) === 'hockey';
+    }
+
     /**
      * Jadval ochko bilan emas, g'alaba foizi bilan tuziladimi (NBA, NFL, MLB)?
      * Bunday ligada manba ochko bermaydi va ustunda hammada 0 turardi.

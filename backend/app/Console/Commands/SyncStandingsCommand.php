@@ -292,6 +292,7 @@ class SyncStandingsCommand extends Command
                 'won' => $this->positive($row->won),
                 'drawn' => $this->positive($row->drawn),
                 'lost' => $this->positive($row->lost),
+                'ot_lost' => $this->positive($row->otLost),
                 'goals_for' => $row->goalsFor,
                 'goals_against' => $row->goalsAgainst,
                 'goal_diff' => $row->goalDiff,
@@ -318,7 +319,7 @@ class SyncStandingsCommand extends Command
                     $chunk,
                     ['league_id', 'season', 'group', 'team_id'],
                     [
-                        'position', 'played', 'won', 'drawn', 'lost',
+                        'position', 'played', 'won', 'drawn', 'lost', 'ot_lost',
                         'goals_for', 'goals_against', 'goal_diff', 'points',
                         'form', 'note', 'source', 'synced_at',
                     ],

@@ -71,7 +71,7 @@ class ComputeStandingsCommand extends Command
 
     /** --force rejimida almashtiriladigan statistika ustunlari. */
     private const STAT_COLUMNS = [
-        'played', 'won', 'drawn', 'lost',
+        'played', 'won', 'drawn', 'lost', 'ot_lost',
         'goals_for', 'goals_against', 'goal_diff', 'points',
     ];
 
@@ -250,6 +250,7 @@ class ComputeStandingsCommand extends Command
                     'won' => max(0, $row->won),
                     'drawn' => max(0, $row->drawn),
                     'lost' => max(0, $row->lost),
+                    'ot_lost' => max(0, $row->otLost),
                     'goals_for' => $row->goalsFor,
                     'goals_against' => $row->goalsAgainst,
                     'goal_diff' => $row->goalDiff,
@@ -288,7 +289,7 @@ class ComputeStandingsCommand extends Command
                     array_values($inserts),
                     ['league_id', 'season', 'group', 'team_id'],
                     [
-                        'position', 'played', 'won', 'drawn', 'lost',
+                        'position', 'played', 'won', 'drawn', 'lost', 'ot_lost',
                         'goals_for', 'goals_against', 'goal_diff', 'points',
                         'form', 'source', 'synced_at',
                     ],
@@ -339,6 +340,7 @@ class ComputeStandingsCommand extends Command
             'won' => max(0, $row->won),
             'drawn' => max(0, $row->drawn),
             'lost' => max(0, $row->lost),
+            'ot_lost' => max(0, $row->otLost),
             'goals_for' => $row->goalsFor,
             'goals_against' => $row->goalsAgainst,
             'goal_diff' => $row->goalDiff,

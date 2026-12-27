@@ -442,6 +442,8 @@ class EspnProvider implements SportsDataProvider
         $drawn = $this->statInt($stats, 'ties', 'draws');
         $lost = $this->statInt($stats, 'losses');
 
+        $played = $this->statInt($stats, 'gamesPlayed') ?: $won + $drawn + $lost;
+
         return new StandingRow(
             externalTeamId: $idPrefix.$teamId,
             teamName: $teamName,
@@ -451,7 +453,7 @@ class EspnProvider implements SportsDataProvider
             position: $this->statInt($stats, 'rank', 'playoffSeed') ?: $index + 1,
             // NBA javobida `gamesPlayed` YO'Q (jonli tekshirilgan) — o'yinlar
             // sonini g'alaba/durang/mag'lubiyatdan hisoblaymiz
-            played: $this->statInt($stats, 'gamesPlayed') ?: $won + $drawn + $lost,
+            played: $played,
             won: $won,
             // Futbolda durang; NBA'da bunday stat yo'q — 0 bo'lib qoladi
             drawn: $drawn,
@@ -466,6 +468,9 @@ class EspnProvider implements SportsDataProvider
             form: $this->normalizeForm($stats['form'] ?? null),
             note: $this->standingNote($entry, $stats),
             group: $group,
+            // Faqat o'yinlar soniga sig'gani: beysbolda qo'shimcha inning
+            // mag'lubiyati `losses` ichida, uni ikkinchi marta sanamaymiz
+            otLost: max(0, min($this->statInt($stats, 'otLosses', 'OTLosses'), $played - $won - $drawn - $lost)),
         );
     }
 

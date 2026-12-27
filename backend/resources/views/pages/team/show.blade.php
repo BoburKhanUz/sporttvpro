@@ -126,7 +126,11 @@
                 </div>
 
                 <dl class="grid grid-cols-3 gap-2 text-center">
-                    @foreach([
+                    @foreach($standing->league?->hasOvertimeLosses() ? [
+                        ['Won', $standing->won],
+                        ['Lost', $standing->lost],
+                        ['Overtime losses', $standing->ot_lost],
+                    ] : [
                         ['Won', $standing->won],
                         ['Drawn', $standing->drawn],
                         ['Lost', $standing->lost],
