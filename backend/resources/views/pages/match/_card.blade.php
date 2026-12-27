@@ -24,7 +24,7 @@
     </div>
 
     {{-- Teams and score --}}
-    <div class="px-4 pb-4">
+    <div dir="ltr" class="px-4 pb-4">
         <div class="flex items-center gap-3">
 
             {{-- Home team --}}

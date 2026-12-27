@@ -560,5 +560,11 @@
     "Tomorrow": "غدًا",
     "Pagination Navigation": "التنقل بين الصفحات",
     "pagination.previous": "&laquo; السابق",
-    "pagination.next": "التالي &raquo;"
+    "pagination.next": "التالي &raquo;",
+    "Results": "النتائج",
+    ":sport Results": "نتائج :sport",
+    "Final scores of finished matches, day by day, on SPORTTV.PRO": "النتائج النهائية للمباريات المنتهية يومًا بيوم على SPORTTV.PRO",
+    "Previous day": "اليوم السابق",
+    "Next day": "اليوم التالي",
+    "No finished matches on this day.": "لا توجد مباريات منتهية في هذا اليوم."
 }

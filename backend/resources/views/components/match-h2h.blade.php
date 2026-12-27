@@ -82,7 +82,7 @@
                 $date = data_get($event, 'date');
             @endphp
 
-            <li class="flex items-center gap-2 text-sm py-1.5 border-b border-slate-800/60 last:border-0">
+            <li dir="ltr" class="flex items-center gap-2 text-sm py-1.5 border-b border-slate-800/60 last:border-0">
                 @if($date)
                     <span class="text-xs text-slate-500 tabular-nums shrink-0 w-16">
                         {{ \Illuminate\Support\Carbon::parse($date)->format('d.m.y') }}

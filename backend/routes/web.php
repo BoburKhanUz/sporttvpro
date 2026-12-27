@@ -98,6 +98,7 @@ Route::prefix('{locale}')
 
         // Matches
         Route::get('/matches/{sport?}', [MatchController::class, 'index'])->name('matches.index');
+        Route::get('/results/{sport?}', [MatchController::class, 'results'])->name('matches.results');
         Route::get('/match/{match:slug}', [MatchController::class, 'show'])->name('matches.show');
 
         // Standings (turnir jadvallari)
