@@ -166,7 +166,7 @@
             </div>
             @endif
             @else
-            <div class="px-4 py-12 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col items-center justify-center text-center">
+            <div class="px-4 py-8 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col items-center justify-center text-center">
                 <i class="fa-solid fa-tv text-4xl text-slate-700 mb-3"></i>
                 @if($match->status === 'scheduled')
                 <p class="text-slate-400 font-medium">{{ __('Match starts at') }} <x-local-time :at="$match->kickoff_at" variant="time" class="font-semibold text-white" /></p>
@@ -177,6 +177,7 @@
                 <p class="text-slate-400 font-medium">{{ __('No stream available') }}</p>
                 @endif
             </div>
+            @include('pages.match._where-to-watch')
             @endif
 
             {{-- Match Description --}}
