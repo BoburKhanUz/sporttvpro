@@ -269,7 +269,31 @@ ketishi mumkin.
 | `TRANSLATION_TARGET_LANGUAGES` | `.env` | Tillar sonini kamaytirish output tokenlarni to'g'ridan-to'g'ri kamaytiradi. |
 | `TRANSLATION_SKIP_SOURCE_LANGUAGE` | `.env` | `true` — inglizcha maqolani yana inglizchaga o'girmaydi. |
 | `TRANSLATION_MAX_TOKENS` | `.env` | Yuqori chegara, narx emas. **Pasaytirmang** — kesilgan javob = to'langan, lekin yaroqsiz so'rov. |
+| `TRANSLATION_OUTPUT_TOKENS_PER_CHAR` | `.env` | Juda uzun maqola Claude'ga yuborilmaydi (pastda). Sukut `0.4`, `0` — tekshiruv yo'q. |
 | Prompt keshi (`TRANSLATION_CACHE_TTL`) | `.env` | System prompt (lug'at + uslub) qayta o'qilganda input tokenlar ancha arzon tushadi. |
+
+### Juda uzun maqola yuborilmaydi
+
+Javobi `max_tokens` ga sig'maydigan maqola baribir kesiladi: puli to'lanadi,
+saytga chiqmaydi. Shuning uchun u so'rovdan oldin to'xtatiladi — sync va batch
+yo'lida bir xil. Chegara (sarlavha + matn, belgi):
+
+```
+max_tokens / (til soni × TRANSLATION_OUTPUT_TOKENS_PER_CHAR)
+16000, 5 til → 8000 belgi
+16000, 2 til → 20000 belgi
+```
+
+Bunday import darhol `failed` bo'ladi, `error_message` da uzunlik va chegara
+yoziladi. Telegram'ga signal ketmaydi (log'da `warning`): bu kutilgan holat.
+
+Koeffitsiyent — **taxmin**. Undan o'tib ketgan maqola baribir kesilsa
+(`Javob max_tokens chegarasida kesildi`), u ham `failed` bo'ladi va qayta
+urinilmaydi: aynan shu so'rov yana kesilardi. Bu xato takrorlansa
+koeffitsiyentni oshiring.
+
+`failed` qatorni hech bir avtomatik buyruq qaytarmaydi. Chegarani o'zgartirgach
+qo'lda: `php artisan news:translate --import=<id>`.
 
 > ### `TRANSLATION_DISPATCH_LIMIT` endi ULANGAN
 >
@@ -374,6 +398,8 @@ php artisan tinker --execute="
     muammo tarjimada emas, `news:parse` da;
   * `incompleteResponse` — model biror tilni qaytarmayapti, odatda
     `max_tokens` kichikligidan (3.2 va 4-bo'lim);
+  * `Maqola juda uzun` / `Javob max_tokens chegarasida kesildi` — 4-bo'lim.
+    Sozlama o'zgarmasa qayta urinish foydasiz;
   * `refused` — manba matni model siyosatiga ziddi; bunday maqolani
     qo'lda `failed` da qoldirish to'g'ri qaror.
 

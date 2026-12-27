@@ -279,7 +279,7 @@ eskirtiradi (versiya kesh qiymati ichida).
 
 ## 7. Test strategiyasi
 
-**665 test.** Uch qoida:
+**676 test.** Uch qoida:
 
 1. **Tarmoqqa chiqadigan test yo'q.** Provider testlari saqlangan fixture'lardan
    o'qiydi, HTTP testlari `Http::fake()` + `preventStrayRequests()`.

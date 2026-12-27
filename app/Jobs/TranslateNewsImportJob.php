@@ -310,6 +310,17 @@ class TranslateNewsImportJob implements ShouldQueue
             ['import_id' => $import->id, 'attempt' => $this->attempts()],
         );
 
+        // Uzun maqola — kutilgan holat, nosozlik emas: fail() har biri uchun
+        // `failed_jobs` qatori va CRITICAL ogohlantirish tug'dirib, haqiqiy
+        // nosozlikni ko'mib yuborardi. Sabab qatorning o'zida qoladi.
+        if (($e->context()['reason'] ?? null) === 'too_long') {
+            Log::warning('TranslateNewsImportJob: '.$e->getMessage(), $context);
+
+            $import->markFailed($e->getMessage());
+
+            return;
+        }
+
         if ($e->isRetryable() && $this->attempts() < $this->tries) {
             $delay = $e->retryAfter() ?? $this->backoffFor($this->attempts());
 

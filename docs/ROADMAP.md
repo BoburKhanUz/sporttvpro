@@ -26,7 +26,7 @@
 | **9** Audit qoldiqlari | 🟡 Deyarli | 12/13 · `welcome.blade.php` qoldi |
 | **10** Foydalanuvchi | ⬜ Boshlanmagan | Trafik kelgandan keyin |
 
-**Testlar: 665 ta** (DNS yo'q muhitda 1 tasi o'tkazib yuboriladi). Boshlanishida 2 ta default `ExampleTest` edi.
+**Testlar: 676 ta** (DNS yo'q muhitda 1 tasi o'tkazib yuboriladi). Boshlanishida 2 ta default `ExampleTest` edi.
 CI: `.github/workflows/ci.yml` — pint, 8.2/8.3 testlar, Postgres migratsiya+rollback+testlar,
 Vite build, `composer audit`.
 

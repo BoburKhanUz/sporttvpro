@@ -10,6 +10,7 @@ use App\Services\LanguageService;
 use App\Services\Translation\DTO\TranslationRequest;
 use App\Services\Translation\Exceptions\TranslationException;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -88,9 +89,16 @@ class BatchTranslationService
                 $map[$customId] = (int) $importId;
                 $claimed[] = (int) $importId;
             } catch (TranslationException $e) {
-                // Bu import batch'ga qo'shilmaydi — da'voni QAYTARAMIZ,
-                // aks holda u 'processing' da qotib qolardi.
-                NewsImport::query()->whereKey($importId)->update(['status' => 'pending']);
+                // Bu import batch'ga qo'shilmaydi. 'pending' ga QAYTARILMAYDI:
+                // sabab doimiy (juda uzun, bo'sh matn), va navbat eng eskidan
+                // olingani uchun bunday qatorlar har yurishda yana birinchi
+                // chiqib, batch'ning o'rnini egallab turardi.
+                // buildRequest() sababni allaqachon yozgan bo'lsa ustidan yozmaymiz.
+                $import->refresh();
+
+                if ($import->status === 'processing') {
+                    $import->markFailed(Str::limit($e->getMessage(), 1000));
+                }
 
                 Log::warning('Batch: import so\'rovga aylantirilmadi', [
                     'import_id' => $importId,

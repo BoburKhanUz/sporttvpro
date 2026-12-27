@@ -154,6 +154,8 @@ class ClaudeTranslator implements Translator
         $model = (string) ($this->config['model'] ?? 'claude-opus-4-8');
         $maxTokens = (int) ($this->config['max_tokens'] ?? 16000);
 
+        $this->guardSourceLength($request, $languages, $maxTokens);
+
         $startedAt = microtime(true);
 
         $message = $this->callApi($request, $languages, $model, $maxTokens);
@@ -286,6 +288,34 @@ class ClaudeTranslator implements Translator
         return $languages;
     }
 
+    /**
+     * Javobi `max_tokens` ga sig'maydigan maqolani so'rovdan OLDIN to'xtatadi.
+     *
+     * Faqat YUBORISH yo'llarida (sync va batch) chaqiriladi. Batch natijasini
+     * o'qishda ATAYLAB yo'q: u yerda pul to'langan, va chegara oradagi vaqtda
+     * o'zgargan bo'lsa tayyor tarjima tashlab yuborilardi.
+     *
+     * @param  list<string>  $languages
+     *
+     * @throws TranslationException
+     */
+    protected function guardSourceLength(TranslationRequest $request, array $languages, int $maxTokens): void
+    {
+        $perChar = (float) ($this->config['output_tokens_per_char'] ?? 0);
+
+        if ($perChar <= 0) {
+            return;
+        }
+
+        $limit = (int) floor(round($maxTokens / (count($languages) * $perChar), 6));
+        $length = $request->sourceLength();
+
+        if ($length > $limit) {
+            throw TranslationException::tooLong($length, $limit, count($languages), $maxTokens)
+                ->withContext($request->logContext());
+        }
+    }
+
     /* ─────────────────────────────────────────────────────
      * Batch API — 50% arzon, natija asinxron
      * ───────────────────────────────────────────────────── */
@@ -311,11 +341,15 @@ class ClaudeTranslator implements Translator
         }
 
         $languages = $this->resolveLanguages($request);
+        $maxTokens = (int) ($this->config['max_tokens'] ?? 16000);
+
+        $this->guardSourceLength($request, $languages, $maxTokens);
+
         $params = $this->messageParams(
             $request,
             $languages,
             (string) ($this->config['model'] ?? 'claude-opus-4-8'),
-            (int) ($this->config['max_tokens'] ?? 16000),
+            $maxTokens,
         );
 
         // DIQQAT: Batch API `requestOptions` ni qabul qilmaydi (timeout va

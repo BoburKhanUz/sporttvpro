@@ -121,16 +121,20 @@ class TranslationException extends RuntimeException
         ))->markRetryable();
     }
 
+    /* ─────────────────────────────────────────────────────
+     * Nomlangan konstruktorlar — DOIMIY xatolar (retry MA'NOSIZ)
+     * ───────────────────────────────────────────────────── */
+
     /**
      * Javob `max_tokens` chegarasida kesilgan — JSON yarim qolgan.
      *
-     * RETRY QILINADI, lekin ayni o'sha konfiguratsiya bilan qayta urinish
-     * yana aynan shu yerda kesiladi. Shuning uchun xabar config'dagi
-     * `max_tokens` ni oshirishga yo'naltiradi.
+     * QAYTA URINILMAYDI: ayni o'sha so'rov yana shu yerda kesiladi, kesilgan
+     * javobning esa puli to'liq olinadi. Ilgari retryable edi va bitta uzun
+     * maqola uchun uch marta behuda to'lanardi.
      */
     public static function truncated(string $model, int $maxTokens, int $outputTokens): static
     {
-        return (new static(
+        return new static(
             "Javob max_tokens chegarasida kesildi ({$model}): {$outputTokens}/{$maxTokens} token. "
             ."config/translation.php dagi 'max_tokens' ni oshiring yoki tillar sonini kamaytiring.",
             [
@@ -139,12 +143,24 @@ class TranslationException extends RuntimeException
                 'output_tokens' => $outputTokens,
                 'reason' => 'truncated',
             ],
-        ))->markRetryable();
+        );
     }
 
-    /* ─────────────────────────────────────────────────────
-     * Nomlangan konstruktorlar — DOIMIY xatolar (retry MA'NOSIZ)
-     * ───────────────────────────────────────────────────── */
+    /** Javob sig'masligi oldindan ko'rinib turibdi — so'rov YUBORILMAGAN, pul ketmagan. */
+    public static function tooLong(int $length, int $limit, int $languages, int $maxTokens): static
+    {
+        return new static(
+            "Maqola juda uzun: {$length} belgi, {$languages} ta tilga ko'pi bilan {$limit} belgi sig'adi "
+            ."(max_tokens = {$maxTokens}). Claude'ga yuborilmadi, pul sarflanmadi.",
+            [
+                'source_length' => $length,
+                'limit' => $limit,
+                'languages_count' => $languages,
+                'max_tokens' => $maxTokens,
+                'reason' => 'too_long',
+            ],
+        );
+    }
 
     /**
      * 400 Bad Request — so'rovning o'zi noto'g'ri (sxema, parametr, model ID).

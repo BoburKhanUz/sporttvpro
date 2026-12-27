@@ -59,6 +59,21 @@ return [
     'max_tokens' => (int) env('TRANSLATION_MAX_TOKENS', 16000),
 
     /*
+    | Manbaning 1 belgisi BITTA tilda taxminan nechta javob tokeniga aylanadi.
+    |
+    | NEGA KERAK: javobi `max_tokens` ga sig'maydigan maqola baribir kesiladi —
+    | puli to'lanadi, saytga esa chiqmaydi. Shuning uchun u Claude'ga umuman
+    | yuborilmaydi. Eng uzun maqola (sarlavha + matn, belgi):
+    |
+    |     max_tokens / (til soni × shu qiymat)
+    |     16000 → 5 tilda 8000 belgi, 2 tilda 20000 belgi
+    |
+    | Bu TAXMIN, haqiqiy hisob emas. Log'da 'truncated' uchrayversa oshiring;
+    | sig'adigan maqolalar rad etilayotgan bo'lsa kamaytiring. 0 — tekshiruv yo'q.
+    */
+    'output_tokens_per_char' => (float) env('TRANSLATION_OUTPUT_TOKENS_PER_CHAR', 0.4),
+
+    /*
     | HTTP so'rov timeout'i (sekund). Opus uzun maqolani 5 tilga o'girishi
     | bir necha daqiqa olishi mumkin, shuning uchun Laravel'ning odatiy
     | 30s emas, ancha kattaroq. Queue worker'ning --timeout'i BUNDAN KATTA
