@@ -172,6 +172,19 @@ class MatchController extends Controller
                 : $channels[$s->channel_id]->name.' — '.$s->label,
         ));
 
+        // Oqimsiz o'yin sahifasi boshi berk ko'cha bo'lmasin
+        $watchGuide = collect();
+        $openChannels = collect();
+        if ($streams->isEmpty() && $match->status !== 'finished') {
+            $watchGuide = collect(config('watch_guide.leagues')[$match->league?->slug] ?? [])
+                ->map(fn (string $key) => config("watch_guide.providers.{$key}"));
+            $openChannels = Channel::watchable()
+                ->where('sports_category_id', $match->sports_category_id)
+                ->with('sport:id,name,slug,icon')
+                ->limit(4)
+                ->get();
+        }
+
         // Related matches (same sport, same day)
         $relatedMatches = SportMatch::active()
             ->where('id', '!=', $match->id)
@@ -207,7 +220,7 @@ class MatchController extends Controller
 
         return view('pages.match.show', compact(
             'match', 'streams', 'watchChannel', 'relatedMatches', 'seo', 'hreflangs',
-            'miniStandings', 'miniStandingsTeams', 'standingsLeague', 'detail'
+            'miniStandings', 'miniStandingsTeams', 'standingsLeague', 'detail', 'watchGuide', 'openChannels',
         ));
     }
 

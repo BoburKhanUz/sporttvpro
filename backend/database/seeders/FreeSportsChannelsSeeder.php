@@ -41,6 +41,22 @@ class FreeSportsChannelsSeeder extends Seeder
             ['cbc-sport', 'CBC Sport', 'football', 'Azerbaijani', 'AZ', 'Azerbaijan', 'images/channels/cbc-sport.webp', [
                 'https://cbcsports-live.lg.mncdn.com/cbcsports_live/cbcsports/playlist.m3u8',
             ]],
+            ['bein-sports-xtra', 'beIN SPORTS XTRA', 'football', 'English', 'US', 'United States', 'images/channels/bein-sports-xtra.webp', [
+                'https://bein-xtra-bein.amagi.tv/playlist.m3u8',
+                'https://d9ssxzmclhfo4.cloudfront.net/bein_sports.m3u8',
+            ]],
+            ['tvr-sport', 'TVR Sport', 'football', 'Romanian', 'RO', 'Romania', 'images/channels/tvr-sport.webp', [
+                'https://tvr-sport.lg.mncdn.com/tvrsport/smil:tvrsport.smil/playlist.m3u8',
+            ]],
+            ['jordan-sport', 'Jordan Sport', 'football', 'Arabic', 'JO', 'Jordan', 'images/channels/jordan-sport.webp', [
+                'https://jrtv-live.ercdn.net/jordansporthd/jordansporthd.m3u8',
+            ]],
+            ['fifa-plus-women', 'FIFA+ Women', 'football', 'English', 'CH', 'Switzerland', 'images/channels/fifa-plus-women.webp', [
+                'https://cffda8ff'.self::WURL.'U2Ftc3VuZy1nYl9GSUZBUGx1c3dvbWVuX0hMUw/playlist.m3u8',
+            ]],
+            ['solocalcio', 'Solocalcio', 'football', 'Italian', 'IT', 'Italy', 'images/channels/solocalcio.webp', [
+                'https://italiansport-solocalcio-samsung.amagi.tv/playlist.m3u8',
+            ]],
             ['tennis-channel', 'Tennis Channel', 'tennis', 'English', 'US', 'United States', 'images/channels/tennis-channel.webp', [
                 'https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg01444-tennischannelth-tennischannelnl-samsungnl/playlist.m3u8',
                 'https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01444-tennischannelth-tennischnlintl-lggb/playlist.m3u8',
@@ -96,6 +112,39 @@ class FreeSportsChannelsSeeder extends Seeder
             ]],
             ['world-of-freesports', 'World of Freesports', null, 'English', 'DE', 'Germany', 'images/channels/world-of-freesports.webp', [
                 'https://mainstreammedia-worldoffreesportsintl-rakuten.amagi.tv/playlist.m3u8',
+            ]],
+            ['nfl-channel', 'NFL Channel', 'american-football', 'English', 'US', 'United States', 'images/channels/nfl-channel.webp', [
+                'https://pb-we3ltka9xobj6.akamaized.net/master.m3u8',
+            ]],
+            ['mlb-channel', 'MLB Channel', 'baseball', 'English', 'US', 'United States', 'images/channels/mlb-channel.webp', [
+                'https://pb-2y9ox4r1fy550.akamaized.net/playlist.m3u8',
+            ]],
+            ['pga-tour', 'PGA TOUR', 'golf', 'English', 'US', 'United States', 'images/channels/pga-tour.webp', [
+                'https://pb-783hpus5r91wv.akamaized.net/playlist.m3u8',
+                'https://d11k1mnrgfposz.cloudfront.net/playlist.m3u8',
+            ]],
+            ['acc-digital-network', 'ACC Digital Network', 'basketball', 'English', 'US', 'United States', 'images/channels/acc-digital-network.webp', [
+                'https://raycom-accdn-firetv.amagi.tv/playlist.m3u8',
+                'https://d53csymoczzde.cloudfront.net/ACC_Digital_Network.m3u8',
+            ]],
+            ['nhra-tv', 'NHRA TV', 'motorsport', 'English', 'US', 'United States', 'images/channels/nhra-tv.webp', [
+                'https://d265y4sk8257lt.cloudfront.net/nh.m3u8',
+            ]],
+            ['racer-select', 'RACER Select', 'motorsport', 'English', 'US', 'United States', 'images/channels/racer-select.webp', [
+                'https://amg00378-amg00378c4-freelivesports-emea-5637.playouts.now.amagi.tv/playlist.m3u8',
+                'https://d85qrcmltdfp8.cloudfront.net/MAVTV_Select.m3u8',
+            ]],
+            ['xfc-tv', 'XFC TV', 'boxing', 'English', 'US', 'United States', 'images/channels/xfc-tv.webp', [
+                'https://stream-us-east-1.getpublica.com/playlist.m3u8?network_id=2247',
+            ]],
+            ['billiard-tv', 'Billiard TV', null, 'English', 'US', 'United States', 'images/channels/billiard-tv.webp', [
+                'https://pb-wm04vonaerv0k.akamaized.net/billi.m3u8',
+            ]],
+            ['stadium', 'Stadium', null, 'English', 'US', 'United States', 'images/channels/stadium.webp', [
+                'https://wurl120sports.global.transmit.live/hls/679a907dce42a042c23ace37/v1/stadium_gracenote/samsung_us/latest/main/hls/playlist.m3u8',
+            ]],
+            ['unbeaten', 'Unbeaten', null, 'English', 'US', 'United States', 'images/channels/unbeaten.webp', [
+                'https://d1t5afz6qed3xk.cloudfront.net/Unbeaten.m3u8',
             ]],
         ];
     }
