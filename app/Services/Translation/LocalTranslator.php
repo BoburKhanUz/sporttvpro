@@ -135,7 +135,14 @@ class LocalTranslator implements Translator
 
             $current = '';
 
-            foreach (preg_split('/(?<=[.!?…])\s+/u', $paragraph) ?: [$paragraph] as $sentence) {
+            // Qisqa so'zdan keyingi nuqta ko'pincha qisqartma ("1 p.m. ET", "Jan. 3"):
+            // u yerda bo'linsa gapning dumi alohida, ma'nosiz abzas bo'lib chiqadi.
+            $sentences = preg_split(
+                '/(?<=[.!?…])(?<!\b\p{L}\.)(?<!\b\p{L}{2}\.)(?<!\b\p{L}{3}\.)\s+/u',
+                $paragraph,
+            ) ?: [$paragraph];
+
+            foreach ($sentences as $sentence) {
                 if ($current !== '' && mb_strlen($current) + mb_strlen($sentence) > $max) {
                     $segments[] = $current;
                     $current = '';

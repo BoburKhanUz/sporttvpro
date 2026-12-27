@@ -135,6 +135,18 @@ class LocalTranslatorTest extends TestCase
         $this->assertSame([8, 601, 601, 300], $sizes);
     }
 
+    /** Haqiqiy maqolada "1 p.m. ET on Sunday" ikki abzasga bo'linib chiqqan edi. */
+    public function test_qisqartmada_bolinmaydi(): void
+    {
+        $this->fakeModel();
+        $tail = 'Kick-off is at 1 p.m. ET on Sunday, Jan. 3 in Tampa.';
+
+        app(Translator::class)->translate($this->request(str_repeat('a', 760).'. '.$tail));
+
+        $sent = Http::recorded()->map(fn ($pair) => Str::after($pair[0]['messages'][0]['content'], "\n\n"))->all();
+        $this->assertSame($tail, end($sent));
+    }
+
     #[DataProvider('failures')]
     public function test_server_xatolari(array $response, string $reason, bool $retryable): void
     {
