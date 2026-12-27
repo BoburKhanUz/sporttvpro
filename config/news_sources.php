@@ -1,12 +1,8 @@
 <?php
 
 /*
- | sports_category_id — DB (sports_categories.id):
- |  1=Football  2=Basketball  3=Tennis   4=Hockey   5=Boxing/MMA
- |  6=Cricket   7=Motorsport  8=Esports  9=Formula1 10=Rugby
- | 11=Golf     12=AmericanFootball      13=Athletics 14=Wrestling
- | 15=Volleyball 16=Cycling  17=Baseball 18=Swimming
- | 19=WinterSports  20=TableTennis
+ | sport — sports_categories.slug. ID emas: raqam bazadan bazaga farq qiladi va
+ | maqolalar begona sportga tushib qolardi (yoki seeder FK xatosi berardi).
  |
  | news_category_id — DB (news_categories.id):
  |  1=Transfers  2=MatchResults  3=Interviews  4=BreakingNews
@@ -17,14 +13,14 @@ return [
     'sources' => [
 
         // ══════════════════════════════════════════════════════════════════════
-        // FOOTBALL  (sports_category_id: 1)
+        // FOOTBALL  (sport: football)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'BBC Sport – Football',
             'rss' => 'https://feeds.bbci.co.uk/sport/football/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 1,
+            'sport' => 'football',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -33,7 +29,7 @@ return [
             'name' => 'ESPN – Soccer',
             'rss' => 'https://www.espn.com/espn/rss/soccer/news',
             'language' => 'en',
-            'sports_category_id' => 1,
+            'sport' => 'football',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -42,7 +38,7 @@ return [
             'name' => 'Sky Sports – Football',
             'rss' => 'https://www.skysports.com/rss/12040',
             'language' => 'en',
-            'sports_category_id' => 1,
+            'sport' => 'football',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -51,21 +47,21 @@ return [
             'name' => 'Goal.com – Football',
             'rss' => 'https://www.goal.com/feeds/en/news',
             'language' => 'en',
-            'sports_category_id' => 1,
+            'sport' => 'football',
             'news_category_id' => null,
             'enabled' => false, // intermittent — check before enabling
             'default_tags' => [],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // FORMULA 1  (sports_category_id: 9)   ← Alohida kategoriya
+        // FORMULA 1  (sport: formula-1)   ← Alohida kategoriya
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'BBC Sport – Formula 1',
             'rss' => 'https://feeds.bbci.co.uk/sport/formula1/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 9,
+            'sport' => 'formula-1',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['formula-1'],
@@ -74,7 +70,7 @@ return [
             'name' => 'ESPN – F1',
             'rss' => 'https://www.espn.com/espn/rss/f1/news',
             'language' => 'en',
-            'sports_category_id' => 9,
+            'sport' => 'formula-1',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['formula-1'],
@@ -83,7 +79,7 @@ return [
             'name' => 'Autosport – F1',
             'rss' => 'https://www.autosport.com/rss/f1/news/',
             'language' => 'en',
-            'sports_category_id' => 9,
+            'sport' => 'formula-1',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['formula-1'],
@@ -92,21 +88,21 @@ return [
             'name' => 'RaceFans – F1',
             'rss' => 'https://www.racefans.net/feed/',
             'language' => 'en',
-            'sports_category_id' => 9,
+            'sport' => 'formula-1',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['formula-1'],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // RUGBY  (sports_category_id: 10)
+        // RUGBY  (sport: rugby)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'BBC Sport – Rugby Union',
             'rss' => 'https://feeds.bbci.co.uk/sport/rugby-union/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 10,
+            'sport' => 'rugby',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['rugby-union'],
@@ -115,7 +111,7 @@ return [
             'name' => 'BBC Sport – Rugby League',
             'rss' => 'https://feeds.bbci.co.uk/sport/rugby-league/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 10,
+            'sport' => 'rugby',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['rugby-league'],
@@ -124,7 +120,7 @@ return [
             'name' => 'ESPN – Rugby',
             'rss' => 'https://www.espn.com/espn/rss/rugby/news',
             'language' => 'en',
-            'sports_category_id' => 10,
+            'sport' => 'rugby',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -133,21 +129,21 @@ return [
             'name' => 'Sky Sports – Rugby',
             'rss' => 'https://www.skysports.com/rss/12124',
             'language' => 'en',
-            'sports_category_id' => 10,
+            'sport' => 'rugby',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // BASKETBALL  (sports_category_id: 2)
+        // BASKETBALL  (sport: basketball)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'ESPN – NBA',
             'rss' => 'https://www.espn.com/espn/rss/nba/news',
             'language' => 'en',
-            'sports_category_id' => 2,
+            'sport' => 'basketball',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['nba'],
@@ -156,7 +152,7 @@ return [
             'name' => 'BBC Sport – Basketball',
             'rss' => 'https://feeds.bbci.co.uk/sport/basketball/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 2,
+            'sport' => 'basketball',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -172,21 +168,21 @@ return [
             'name' => 'Sky Sports – Basketball',
             'rss' => 'https://www.skysports.com/rss/12040-BROKEN',
             'language' => 'en',
-            'sports_category_id' => 2,
+            'sport' => 'basketball',
             'news_category_id' => null,
             'enabled' => false, // Football bilan overlap bo'lishi mumkin
             'default_tags' => ['nba'],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // TENNIS  (sports_category_id: 3)
+        // TENNIS  (sport: tennis)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'BBC Sport – Tennis',
             'rss' => 'https://feeds.bbci.co.uk/sport/tennis/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 3,
+            'sport' => 'tennis',
             'news_category_id' => null,
             'enabled' => false,
             'default_tags' => [],
@@ -195,7 +191,7 @@ return [
             'name' => 'ESPN – Tennis',
             'rss' => 'https://www.espn.com/espn/rss/tennis/news',
             'language' => 'en',
-            'sports_category_id' => 3,
+            'sport' => 'tennis',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -204,21 +200,21 @@ return [
             'name' => 'TennisWorld USA',
             'rss' => 'https://www.tennisworldusa.org/feeds/news/',
             'language' => 'en',
-            'sports_category_id' => 3,
+            'sport' => 'tennis',
             'news_category_id' => null,
             'enabled' => false,
             'default_tags' => [],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // GOLF  (sports_category_id: 11)
+        // GOLF  (sport: golf)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'BBC Sport – Golf',
             'rss' => 'https://feeds.bbci.co.uk/sport/golf/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 11,
+            'sport' => 'golf',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -227,7 +223,7 @@ return [
             'name' => 'ESPN – Golf',
             'rss' => 'https://www.espn.com/espn/rss/golf/news',
             'language' => 'en',
-            'sports_category_id' => 11,
+            'sport' => 'golf',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -236,21 +232,21 @@ return [
             'name' => 'Sky Sports – Golf',
             'rss' => 'https://www.skysports.com/rss/12178',
             'language' => 'en',
-            'sports_category_id' => 11,
+            'sport' => 'golf',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // AMERICAN FOOTBALL / NFL  (sports_category_id: 12)
+        // AMERICAN FOOTBALL / NFL  (sport: american-football)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'ESPN – NFL',
             'rss' => 'https://www.espn.com/espn/rss/nfl/news',
             'language' => 'en',
-            'sports_category_id' => 12,
+            'sport' => 'american-football',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['nfl'],
@@ -259,7 +255,7 @@ return [
             'name' => 'BBC Sport – American Football',
             'rss' => 'https://feeds.bbci.co.uk/sport/american-football/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 12,
+            'sport' => 'american-football',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['nfl'],
@@ -268,21 +264,21 @@ return [
             'name' => 'CBS Sports – NFL',
             'rss' => 'https://www.cbssports.com/rss/headlines/nfl/',
             'language' => 'en',
-            'sports_category_id' => 12,
+            'sport' => 'american-football',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['nfl'],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // ATHLETICS  (sports_category_id: 13)
+        // ATHLETICS  (sport: athletics)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'BBC Sport – Athletics',
             'rss' => 'https://feeds.bbci.co.uk/sport/athletics/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 13,
+            'sport' => 'athletics',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -291,7 +287,7 @@ return [
             'name' => 'ESPN – Athletics',
             'rss' => 'https://www.espn.com/espn/rss/athletics/news',
             'language' => 'en',
-            'sports_category_id' => 13,
+            'sport' => 'athletics',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -300,21 +296,21 @@ return [
             'name' => 'RunnerSpace – Athletics',
             'rss' => 'https://www.runnerspace.com/feed/',
             'language' => 'en',
-            'sports_category_id' => 13,
+            'sport' => 'athletics',
             'news_category_id' => null,
             'enabled' => false,
             'default_tags' => ['world-athletics'],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // WRESTLING  (sports_category_id: 14)
+        // WRESTLING  (sport: wrestling)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'Flo Wrestling',
             'rss' => 'https://www.flowrestling.org/rss',
             'language' => 'en',
-            'sports_category_id' => 14,
+            'sport' => 'wrestling',
             'news_category_id' => null,
             'enabled' => false,
             'default_tags' => ['freestyle-wrestling'],
@@ -323,7 +319,7 @@ return [
             'name' => 'WrestlingNews.co',
             'rss' => 'https://wrestlingnews.co/feed/',
             'language' => 'en',
-            'sports_category_id' => 14,
+            'sport' => 'wrestling',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -332,21 +328,21 @@ return [
             'name' => 'ESPN – Wrestling',
             'rss' => 'https://www.espn.com/espn/rss/wrestling/news',
             'language' => 'en',
-            'sports_category_id' => 14,
+            'sport' => 'wrestling',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // VOLLEYBALL  (sports_category_id: 15)
+        // VOLLEYBALL  (sport: volleyball)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'VolleyballMag',
             'rss' => 'https://volleyballmag.com/feed/',
             'language' => 'en',
-            'sports_category_id' => 15,
+            'sport' => 'volleyball',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['fivb'],
@@ -355,7 +351,7 @@ return [
             'name' => 'VolleyCountry',
             'rss' => 'https://www.volleycountry.com/feed/',
             'language' => 'en',
-            'sports_category_id' => 15,
+            'sport' => 'volleyball',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['fivb'],
@@ -364,21 +360,21 @@ return [
             'name' => 'VolleyCountry Nations',
             'rss' => 'https://www.volleyballworld.com/feed/',
             'language' => 'en',
-            'sports_category_id' => 15,
+            'sport' => 'volleyball',
             'news_category_id' => null,
             'enabled' => false,
             'default_tags' => ['fivb', 'nations-league'],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // CYCLING  (sports_category_id: 16)
+        // CYCLING  (sport: cycling)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'BBC Sport – Cycling',
             'rss' => 'https://feeds.bbci.co.uk/sport/cycling/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 16,
+            'sport' => 'cycling',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -387,7 +383,7 @@ return [
             'name' => 'CyclingNews',
             'rss' => 'https://www.cyclingnews.com/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 16,
+            'sport' => 'cycling',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -396,21 +392,21 @@ return [
             'name' => 'VeloNews',
             'rss' => 'https://www.velonews.com/feed/',
             'language' => 'en',
-            'sports_category_id' => 16,
+            'sport' => 'cycling',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // BASEBALL  (sports_category_id: 17)
+        // BASEBALL  (sport: baseball)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'ESPN – MLB',
             'rss' => 'https://www.espn.com/espn/rss/mlb/news',
             'language' => 'en',
-            'sports_category_id' => 17,
+            'sport' => 'baseball',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['mlb'],
@@ -419,7 +415,7 @@ return [
             'name' => 'BBC Sport – Baseball',
             'rss' => 'https://feeds.bbci.co.uk/sport/baseball/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 17,
+            'sport' => 'baseball',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['mlb'],
@@ -428,21 +424,21 @@ return [
             'name' => 'CBS Sports – MLB',
             'rss' => 'https://www.cbssports.com/rss/headlines/mlb/',
             'language' => 'en',
-            'sports_category_id' => 17,
+            'sport' => 'baseball',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['mlb'],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // BOXING / MMA  (sports_category_id: 5)
+        // BOXING / MMA  (sport: boxing)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'BBC Sport – Boxing',
             'rss' => 'https://feeds.bbci.co.uk/sport/boxing/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 5,
+            'sport' => 'boxing',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['boxing'],
@@ -451,7 +447,7 @@ return [
             'name' => 'ESPN – MMA',
             'rss' => 'https://www.espn.com/espn/rss/mma/news',
             'language' => 'en',
-            'sports_category_id' => 5,
+            'sport' => 'boxing',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['ufc'],
@@ -460,21 +456,21 @@ return [
             'name' => 'LowKick MMA',
             'rss' => 'https://www.lowkickmma.com/feed/',
             'language' => 'en',
-            'sports_category_id' => 5,
+            'sport' => 'boxing',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['ufc'],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // CRICKET  (sports_category_id: 6)
+        // CRICKET  (sport: cricket)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'BBC Sport – Cricket',
             'rss' => 'https://feeds.bbci.co.uk/sport/cricket/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 6,
+            'sport' => 'cricket',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -483,7 +479,7 @@ return [
             'name' => 'ESPN – Cricket (Cricinfo)',
             'rss' => 'https://www.espncricinfo.com/rss/content/story/feeds/0.xml',
             'language' => 'en',
-            'sports_category_id' => 6,
+            'sport' => 'cricket',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -492,21 +488,21 @@ return [
             'name' => 'Cricket Australia',
             'rss' => 'https://www.cricket.com.au/feed/',
             'language' => 'en',
-            'sports_category_id' => 6,
+            'sport' => 'cricket',
             'news_category_id' => null,
             'enabled' => false,
             'default_tags' => [],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // MOTORSPORT (MotoGP, NASCAR, WRC)  (sports_category_id: 7)
+        // MOTORSPORT (MotoGP, NASCAR, WRC)  (sport: motorsport)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'Crash.net – Motorsport',
             'rss' => 'https://www.crash.net/rss',
             'language' => 'en',
-            'sports_category_id' => 7,
+            'sport' => 'motorsport',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -515,7 +511,7 @@ return [
             'name' => 'ESPN – MotoGP',
             'rss' => 'https://www.espn.com/espn/rss/rpm/news',
             'language' => 'en',
-            'sports_category_id' => 7,
+            'sport' => 'motorsport',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['motogp'],
@@ -524,21 +520,21 @@ return [
             'name' => 'MotoGP.com',
             'rss' => 'https://www.motogp.com/en/rss/news',
             'language' => 'en',
-            'sports_category_id' => 7,
+            'sport' => 'motorsport',
             'news_category_id' => null,
             'enabled' => false,
             'default_tags' => ['motogp'],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // HOCKEY  (sports_category_id: 4)
+        // HOCKEY  (sport: hockey)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'ESPN – NHL',
             'rss' => 'https://www.espn.com/espn/rss/nhl/news',
             'language' => 'en',
-            'sports_category_id' => 4,
+            'sport' => 'hockey',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['nhl'],
@@ -551,7 +547,7 @@ return [
             'name' => 'BBC Sport – Ice Hockey',
             'rss' => 'https://feeds.bbci.co.uk/sport/winter-sports/rss.xml-BROKEN',
             'language' => 'en',
-            'sports_category_id' => 4,
+            'sport' => 'hockey',
             'news_category_id' => null,
             'enabled' => false,
             'default_tags' => [],
@@ -560,21 +556,21 @@ return [
             'name' => 'CBS Sports – NHL',
             'rss' => 'https://www.cbssports.com/rss/headlines/nhl/',
             'language' => 'en',
-            'sports_category_id' => 4,
+            'sport' => 'hockey',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['nhl'],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // SWIMMING  (sports_category_id: 18)
+        // SWIMMING  (sport: swimming)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'BBC Sport – Swimming',
             'rss' => 'https://feeds.bbci.co.uk/sport/swimming/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 18,
+            'sport' => 'swimming',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -583,7 +579,7 @@ return [
             'name' => 'SwimSwam',
             'rss' => 'https://swimswam.com/feed/',
             'language' => 'en',
-            'sports_category_id' => 18,
+            'sport' => 'swimming',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['fina'],
@@ -592,21 +588,21 @@ return [
             'name' => 'Swimming World Magazine',
             'rss' => 'https://www.swimmingworldmagazine.com/news/feed/',
             'language' => 'en',
-            'sports_category_id' => 18,
+            'sport' => 'swimming',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // WINTER SPORTS  (sports_category_id: 19)
+        // WINTER SPORTS  (sport: winter-sports)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'BBC Sport – Winter Sports',
             'rss' => 'https://feeds.bbci.co.uk/sport/winter-sports/rss.xml',
             'language' => 'en',
-            'sports_category_id' => 19,
+            'sport' => 'winter-sports',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -615,7 +611,7 @@ return [
             'name' => 'SkiMag',
             'rss' => 'https://www.skimag.com/feed/',
             'language' => 'en',
-            'sports_category_id' => 19,
+            'sport' => 'winter-sports',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['alpine-skiing'],
@@ -624,21 +620,21 @@ return [
             'name' => 'Biathlon World',
             'rss' => 'https://biathlonworld.com/news/feed/',
             'language' => 'en',
-            'sports_category_id' => 19,
+            'sport' => 'winter-sports',
             'news_category_id' => null,
             'enabled' => false,
             'default_tags' => ['biathlon'],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // TABLE TENNIS  (sports_category_id: 20)
+        // TABLE TENNIS  (sport: table-tennis)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'Butterfly Online – TT News',
             'rss' => 'https://www.butterflyonline.com/feed/',
             'language' => 'en',
-            'sports_category_id' => 20,
+            'sport' => 'table-tennis',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['ittf'],
@@ -647,7 +643,7 @@ return [
             'name' => 'Table Tennis England',
             'rss' => 'https://www.tabletennisengland.co.uk/feed/',
             'language' => 'en',
-            'sports_category_id' => 20,
+            'sport' => 'table-tennis',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => ['wtt'],
@@ -656,21 +652,21 @@ return [
             'name' => 'WTT Official',
             'rss' => 'https://www.wtt.com/en/news/rss/',
             'language' => 'en',
-            'sports_category_id' => 20,
+            'sport' => 'table-tennis',
             'news_category_id' => null,
             'enabled' => false,
             'default_tags' => ['ittf', 'wtt'],
         ],
 
         // ══════════════════════════════════════════════════════════════════════
-        // ESPORTS  (sports_category_id: 8)
+        // ESPORTS  (sport: esports)
         // ══════════════════════════════════════════════════════════════════════
 
         [
             'name' => 'ESPN – Esports',
             'rss' => 'https://www.espn.com/espn/rss/esports/news',
             'language' => 'en',
-            'sports_category_id' => 8,
+            'sport' => 'esports',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -679,7 +675,7 @@ return [
             'name' => 'Dot Esports',
             'rss' => 'https://dotesports.com/feed',
             'language' => 'en',
-            'sports_category_id' => 8,
+            'sport' => 'esports',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],
@@ -688,7 +684,7 @@ return [
             'name' => 'Dexerto – Esports',
             'rss' => 'https://www.dexerto.com/feed/',
             'language' => 'en',
-            'sports_category_id' => 8,
+            'sport' => 'esports',
             'news_category_id' => null,
             'enabled' => true,
             'default_tags' => [],

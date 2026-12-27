@@ -29,8 +29,12 @@ class DatabaseSeeder extends Seeder
          *   4. NewsTagsSeeder        — xuddi shu sabab: teglarsiz yangilik
          *      teglash interfeysi bo'sh ochilardi.
          *   5. LeaguesSeeder         — sport turlari TAYYOR bo'lgandan keyin.
-         *   6. DemoDataSeeder        — oxirida: u kategoriya va teglarni
-         *      slug bo'yicha izlaydi.
+         *   6. NewsSourcesSeeder     — HAM ro'yxatda yo'q edi: manbalarsiz
+         *      `news:parse` xato bermay, hech narsa yig'masdi. Sport
+         *      turini slug bo'yicha izlaydi, shuning uchun ulardan keyin.
+         *   7. DemoDataSeeder        — oxirida: u kategoriya va teglarni
+         *      slug bo'yicha izlaydi. Production'da YO'Q: soxta "ESPN Sports"
+         *      kanali va namuna maqolalar haqiqiy saytda chiqib qolardi.
          */
         $this->call([
             LanguageSeeder::class,
@@ -38,9 +42,14 @@ class DatabaseSeeder extends Seeder
             SportsCategoriesSeeder::class,
             RolePermissionSeeder::class,
             NewsTagsSeeder::class,
+            NewsCategoriesSeeder::class,
             AdSlotSeeder::class,
             LeaguesSeeder::class,
-            DemoDataSeeder::class,
+            NewsSourcesSeeder::class,
         ]);
+
+        if (! app()->isProduction()) {
+            $this->call(DemoDataSeeder::class);
+        }
     }
 }
