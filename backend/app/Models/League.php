@@ -136,7 +136,7 @@ class League extends Model
     public function getLogoUrlAttribute(): ?string
     {
         if (! $this->logo) {
-            return null;
+            return config('league_logos')[$this->slug] ?? null;
         }
 
         // Provider'dan kelgan logo to'liq URL bo'lishi mumkin

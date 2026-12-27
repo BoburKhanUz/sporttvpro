@@ -4,8 +4,9 @@
     {{-- Card header --}}
     <div class="flex items-center justify-between px-4 pt-3 pb-2">
         <div class="flex items-center gap-2 min-w-0">
-            @if($match->league_logo)
-            <img src="{{ $match->league_logo }}" alt="{{ $match->displayLeague() }}" class="w-4 h-4 object-contain flex-shrink-0">
+            @php $leagueLogo = $match->league_logo ?: ($match->relationLoaded('league') ? $match->league?->logo_url : null); @endphp
+            @if($leagueLogo)
+            <img src="{{ $leagueLogo }}" alt="{{ $match->displayLeague() }}" class="w-4 h-4 object-contain flex-shrink-0">
             @endif
             <span class="text-[11px] text-slate-500 truncate">{{ $match->displayLeague() ?? ($match->sport->name ?? '') }}</span>
         </div>

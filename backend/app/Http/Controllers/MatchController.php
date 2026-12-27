@@ -39,11 +39,11 @@ class MatchController extends Controller
         }
 
         $liveQuery = SportMatch::live()
-            ->with(['sport:id,name,icon', 'primaryChannel:id,name,slug', 'channels:id,name,slug', 'homeTeam:id,name,short_name,slug,logo', 'awayTeam:id,name,short_name,slug,logo', 'league:id,name,short_name,slug'])
+            ->with(['sport:id,name,icon', 'primaryChannel:id,name,slug', 'channels:id,name,slug', 'homeTeam:id,name,short_name,slug,logo', 'awayTeam:id,name,short_name,slug,logo', 'league:id,name,short_name,slug,logo'])
             ->orderBy('kickoff_at');
 
         $upcomingQuery = SportMatch::upcoming()
-            ->with(['sport:id,name,icon', 'primaryChannel:id,name,slug', 'homeTeam:id,name,short_name,slug,logo', 'awayTeam:id,name,short_name,slug,logo', 'league:id,name,short_name,slug'])
+            ->with(['sport:id,name,icon', 'primaryChannel:id,name,slug', 'homeTeam:id,name,short_name,slug,logo', 'awayTeam:id,name,short_name,slug,logo', 'league:id,name,short_name,slug,logo'])
             ->orderBy('kickoff_at')
             ->limit(20);
 
@@ -133,7 +133,7 @@ class MatchController extends Controller
                 $q->where('sports_category_id', $match->sports_category_id)
                     ->orWhereDate('kickoff_at', $match->kickoff_at->toDateString());
             })
-            ->with(['sport:id,name,icon', 'homeTeam:id,name,short_name,slug,logo', 'awayTeam:id,name,short_name,slug,logo', 'league:id,name,short_name,slug'])
+            ->with(['sport:id,name,icon', 'homeTeam:id,name,short_name,slug,logo', 'awayTeam:id,name,short_name,slug,logo', 'league:id,name,short_name,slug,logo'])
             ->orderBy('kickoff_at')
             ->limit(6)
             ->get();

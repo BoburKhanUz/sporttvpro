@@ -14,6 +14,15 @@ class Team extends Model
     /** @use HasFactory<TeamFactory> */
     use HasFactory;
 
+    /**
+     * Oddiy logosi qorong'i fonda ko'rinmaydigan, "500-dark" varianti esa
+     * borligi tekshirilgan futbol klublari (ESPN id): Tottenham, Juventus,
+     * Al Sadd, Ararat-Armenia, Internazionale.
+     *
+     * @var list<string>
+     */
+    protected const SOCCER_DARK_LOGOS = ['367', '111', '7135', '20024', '110'];
+
     protected $fillable = [
         'external_id',
         'sports_category_id',
@@ -236,8 +245,30 @@ class Team extends Model
         }
 
         return str_starts_with($this->logo, 'http')
-            ? $this->logo
+            ? static::darkLogoUrl($this->logo)
             : asset('storage/'.$this->logo);
+    }
+
+    /**
+     * ESPN logosining qorong'i fon uchun varianti (sayt foni qorong'i:
+     * Tottenham yoki Juventus'ning oddiy logosi unda ko'rinmaydi).
+     *
+     * Bazaga emas, KO'RSATISHDA almashtiriladi: matches:fetch oddiy
+     * variantni beradi va bazadagi qiymatni har safar qaytarib yozardi.
+     *
+     * AQSh ligalarida variant hamma jamoada bor. Futbolda esa ayrimlarida
+     * 404, shuning uchun faqat tekshirilganlari ro'yxatda.
+     */
+    protected static function darkLogoUrl(string $url): string
+    {
+        if (preg_match('~^https://a\.espncdn\.com/i/teamlogos/(\w+)/500/(\w+)\.png$~', $url, $m) !== 1) {
+            return $url;
+        }
+
+        $hasDark = in_array($m[1], ['nba', 'nfl', 'nhl', 'mlb'], true)
+            || ($m[1] === 'soccer' && in_array($m[2], self::SOCCER_DARK_LOGOS, true));
+
+        return $hasDark ? str_replace('/500/', '/500-dark/', $url) : $url;
     }
 
     public function getDisplayNameAttribute(): string
