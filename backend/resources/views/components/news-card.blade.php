@@ -9,17 +9,7 @@
     <div class="relative flex flex-col flex-1">
         {{-- Image --}}
         <div class="relative overflow-hidden aspect-[16/10] flex-shrink-0">
-            @if($news->image_path)
-                <img src="{{ $news->image_url }}" loading="lazy"
-                     alt="{{ $tr->title }}"
-                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                     loading="lazy">
-                <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
-            @else
-                <div class="w-full h-full bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center">
-                    <i class="fa-solid fa-newspaper text-3xl text-slate-700"></i>
-                </div>
-            @endif
+            <x-news-image :news="$news" :alt="$tr->title" icon-class="text-6xl" class="w-full h-full" />
 
             {{-- Category badge --}}
             @if($news->category)

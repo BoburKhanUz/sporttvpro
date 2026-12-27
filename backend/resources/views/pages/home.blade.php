@@ -350,17 +350,8 @@
                class="md:col-span-2 lg:col-span-1 lg:row-span-2 group relative rounded-2xl overflow-hidden card-hover h-full flex flex-col">
                 <div class="absolute inset-0 bg-gradient-to-br from-slate-800/50 to-slate-900/80 border border-white/[0.06] rounded-2xl group-hover:border-red-500/20 transition-colors duration-300"></div>
                 <div class="relative flex flex-col flex-1">
-                    @if($firstNews->image_path)
-                    <div class="aspect-video lg:aspect-auto lg:flex-1 overflow-hidden">
-                        <img src="{{ $firstNews->image_url }}" alt="{{ $firstTr->title }}"
-                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="eager">
-                        <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
-                    </div>
-                    @else
-                    <div class="aspect-video lg:aspect-auto lg:flex-1 overflow-hidden bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center">
-                        <i class="fa-solid fa-newspaper text-4xl text-slate-700"></i>
-                    </div>
-                    @endif
+                    <x-news-image :news="$firstNews" :alt="$firstTr->title" :eager="true" icon-class="text-8xl"
+                                  class="aspect-video lg:aspect-auto lg:flex-1" />
                     <div class="p-5 flex-shrink-0">
                         @if($firstNews->is_featured)
                         <span class="badge-featured text-[10px] mb-3">
