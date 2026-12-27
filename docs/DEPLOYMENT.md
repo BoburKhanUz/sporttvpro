@@ -8,11 +8,13 @@ Cloudflare proxy orqasida.
 ## 1. `.env` tayyorlash
 
 ```bash
+cd backend
 cp .env.production.example .env
 nano .env                      # DB_PASSWORD, MAIL_*, API_SECRET_TOKEN, ... to'ldiring
-php artisan key:generate       # APP_KEY ni yozadi (yoki: docker compose run --rm app php artisan key:generate)
+php artisan key:generate       # APP_KEY ni yozadi (host'da PHP bo'lmasa, repo ildizidan: docker compose run --rm app php artisan key:generate)
 chmod 600 .env
 chown root:root .env           # yoki deploy foydalanuvchisi
+cd ..                          # docker compose buyruqlari repo ildizidan
 ```
 
 To'ldirilishi **majburiy** kalitlar:
@@ -63,7 +65,7 @@ docker compose exec app php artisan config:cache
 docker compose exec app php artisan route:cache
 docker compose exec app php artisan view:cache
 docker compose exec app php artisan optimize          # (ixtiyoriy, yuqoridagilarni jamlaydi)
-npm ci && npm run build                               # public/build — Vite assetlari
+(cd backend && npm ci && npm run build)               # public/build — Vite assetlari
 ```
 
 `db:seed` tillar, sport turlari, ligalar, rollar, teglar, reklama slotlari va RSS
@@ -85,11 +87,11 @@ git pull
 docker compose exec app composer install --no-dev --optimize-autoloader
 docker compose exec app php artisan migrate --force
 docker compose exec app php artisan optimize:clear && docker compose exec app php artisan optimize
-npm ci && npm run build
+(cd backend && npm ci && npm run build)
 docker compose restart queue scheduler                # yangi kod worker'larga ham yetsin
 ```
 
-**`Dockerfile`, `docker/` yoki `docker-compose.yml` o'zgargan bo'lsa** `git pull` dan
+**`docker/` yoki `docker-compose.yml` o'zgargan bo'lsa** `git pull` dan
 keyin darhol image'ni qayta yig'ing — PHP va FPM sozlamasi image ichida
 (`/usr/local/etc`), bind mount uni yangilamaydi:
 
@@ -176,8 +178,8 @@ docker compose exec app php artisan tinker --execute="var_dump(config('app.debug
 curl -s https://sporttv.pro/xatolik-sahifasi-yoq | grep -i "stack trace" && echo "XAVF: debug ochiq!"
 
 # 3) .env git'da yo'qligi
-git check-ignore -v .env                          # .gitignore:3 chiqishi kerak
-git ls-files --error-unmatch .env 2>/dev/null && echo "XAVF: .env git'da!" || echo "OK"
+git check-ignore -v backend/.env                  # backend/.gitignore qatori chiqishi kerak
+git ls-files --error-unmatch backend/.env 2>/dev/null && echo "XAVF: .env git'da!" || echo "OK"
 
 # 4) Queue va scheduler ishlayotgani
 docker compose ps queue scheduler                 # ikkalasi ham "Up"
@@ -209,10 +211,10 @@ Qo'shimcha qo'lda tekshiriladi:
 ## 6. Ogohlantirish — `.env` va Docker image
 
 - `docker-compose.yml` da `app`, `queue`, `scheduler` xizmatlari `.env` ni
-  **`env_file: .env`** sifatida ulaydi — ya'ni `.env` konteynerga tashqaridan
+  **`env_file: ./backend/.env`** sifatida ulaydi — ya'ni `.env` konteynerga tashqaridan
   beriladi, image ichida saqlanmaydi. Shunday qolishi kerak.
-- `Dockerfile` da `COPY . .` bor, lekin `.dockerignore` da `.env`,
-  `.env.backup`, `.env.production` ro'yxatda — demak maxfiy fayllar
+- `docker/Dockerfile` da `COPY backend/ .` bor, lekin ildizdagi `.dockerignore` da
+  `**/.env` va `**/.env.*` ro'yxatda — demak maxfiy fayllar
   image'ga **tushmaydi** (tekshirildi). `.dockerignore` dan bu qatorlarni
   hech qachon olib tashlamang: image registry'ga chiqsa, sirlar ham chiqadi.
 - `.env` ni hech qachon `COPY`, `ARG` yoki `ENV` orqali image'ga joylamang.
@@ -224,12 +226,12 @@ Qo'shimcha qo'lda tekshiriladi:
 
 ### Yana ikkita nuance
 
-- **Bind mount `config:cache` ni soya qiladi.** `Dockerfile` build paytida
+- **Bind mount `config:cache` ni soya qiladi.** `docker/Dockerfile` build paytida
   `config:cache` / `route:cache` / `view:cache` bajaradi, lekin compose'da
-  `.:/var/www/html` ulangani uchun image ichidagi `bootstrap/cache` host
+  `./backend:/var/www/html` ulangani uchun image ichidagi `bootstrap/cache` host
   papkasi bilan almashtiriladi. Shuning uchun 3-bo'limdagi cache buyruqlari
   konteyner ko'tarilgandan **keyin** qayta bajarilishi shart. (Toza production
-  uchun bind mount'ni olib tashlab, faqat `./storage` ni ulash tavsiya etiladi.)
+  uchun bind mount'ni olib tashlab, faqat `./backend/storage` ni ulash tavsiya etiladi.)
 - **Build paytidagi `config:cache` `.env` ni o'qiydi.** `.env` image'da
   yo'qligi uchun u default qiymatlar bilan keshlanadi — bu kesh ishlatilmasligi
   kerak, deploy'da albatta `php artisan config:cache` ni qayta ishga tushiring.

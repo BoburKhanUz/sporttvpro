@@ -22,7 +22,7 @@ RUN php-fpm -t
 
 WORKDIR /var/www/html
 
-COPY . .
+COPY backend/ .
 
 RUN composer install --no-dev --optimize-autoloader --no-interaction \
     && php artisan config:cache \

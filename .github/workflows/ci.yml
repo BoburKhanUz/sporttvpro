@@ -31,6 +31,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Laravel backend/ da. `defaults` faqat `run` qadamlariga ta'sir qiladi, `uses`
+# qadamlariga yo'l alohida beriladi.
+defaults:
+  run:
+    working-directory: backend
+
 jobs:
   lint:
     name: Pint + sintaksis
@@ -45,6 +51,8 @@ jobs:
 
       - name: Composer paketlari
         uses: ramsey/composer-install@v3
+        with:
+          working-directory: backend
 
       - name: Laravel Pint (faqat tekshiradi, o'zgartirmaydi)
         run: ./vendor/bin/pint --test
@@ -79,6 +87,8 @@ jobs:
 
       - name: Composer paketlari
         uses: ramsey/composer-install@v3
+        with:
+          working-directory: backend
 
       - name: .env tayyorlash
         run: |
@@ -90,6 +100,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+          cache-dependency-path: backend/package-lock.json
       - run: npm ci
       - run: npm run build
 
@@ -128,6 +139,8 @@ jobs:
 
       - name: Composer paketlari
         uses: ramsey/composer-install@v3
+        with:
+          working-directory: backend
 
       - name: .env tayyorlash
         run: |
@@ -174,6 +187,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+          cache-dependency-path: backend/package-lock.json
       - run: npm ci
       - run: npm run build
 
@@ -200,6 +214,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+          cache-dependency-path: backend/package-lock.json
 
       - run: npm ci
       - run: npm run build
@@ -217,6 +232,8 @@ jobs:
 
       - name: Composer paketlari
         uses: ramsey/composer-install@v3
+        with:
+          working-directory: backend
 
       # Ma'lum zaifliklar. Yangi maslahat chiqsa CI qizaradi — bu loyihada
       # ilgari `laravel/framework` dagi KRITIK auth bypass oylab sezilmagan.

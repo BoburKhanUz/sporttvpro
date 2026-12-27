@@ -81,7 +81,7 @@ class ScheduleLockTest extends TestCase
 
     public function test_scheduler_konteyneri_avval_qulflarni_tozalaydi(): void
     {
-        $scheduler = Yaml::parse(File::get(base_path('docker-compose.yml')))['services']['scheduler'];
+        $scheduler = Yaml::parse(File::get(base_path('../docker-compose.yml')))['services']['scheduler'];
 
         $this->assertMatchesRegularExpression(
             '/schedule:clear-cache && exec php artisan schedule:work/',

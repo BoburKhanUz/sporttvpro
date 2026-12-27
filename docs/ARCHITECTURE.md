@@ -1,5 +1,8 @@
 # Arxitektura
 
+> Yo'llar (`app/`, `config/`, `.env` …) va `php artisan` / `composer` / `npm` buyruqlari
+> **`backend/`** ga nisbatan. `docker/`, `docs/`, `docker-compose.yml` — repo ildizida.
+
 Bu hujjat **nega aynan shunday qilinganini** tushuntiradi. Kod nima qilishini
 kodning o'zidan o'qish mumkin; bu yerda esa muqobillar nega rad etilgani yozilgan.
 
