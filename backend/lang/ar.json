@@ -549,5 +549,7 @@
     "total": "إجمالي",
     "vs": "ضد",
     "watching": "يشاهدون",
-    "{1} :count meeting|[2,*] :count meetings": "{1} :count مواجهة|[2,*] :count مواجهات"
+    "{1} :count meeting|[2,*] :count meetings": "{1} :count مواجهة|[2,*] :count مواجهات",
+    "Win percentage": "نسبة الفوز",
+    "Current :league table: position, played, won, drawn, lost, goal difference and win percentage.": "جدول :league الحالي: المركز، لعب، فوز، تعادل، خسارة، الفارق ونسبة الفوز."
 }

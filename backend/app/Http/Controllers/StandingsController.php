@@ -82,7 +82,9 @@ class StandingsController extends Controller
 
         $seo = $this->seoService->meta(
             __(':league Standings', ['league' => $league->name]),
-            __('Current :league table: position, played, won, drawn, lost, goal difference and points.', ['league' => $league->name]),
+            $league->usesWinPercent()
+                ? __('Current :league table: position, played, won, drawn, lost, goal difference and win percentage.', ['league' => $league->name])
+                : __('Current :league table: position, played, won, drawn, lost, goal difference and points.', ['league' => $league->name]),
         );
         $hreflangs = $this->seoService->hreflangsForRoute('standings.show', ['league' => $league->slug]);
 

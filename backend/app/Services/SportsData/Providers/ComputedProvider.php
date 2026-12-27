@@ -687,6 +687,10 @@ class ComputedProvider implements SportsDataProvider
      */
     public function sportKey(League $league): ?string
     {
+        if ($key = $league->espnSportKey()) {
+            return $key;
+        }
+
         $id = $league->sports_category_id;
 
         if ($id && ($key = config("sports_data.sport_keys.{$id}"))) {

@@ -115,7 +115,12 @@
                     <div class="min-w-0">
                         <p class="text-sm font-semibold truncate">{{ $standing->league?->name }}</p>
                         <p class="text-xs text-slate-400 tabular-nums">
-                            {{ $standing->points }} {{ __('Points') }} · {{ $standing->played }} {{ __('Played') }}
+                            @if($standing->league?->usesWinPercent())
+                                {{ __('Win percentage') }}: {{ $standing->win_percent }}
+                            @else
+                                {{ $standing->points }} {{ __('Points') }}
+                            @endif
+                            · {{ $standing->played }} {{ __('Played') }}
                         </p>
                     </div>
                 </div>
