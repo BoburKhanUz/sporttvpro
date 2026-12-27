@@ -17,6 +17,7 @@ use Carbon\CarbonPeriod;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
@@ -199,6 +200,43 @@ class StandingsCommandsTest extends TestCase
 
         $this->assertSame(1, Standing::count());
         $this->assertSame($today->id, Standing::first()->league_id);
+    }
+
+    public function test_sync_manba_logo_bermasa_royxatdagi_logo_qoyiladi(): void
+    {
+        config(['team_logos' => [
+            'espn:1' => 'https://l/1.png', 'espn:2' => 'https://l/2.png',
+            'espn:3' => 'https://l/3.png', 'espn:4' => 'https://l/4.png',
+        ]]);
+        League::factory()->create(['provider' => 'espn', 'provider_code' => 'c']);
+        Team::factory()->create(['external_id' => 'espn:2', 'logo' => null]);
+        Team::factory()->create(['external_id' => 'espn:3', 'logo' => 'teams/admin.png']);
+        $row = fn (int $n, string $logo = '') => $this->row(['ext' => "espn:{$n}", 'name' => "Klub {$n}", 'logo' => $logo]);
+        $this->bind('espn', $this->fakeProvider('espn', [$row(1), $row(2), $row(3), $row(4, 'https://espn/4.png'), $row(5)]));
+
+        $this->artisan('standings:sync')->assertExitCode(0);
+
+        $logos = Team::pluck('logo', 'external_id');
+        $this->assertSame('https://l/1.png', $logos['espn:1'], 'yangi jamoa');
+        $this->assertSame('https://l/2.png', $logos['espn:2'], 'oldin logosiz yaratilgan jamoa');
+        $this->assertSame('teams/admin.png', $logos['espn:3'], 'admin yuklagan logo ustidan yozildi');
+        $this->assertSame('https://espn/4.png', $logos['espn:4'], 'manba logosi ustun');
+        $this->assertEmpty($logos['espn:5']);
+    }
+
+    /** Kalitlar haqiqiy manba id'lariga mos: xato yozilgani jimgina ishlamay qolardi. */
+    public function test_royxatdagi_wikipedia_kalitlari_jadvaldagi_jamoalarga_mos(): void
+    {
+        $html = file_get_contents(base_path('tests/Fixtures/wikipedia/uzb-superliga-2026.html'));
+        Http::fake(['*' => Http::response(['parse' => ['text' => $html]])]);
+        $league = League::factory()->create(['provider' => 'wikipedia', 'provider_code' => 'uz:Sahifa', 'current_season' => '2026']);
+
+        $ids = app(SportsDataManager::class)->standings($league)->pluck('externalTeamId')->all();
+        $keys = array_filter(array_keys(config('team_logos')), fn ($k) => str_starts_with($k, 'wikipedia:'));
+
+        $this->assertCount(15, $keys);
+        $this->assertSame([], array_values(array_diff($keys, $ids)));
+        $this->assertSame(['wikipedia:mashal'], array_values(array_diff($ids, $keys)));
     }
 
     /** Ishonchli (ESPN'dan olingan) to'liq qator. */
