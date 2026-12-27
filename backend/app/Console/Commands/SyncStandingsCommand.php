@@ -489,7 +489,7 @@ class SyncStandingsCommand extends Command
             'external_id' => $external !== '' ? $external : null,
             'sports_category_id' => $league->sports_category_id,
             'name' => $name,
-            'logo' => $row->teamLogo,
+            'logo' => $row->teamLogo ?: $this->knownLogo($row),
         ]);
     }
 
@@ -516,9 +516,21 @@ class SyncStandingsCommand extends Command
             $team->logo = $logo;
         }
 
+        // Manba logo bermasa — tekshirilgan ro'yxatdan, lekin faqat bo'sh joyga
+        if (blank($team->logo)) {
+            $team->logo = $this->knownLogo($row);
+        }
+
         if ($team->isDirty()) {
             $team->save();
         }
+    }
+
+    /** config/team_logos.php dagi logo yoki null. */
+    protected function knownLogo(StandingRow $row): ?string
+    {
+        // config('team_logos.X') emas: kalitda nuqta bo'lsa jimgina topilmasdi
+        return config('team_logos')[trim($row->externalTeamId)] ?? null;
     }
 
     /* ──────────────────────────── yordamchilar ─────────────────────────── */
