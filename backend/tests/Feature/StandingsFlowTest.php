@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Console\Commands\SyncStandingsCommand;
 use App\Models\League;
+use App\Models\SportsCategory;
 use App\Models\Standing;
 use App\Models\Team;
 use Database\Seeders\LanguageSeeder;
@@ -336,6 +337,8 @@ class StandingsFlowTest extends TestCase
     /** NBA, NFL va MLB da ochko yo'q — ustunda hammada 0 turardi. */
     public function test_ochkosiz_ligada_galaba_foizi_chiqadi(): void
     {
+        // Sport ID'lari siljigan baza (Postgres'da odatiy hol): kod ID'ga tayanmasin
+        SportsCategory::factory()->create(['id' => 500])->delete();
         $this->seedCatalog();
 
         $row = function (string $slug, string $team, int $won, int $drawn, int $lost, int $points = 0): Team {

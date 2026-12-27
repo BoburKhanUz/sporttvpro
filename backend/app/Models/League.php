@@ -54,6 +54,12 @@ class League extends Model
         });
     }
 
+    /** ESPN kodidan aniqlangan sport kaliti ("american_football") yoki null. */
+    public function espnSportKey(): ?string
+    {
+        return config('sports_data.espn_sport_keys')[Str::before((string) $this->provider_code, '/')] ?? null;
+    }
+
     /**
      * Jadval ochko bilan emas, g'alaba foizi bilan tuziladimi (NBA, NFL, MLB)?
      * Bunday ligada manba ochko bermaydi va ustunda hammada 0 turardi.

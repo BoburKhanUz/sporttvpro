@@ -464,14 +464,14 @@ class SportsDataManager
     /**
      * Liga sportining kaliti: 'soccer', 'basketball', 'hockey'...
      *
-     * sports_category_id bo'yicha aniqlanadi — `sport` relation'ini
+     * ESPN kodi, bo'lmasa sports_category_id bo'yicha aniqlanadi — `sport` relation'ini
      * yuklash SHART EMAS (preventLazyLoading bilan muammo bo'lmasin).
      */
     public function sportKey(League $league): string
     {
         $keys = (array) config('sports_data.sport_keys', []);
 
-        return (string) ($keys[$league->sports_category_id] ?? 'default');
+        return (string) ($league->espnSportKey() ?? $keys[$league->sports_category_id] ?? 'default');
     }
 
     /**

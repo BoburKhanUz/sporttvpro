@@ -259,6 +259,19 @@ return [
     ],
 
     /*
+    | ESPN kodining birinchi bo'lagi ("basketball/nba") → sport kaliti.
+    | Yuqoridagi ID xaritasidan USTUN: ID bazaga bog'liq (Postgres'da
+    | ketma-ketlik siljisa boshqacha chiqadi), ESPN kodi esa har doim bir xil.
+    */
+    'espn_sport_keys' => [
+        'soccer' => 'soccer',
+        'basketball' => 'basketball',
+        'football' => 'american_football',
+        'hockey' => 'hockey',
+        'baseball' => 'baseball',
+    ],
+
+    /*
     |--------------------------------------------------------------------------
     | Ochko qoidalari (ComputedProvider uchun)
     |--------------------------------------------------------------------------

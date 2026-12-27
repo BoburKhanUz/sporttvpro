@@ -112,7 +112,7 @@ class HomeController extends Controller
                 ->withStandings()
                 ->whereHas('standings')
                 ->orderBy('sort_order')
-                ->first(['id', 'slug', 'name', 'sports_category_id', 'tiebreakers']);
+                ->first(['id', 'slug', 'name', 'sports_category_id', 'provider_code', 'tiebreakers']);
 
             if (! $league) {
                 return ['league' => null, 'groups' => null];
