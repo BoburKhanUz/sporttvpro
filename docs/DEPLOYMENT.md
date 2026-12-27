@@ -58,11 +58,24 @@ docker compose ps              # hammasi "Up" / "healthy" bo'lishi kerak
 ```bash
 docker compose exec app php artisan migrate --force
 docker compose exec app php artisan storage:link
+docker compose exec app php artisan db:seed --force     # FAQAT birinchi o'rnatishda
 docker compose exec app php artisan config:cache
 docker compose exec app php artisan route:cache
 docker compose exec app php artisan view:cache
 docker compose exec app php artisan optimize          # (ixtiyoriy, yuqoridagilarni jamlaydi)
 npm ci && npm run build                               # public/build — Vite assetlari
+```
+
+`db:seed` tillar, sport turlari, ligalar, rollar, teglar, reklama slotlari va RSS
+manbalarni yozadi. `APP_ENV=production` da demo kanal va maqolalar **yozilmaydi**.
+
+Birinchi admin (parolni buyruqqa yozmang — so'raladi, tarixda qolmaydi):
+
+```bash
+docker compose exec app php artisan tinker
+```
+```php
+App\Models\User::create(['name' => 'Admin', 'email' => 'siz@example.com', 'password' => Laravel\Prompts\password('Parol'), 'is_admin' => true]);
 ```
 
 Keyingi deploy'larda:

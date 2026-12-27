@@ -130,7 +130,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">{{ __('Publish Date') }}</label>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">{{ __('Publish Date') }} (UTC)</label>
                     <input type="datetime-local" name="published_at" value="{{ old('published_at', $news->published_at?->format('Y-m-d\TH:i')) }}"
                            class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm focus:border-red-500 transition-colors">
                 </div>

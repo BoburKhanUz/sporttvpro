@@ -94,17 +94,6 @@ class DemoDataSeeder extends Seeder
             }
         }
 
-        /* ── News Categories ── */
-        $newsCategories = [
-            ['slug' => 'transfers', 'name' => 'Transfers'],
-            ['slug' => 'match-results', 'name' => 'Match Results'],
-            ['slug' => 'interviews', 'name' => 'Interviews'],
-            ['slug' => 'breaking', 'name' => 'Breaking News'],
-        ];
-        foreach ($newsCategories as $nc) {
-            NewsCategory::updateOrCreate(['slug' => $nc['slug']], $nc);
-        }
-
         /* ── News Tags ── */
         $tags = [
             ['slug' => 'champions-league', 'name' => 'Champions League'],

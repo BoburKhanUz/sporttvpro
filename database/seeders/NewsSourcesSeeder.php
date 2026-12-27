@@ -3,12 +3,13 @@
 namespace Database\Seeders;
 
 use App\Models\NewsSource;
+use App\Models\SportsCategory;
 use Illuminate\Database\Seeder;
 
 /**
  * `config/news_sources.php` dagi 63 ta manbani bazaga ko'chiradi.
  *
- * IDEMPOTENT: `rss` bo'yicha `updateOrCreate`, ya'ni qayta ishga tushirsa
+ * IDEMPOTENT: `rss` bo'yicha topiladi, ya'ni qayta ishga tushirsa
  * dublikat yasamaydi. Shu sababli uni mavjud bazada ham bemalol
  * ishlatish mumkin.
  *
@@ -39,7 +40,7 @@ class NewsSourcesSeeder extends Seeder
         // xokkey maqolalari HECH QACHON kelmagan, futbol maqolalari esa
         // ikki marta so'ralib noto'g'ri teglanardi.
         //
-        // `updateOrCreate` buni JIMGINA "yangilash" deb o'tkazib yuborardi,
+        // Bunday holat JIMGINA "yangilash" bo'lib o'tib ketardi,
         // shuning uchun endi ataylab ogohlantiramiz.
         $byUrl = [];
         foreach ($sources as $source) {
@@ -57,6 +58,8 @@ class NewsSourcesSeeder extends Seeder
             $this->command?->warn('   Faqat OXIRGISI saqlanadi — URL nusxa-ko\'chirishda almashtirilmagan bo\'lishi mumkin.');
         }
 
+        $sportIds = SportsCategory::pluck('id', 'slug');
+
         $created = 0;
         $updated = 0;
 
@@ -67,20 +70,30 @@ class NewsSourcesSeeder extends Seeder
                 continue;
             }
 
-            $model = NewsSource::updateOrCreate(
-                ['rss' => $rss],
+            $sport = $source['sport'] ?? null;
+            if ($sport !== null && ! isset($sportIds[$sport])) {
+                $this->command?->warn("Sport topilmadi: {$sport} ({$source['name']}) — manba sportsiz yoziladi.");
+            }
+
+            $model = NewsSource::firstOrNew(['rss' => $rss]);
+
+            // Admin panelda o'chirilgan manba qayta seed'da yoqilib qolmasin
+            if (! $model->exists) {
+                $model->enabled = (bool) ($source['enabled'] ?? true);
+            }
+
+            $model->fill(
                 [
                     'name' => (string) ($source['name'] ?? $rss),
                     'language' => (string) ($source['language'] ?? 'en'),
-                    'sports_category_id' => $source['sports_category_id'] ?? null,
+                    'sports_category_id' => $sport === null ? null : ($sportIds[$sport] ?? null),
                     'news_category_id' => $source['news_category_id'] ?? null,
                     'default_tags' => $source['default_tags'] ?? [],
-                    'enabled' => (bool) ($source['enabled'] ?? true),
                     // Config'dagi tartib saqlanadi — u sport bo'yicha
                     // guruhlangan va shu tartib admin panelda ham mantiqiy.
                     'sort_order' => $index,
                 ],
-            );
+            )->save();
 
             $model->wasRecentlyCreated ? $created++ : $updated++;
         }
