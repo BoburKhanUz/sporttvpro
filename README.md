@@ -171,8 +171,15 @@ docs/
 unique indeks tarkibida bo'lsa indeks ishlamay qoladi (`standings.group` shuning
 uchun `default('')`, nullable emas).
 
-**Lazy loading taqiqlangan.** `Model::preventLazyLoading()` doim yoqilgan — dev'da
-exception otadi. Relation'larni doim ochiq eager-load qiling.
+**Lazy loading taqiqlangan.** `Model::preventLazyLoading()` doim yoqilgan.
+Relation'larni doim ochiq eager-load qiling.
+
+> ⚠️ Himoyaning chegarasi bor: u faqat so'rov **2 va undan ko'p qator**
+> qaytarganda ishlaydi. Bitta qator o'qilganda relation **jim** yuklanadi —
+> xato bo'lmaydi, shunchaki qo'shimcha so'rov ketadi. Shuning uchun testda
+> har bir ro'yxatga kamida **ikkita** yozuv kerak, aks holda test yashil
+> turib, eager-load'ni umuman tekshirmaydi.
+> Batafsil: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §7.
 
 **Har bir parser uchun saqlangan fixture testi SHART.** Scraper arxitekturasining
 yagona real xavfi — manbaning formatni jimgina o'zgartirishi. Fixture testlari
