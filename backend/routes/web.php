@@ -166,6 +166,12 @@ Route::prefix('admin')->name('admin.')->middleware(['web'])->group(function () {
         Route::post('news-sources/{newsSource}/reset-health', [Admin\NewsSourceController::class, 'resetHealth'])
             ->name('news-sources.reset-health');
 
+        // Mavsum almashishi deploysiz bo'lsin. {league:id} — ommaviy sahifa
+        // slug ishlatadi, admin esa slug'dan mustaqil bo'lgani ma'qul.
+        Route::get('leagues', [Admin\LeagueController::class, 'index'])->name('leagues.index');
+        Route::get('leagues/{league:id}/edit', [Admin\LeagueController::class, 'edit'])->name('leagues.edit');
+        Route::put('leagues/{league:id}', [Admin\LeagueController::class, 'update'])->name('leagues.update');
+
         Route::resource('news', Admin\NewsController::class)->except('show');
         Route::resource('matches', Admin\MatchController::class)->except('show');
         Route::resource('users', Admin\UserController::class)->except('show');

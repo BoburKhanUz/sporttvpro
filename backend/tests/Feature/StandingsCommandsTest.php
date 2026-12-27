@@ -6,10 +6,12 @@ use App\Models\League;
 use App\Models\SportMatch;
 use App\Models\Standing;
 use App\Models\Team;
+use App\Services\Monitoring\AlertService;
 use App\Services\SportsData\Contracts\SportsDataProvider;
 use App\Services\SportsData\DTO\MatchDetailData;
 use App\Services\SportsData\DTO\StandingRow;
 use App\Services\SportsData\Exceptions\ProviderException;
+use App\Services\SportsData\Exceptions\SeasonMismatchException;
 use App\Services\SportsData\SportsDataManager;
 use Carbon\CarbonPeriod;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -197,6 +199,108 @@ class StandingsCommandsTest extends TestCase
 
         $this->assertSame(1, Standing::count());
         $this->assertSame($today->id, Standing::first()->league_id);
+    }
+
+    /** Ishonchli (ESPN'dan olingan) to'liq qator. */
+    private function trustedRow(League $league, Team $team, array $o = []): Standing
+    {
+        return Standing::create(array_merge([
+            'league_id' => $league->id, 'team_id' => $team->id, 'season' => '2026-2027', 'group' => '',
+            'position' => 1, 'played' => 18, 'won' => 12, 'drawn' => 0, 'lost' => 6,
+            'goals_for' => 30, 'goals_against' => 10, 'goal_diff' => 20, 'points' => 36,
+            'note' => 'Champions League', 'source' => 'espn', 'synced_at' => now()->subDay(),
+        ], $o));
+    }
+
+    /** Zaxira hisob shu bitta o'yindan boshqacha jadval yasab berardi. */
+    private function finishedMatch(League $league): Team
+    {
+        $h = Team::factory()->create(['sports_category_id' => $league->sports_category_id]);
+        $a = Team::factory()->create(['sports_category_id' => $league->sports_category_id]);
+        SportMatch::factory()->create([
+            'league_id' => $league->id, 'home_team_id' => $h->id, 'away_team_id' => $a->id,
+            'home_score' => 0, 'away_score' => 1, 'status' => 'finished', 'season' => '2026-2027',
+        ]);
+
+        return $h;
+    }
+
+    public function test_sync_manba_yiqilsa_zaxira_ishonchli_jadvalni_buzmaydi(): void
+    {
+        $league = League::factory()->create(['provider' => 'espn', 'provider_code' => 'c']);
+        $row = $this->trustedRow($league, $this->finishedMatch($league));
+        $before = $row->fresh()->getAttributes();
+
+        $this->bind('espn', $this->fakeProvider('espn', fn () => throw new ProviderException('HTTP 500')));
+
+        // Yozilgan narsa yo'q — buyruq buni "muvaffaqiyat" deb yashirmasligi kerak
+        $this->artisan('standings:sync')->assertExitCode(1);
+
+        $this->assertSame(1, Standing::count());
+        $this->assertSame($before, $row->fresh()->getAttributes());
+    }
+
+    public function test_sync_driver_ishlamasa_ham_zaxira_ishonchli_jadvalni_buzmaydi(): void
+    {
+        // provider_code bo'sh: supports() = false, forLeague() zaxirani o'zi qaytaradi
+        $league = League::factory()->create(['provider' => 'espn', 'provider_code' => null]);
+        $row = $this->trustedRow($league, $this->finishedMatch($league));
+        $before = $row->fresh()->getAttributes();
+
+        $this->artisan('standings:sync')->assertExitCode(1);
+
+        $this->assertSame(1, Standing::count());
+        $this->assertSame($before, $row->fresh()->getAttributes());
+    }
+
+    public function test_sync_jadval_yoq_bolsa_zaxira_toldiradi_va_oz_nomi_bilan_yozadi(): void
+    {
+        $league = League::factory()->create(['provider' => 'espn', 'provider_code' => 'c']);
+        $this->finishedMatch($league);
+        $this->bind('espn', $this->fakeProvider('espn', fn () => throw new ProviderException('HTTP 500')));
+
+        // Ikkinchi yurishda ham zaxira ishlashi kerak: 'computed' qator himoyalanmaydi
+        $this->artisan('standings:sync')->assertExitCode(0);
+        $this->artisan('standings:sync')->assertExitCode(0);
+
+        $this->assertSame(['computed', 'computed'], Standing::pluck('source')->all());
+    }
+
+    public function test_sync_boshqa_mavsum_kelsa_jadval_qoladi_va_admin_ogohlantiriladi(): void
+    {
+        $league = League::factory()->create(['provider' => 'espn', 'provider_code' => 'c']);
+        $row = $this->trustedRow($league, $this->finishedMatch($league));
+        $before = $row->fresh()->getAttributes();
+
+        $this->bind('espn', $this->fakeProvider('espn',
+            fn () => throw SeasonMismatchException::make('2026-2027', '2027-2028')));
+
+        // Buyruq kuniga o'nlab marta ishlaydi, xabar esa bitta bo'lsin
+        $this->mock(AlertService::class)->shouldReceive('send')->once();
+        $this->artisan('standings:sync')->assertExitCode(0);
+        $this->artisan('standings:sync')->assertExitCode(0);
+
+        $this->assertSame(1, Standing::count());
+        $this->assertSame($before, $row->fresh()->getAttributes());
+        $this->assertSame('2027-2028', $league->pendingSeason());
+
+        $league->update(['current_season' => '2027-2028']);
+        $this->assertNull($league->pendingSeason());
+    }
+
+    public function test_sync_manba_eski_mavsumda_bolsa_ogohlantirmaydi(): void
+    {
+        $league = League::factory()->create([
+            'provider' => 'espn', 'provider_code' => 'c', 'current_season' => '2027-2028',
+        ]);
+        $this->bind('espn', $this->fakeProvider('espn',
+            fn () => throw SeasonMismatchException::make('2027-2028', '2026-2027')));
+        $this->mock(AlertService::class)->shouldNotReceive('send');
+
+        $this->artisan('standings:sync')->assertExitCode(0);
+
+        $this->assertSame(0, Standing::count());
+        $this->assertNull($league->pendingSeason());
     }
 
     /* ───────── standings:compute ───────── */

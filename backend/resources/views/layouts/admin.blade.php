@@ -68,6 +68,11 @@
                       {{ request()->routeIs('admin.sports-categories.*') ? 'bg-red-600 text-white shadow-lg shadow-red-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800' }}">
                 <i class="fa-solid fa-trophy w-5 text-center"></i> {{ __('Sports Categories') }}
             </a>
+            <a href="{{ route('admin.leagues.index') }}"
+               class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200
+                      {{ request()->routeIs('admin.leagues.*') ? 'bg-red-600 text-white shadow-lg shadow-red-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800' }}">
+                <i class="fa-solid fa-list-ol w-5 text-center"></i> {{ __('Leagues') }}
+            </a>
             <a href="{{ route('admin.news-categories.index') }}"
                class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200
                       {{ request()->routeIs('admin.news-categories.*') ? 'bg-red-600 text-white shadow-lg shadow-red-600/20' : 'text-slate-400 hover:text-white hover:bg-slate-800' }}">

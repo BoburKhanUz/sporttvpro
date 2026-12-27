@@ -66,8 +66,37 @@ class StandingsController extends Controller
         abort_if(! $league->is_active || ! $league->has_standings, 404);
 
         $season = $this->resolveSeason($league);
+        $data = $this->seasonData($league, $season);
 
-        $data = $this->cached(
+        // Mavsum endigina almashtirilgan, yangi jadval hali kelmagan bo'lsa
+        // bo'sh sahifa o'rniga oxirgi bor mavsum ko'rsatiladi. ?season= bilan
+        // aniq so'ralganda esa boshqasini ko'rsatish chalg'itardi.
+        if ($data['groups']->isEmpty() && $data['seasons'] !== [] && ! request()->filled('season')) {
+            $season = $data['seasons'][0];
+            $data = $this->seasonData($league, $season);
+        }
+
+        /** @var Collection<string, Collection<int, Standing>> $groups */
+        $groups = $data['groups'];
+        $seasons = $data['seasons'];
+
+        $seo = $this->seoService->meta(
+            __(':league Standings', ['league' => $league->name]),
+            __('Current :league table: position, played, won, drawn, lost, goal difference and points.', ['league' => $league->name]),
+        );
+        $hreflangs = $this->seoService->hreflangsForRoute('standings.show', ['league' => $league->slug]);
+
+        return view('pages.standings.show', compact(
+            'league', 'groups', 'season', 'seasons', 'seo', 'hreflangs',
+        ));
+    }
+
+    /**
+     * @return array{groups: Collection<string, Collection<int, Standing>>, seasons: list<string>}
+     */
+    protected function seasonData(League $league, string $season): array
+    {
+        return $this->cached(
             "standings.{$league->slug}.{$season}",
             self::CACHE_TTL,
             function () use ($league, $season) {
@@ -89,20 +118,6 @@ class StandingsController extends Controller
                 ];
             },
         );
-
-        /** @var Collection<string, Collection<int, Standing>> $groups */
-        $groups = $data['groups'];
-        $seasons = $data['seasons'];
-
-        $seo = $this->seoService->meta(
-            __(':league Standings', ['league' => $league->name]),
-            __('Current :league table: position, played, won, drawn, lost, goal difference and points.', ['league' => $league->name]),
-        );
-        $hreflangs = $this->seoService->hreflangsForRoute('standings.show', ['league' => $league->slug]);
-
-        return view('pages.standings.show', compact(
-            'league', 'groups', 'season', 'seasons', 'seo', 'hreflangs',
-        ));
     }
 
     /**

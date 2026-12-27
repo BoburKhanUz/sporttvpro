@@ -5,6 +5,7 @@ namespace Tests\Unit\SportsData;
 use App\Models\League;
 use App\Services\SportsData\DTO\FixtureData;
 use App\Services\SportsData\DTO\StandingRow;
+use App\Services\SportsData\Exceptions\SeasonMismatchException;
 use App\Services\SportsData\Providers\EspnProvider;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Client\Request;
@@ -45,6 +46,56 @@ class EspnProviderTest extends TestCase
         RateLimiter::clear('sportsdata:site.api.espn.com');
 
         Http::preventStrayRequests();
+    }
+
+    /* ─────────────────────────────────────────────────────
+     * 0. Mavsum himoyasi
+     * ───────────────────────────────────────────────────── */
+
+    public function test_standings_boshqa_mavsum_kelsa_yangi_mavsum_nomi_bilan_xato_otadi(): void
+    {
+        $payload = $this->fixture('standings-eng1.json');
+        $payload['children'][0]['standings']['season'] = 2027;
+        $this->fakeEspn([self::STANDINGS_URL => $payload]);
+
+        try {
+            (new EspnProvider)->standings($this->eplLeague(), '2026-2027');
+            $this->fail('Yangi mavsum jadvali eski mavsum nomi bilan qabul qilindi');
+        } catch (SeasonMismatchException $e) {
+            $this->assertSame('2027-2028', $e->actual);
+            $this->assertTrue($e->sourceIsNewer());
+        }
+    }
+
+    public function test_standings_nba_mavsumi_oxirgi_yil_bilan_solishtiriladi(): void
+    {
+        // ESPN "2027" = 2026-27 mavsumi; 2028 esa keyingisi
+        $payload = $this->fixture('standings-nba-grouped.json');
+        foreach ([0, 1] as $i) {
+            $payload['children'][$i]['standings']['season'] = 2028;
+        }
+        $this->fakeEspn(['https://site.api.espn.com/apis/v2/sports/basketball/nba/standings' => $payload]);
+        $league = new League([
+            'slug' => 'nba', 'provider' => 'espn',
+            'provider_code' => 'basketball/nba', 'current_season' => '2026-2027',
+        ]);
+
+        try {
+            (new EspnProvider)->standings($league, '2026-2027');
+            $this->fail('Keyingi mavsum qabul qilindi');
+        } catch (SeasonMismatchException $e) {
+            $this->assertSame('2027-2028', $e->actual);
+        }
+    }
+
+    /** MLB: ildizda allaqachon "2027", qatorlar esa hali 2026-mavsumniki. */
+    public function test_standings_mavsumi_ildizdan_emas_jadvaldan_olinadi(): void
+    {
+        $payload = $this->fixture('standings-eng1.json');
+        $payload['season']['year'] = 2027;
+        $this->fakeEspn([self::STANDINGS_URL => $payload]);
+
+        $this->assertCount(20, (new EspnProvider)->standings($this->eplLeague(), '2026-2027'));
     }
 
     /* ─────────────────────────────────────────────────────
