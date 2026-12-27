@@ -52,43 +52,6 @@
     </div>
     @endif
 
-    {{-- FIFA World Cup 2026 Banner --}}
-    @if(!($activeSport ?? false))
-    <div class="relative overflow-hidden rounded-xl border border-amber-500/20 bg-gradient-to-r from-[#1a1200] via-[#1e1500] to-[#0f0d1a] mb-6">
-        <div class="absolute inset-0 opacity-20"
-             style="background: radial-gradient(ellipse at 10% 50%, rgba(251,191,36,0.3) 0%, transparent 50%)"></div>
-        <div class="relative px-5 py-4 flex items-center gap-4">
-            <div class="flex-shrink-0 w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
-                <i class="fa-solid fa-earth-americas text-lg text-amber-400"></i>
-            </div>
-            <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-2 mb-0.5">
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400 uppercase tracking-wider">2026</span>
-                    <span class="text-xs text-slate-500">11 iyun – 19 iyul</span>
-                </div>
-                <h3 class="font-bold text-white text-sm">FIFA World Cup 2026</h3>
-                <p class="text-slate-500 text-xs mt-0.5">USA · Canada · Mexico · 48 jamoalar · 104 o'yin</p>
-            </div>
-            <div class="hidden sm:flex items-center gap-4 text-xs text-slate-500 flex-shrink-0 pr-1">
-                <div class="text-center">
-                    <p class="text-white font-bold text-base">48</p>
-                    <p>Jamoa</p>
-                </div>
-                <div class="w-px h-6 bg-white/[0.06]"></div>
-                <div class="text-center">
-                    <p class="text-white font-bold text-base">104</p>
-                    <p>O'yin</p>
-                </div>
-                <div class="w-px h-6 bg-white/[0.06]"></div>
-                <div class="text-center">
-                    <p class="text-amber-400 font-bold text-base">3</p>
-                    <p>Mamlakat</p>
-                </div>
-            </div>
-        </div>
-    </div>
-    @endif
-
     {{-- Upcoming — tekis ro'yxat, sana bo'yicha ajratilgan --}}
     @if($upcomingByDate->count())
     <div class="rounded-xl bg-white/[0.02] border border-white/[0.04] overflow-hidden">
