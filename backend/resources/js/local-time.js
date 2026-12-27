@@ -28,6 +28,20 @@ const VARIANTS = {
     },
 };
 
+// Chrome'da o'zbekcha oy nomlari YO'Q: `Intl` xato bermaydi, "2026 M12 27"
+// chiqaradi. Shuning uchun oy nomini o'zimiz qo'yamiz.
+const UZ_MONTHS = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
+
+function formatUzbek(date, options) {
+    const parts = Object.fromEntries(
+        new Intl.DateTimeFormat('en-u-nu-latn', { ...options, month: 'numeric' })
+            .formatToParts(date).map(({ type, value }) => [type, value]),
+    );
+    const day = [parts.day, UZ_MONTHS[parts.month - 1], parts.year].filter(Boolean).join(' ');
+
+    return parts.hour ? `${day}, ${parts.hour}:${parts.minute}` : day;
+}
+
 function convert(el) {
     // Ikki marta o'girilmasin (Alpine qismni qayta chizishi mumkin).
     if (el.dataset.localTimeDone === '1') return;
@@ -49,7 +63,9 @@ function convert(el) {
 
     let formatted;
     try {
-        formatted = new Intl.DateTimeFormat(locale, options).format(date);
+        formatted = locale.startsWith('uz') && options.month === 'short'
+            ? formatUzbek(date, options)
+            : new Intl.DateTimeFormat(locale, options).format(date);
     } catch {
         // Noma'lum locale — zaxira sifatida `en`.
         formatted = new Intl.DateTimeFormat('en-u-nu-latn', options).format(date);

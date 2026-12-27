@@ -5,8 +5,8 @@
 {
     "@@context": "https://schema.org",
     "@@type": "BroadcastEvent",
-    "name": {{ Js::from($channel->name . ' Live Stream') }},
-    "description": {{ Js::from($seo['metaDescription'] ?? '') }},
+    "name": {!! Js::encode($channel->name . ' Live Stream') !!},
+    "description": {!! Js::encode($seo['metaDescription'] ?? '') !!},
     "isLiveBroadcast": true,
     "videoFormat": "HD",
     @if($channel->logo_url)
@@ -14,7 +14,7 @@
     @endif
     "broadcastOfEvent": {
         "@@type": "Event",
-        "name": {{ Js::from($channel->name . ' Live') }},
+        "name": {!! Js::encode($channel->name . ' Live') !!},
         "eventStatus": "https://schema.org/EventScheduled",
         "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
         "location": {

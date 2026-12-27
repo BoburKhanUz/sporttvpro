@@ -126,7 +126,7 @@
         {{-- Date header --}}
         <div class="flex items-center gap-3 px-4 py-2 bg-white/[0.02] border-b border-white/[0.04] {{ !$loop->first ? 'border-t border-t-white/[0.04]' : '' }}">
             <span class="text-[11px] font-bold uppercase tracking-wider {{ $isToday ? 'text-red-400' : 'text-slate-500' }}">{{ $dateLabel }}</span>
-            <span class="text-[11px] text-slate-600">{{ $date->format('d M') }}</span>
+            <span class="text-[11px] text-slate-600">{{ $date->translatedFormat('d M') }}</span>
         </div>
 
         {{-- Match rows --}}

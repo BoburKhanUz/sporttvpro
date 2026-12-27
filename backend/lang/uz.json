@@ -553,5 +553,12 @@
     "Win percentage": "G'alaba foizi",
     "Current :league table: position, played, won, drawn, lost, goal difference and win percentage.": ":league joriy jadvali: o'rin, o'yin, g'alaba, durang, mag'lubiyat, farq va g'alaba foizi.",
     "Overtime losses": "Qo'shimcha vaqtda mag'lubiyat",
-    "Overtime losses (abbr)": "QM"
+    "Overtime losses (abbr)": "QM",
+    "Full table": "To'liq jadval",
+    "Highlighted rows show the teams in this match.": "Ajratilgan qatorlar — shu o'yindagi jamoalar.",
+    "Today": "Bugun",
+    "Tomorrow": "Ertaga",
+    "Pagination Navigation": "Sahifalar bo'yicha o'tish",
+    "pagination.previous": "&laquo; Oldingi",
+    "pagination.next": "Keyingi &raquo;"
 }

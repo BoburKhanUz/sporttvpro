@@ -553,5 +553,12 @@
     "Win percentage": "Процент побед",
     "Current :league table: position, played, won, drawn, lost, goal difference and win percentage.": "Текущая таблица :league: место, игры, победы, ничьи, поражения, разница и процент побед.",
     "Overtime losses": "Поражения в овертайме",
-    "Overtime losses (abbr)": "ПО"
+    "Overtime losses (abbr)": "ПО",
+    "Full table": "Вся таблица",
+    "Highlighted rows show the teams in this match.": "Выделены команды этого матча.",
+    "Today": "Сегодня",
+    "Tomorrow": "Завтра",
+    "Pagination Navigation": "Навигация по страницам",
+    "pagination.previous": "&laquo; Назад",
+    "pagination.next": "Вперёд &raquo;"
 }

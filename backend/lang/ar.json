@@ -553,5 +553,12 @@
     "Win percentage": "نسبة الفوز",
     "Current :league table: position, played, won, drawn, lost, goal difference and win percentage.": "جدول :league الحالي: المركز، لعب، فوز، تعادل، خسارة، الفارق ونسبة الفوز.",
     "Overtime losses": "الخسائر في الوقت الإضافي",
-    "Overtime losses (abbr)": "خ.إ"
+    "Overtime losses (abbr)": "خ.إ",
+    "Full table": "الجدول الكامل",
+    "Highlighted rows show the teams in this match.": "الصفوف المميزة هي فرق هذه المباراة.",
+    "Today": "اليوم",
+    "Tomorrow": "غدًا",
+    "Pagination Navigation": "التنقل بين الصفحات",
+    "pagination.previous": "&laquo; السابق",
+    "pagination.next": "التالي &raquo;"
 }
