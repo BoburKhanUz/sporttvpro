@@ -52,9 +52,10 @@ class DatabaseSeederTest extends TestCase
         SportsCategory::create(['name' => 'Oldindan bor sport']); // ID lar 1 dan boshlanmaydi
         $this->seedAs('production');
 
-        $this->assertSame(0, NewsSource::whereNull('sports_category_id')->count());
+        // Sportsiz faqat ataylab aralash deb belgilangan lenta qolsin
+        $this->assertSame(['Sports.ru'], NewsSource::whereNull('sports_category_id')->pluck('name')->all());
 
-        foreach (['BBC Sport – Football' => 'football', 'ESPN – NBA' => 'basketball', 'ESPN – NFL' => 'american-football', 'ESPN – MLB' => 'baseball'] as $source => $sport) {
+        foreach (['BBC Sport – Football' => 'football', 'ESPN – NBA' => 'basketball', 'ESPN – NFL' => 'american-football', 'ESPN – MLB' => 'baseball', 'Tribuna.uz – Futbol' => 'football'] as $source => $sport) {
             $this->assertSame(
                 SportsCategory::where('slug', $sport)->value('id'),
                 NewsSource::where('name', $source)->firstOrFail()->sports_category_id,

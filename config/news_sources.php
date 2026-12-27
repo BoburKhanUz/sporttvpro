@@ -13,9 +13,87 @@ return [
     'sources' => [
 
         // ══════════════════════════════════════════════════════════════════════
+        // ARALASH SPORT — `sport` null: bitta lentada futbol, xokkey, basketbol
+        // aralash keladi, bittasiga bog'lansa qolgani noto'g'ri bo'limga tushardi
+        // ══════════════════════════════════════════════════════════════════════
+
+        [
+            'name' => 'Sports.ru',
+            'rss' => 'https://www.sports.ru/rss/all_news.xml',
+            'language' => 'ru',
+            'sport' => null,
+            'news_category_id' => null,
+            'enabled' => true,
+            'default_tags' => [],
+        ],
+
+        // ══════════════════════════════════════════════════════════════════════
         // FOOTBALL  (sport: football)
         // ══════════════════════════════════════════════════════════════════════
 
+        [
+            'name' => 'Tribuna.uz – Futbol',
+            'rss' => 'https://tribuna.uz/rss.xml',
+            'language' => 'uz',
+            'sport' => 'football',
+            'news_category_id' => null,
+            'enabled' => true,
+            'default_tags' => [],
+        ],
+        [
+            'name' => 'The Guardian – Football',
+            'rss' => 'https://www.theguardian.com/football/rss',
+            'language' => 'en',
+            'sport' => 'football',
+            'news_category_id' => null,
+            'enabled' => true,
+            'default_tags' => [],
+        ],
+        [
+            'name' => 'AS – Soccer',
+            'rss' => 'https://feeds.as.com/mrss-s/pages/as/site/en.as.com/section/soccer/portada/',
+            'language' => 'en',
+            'sport' => 'football',
+            'news_category_id' => null,
+            'enabled' => true,
+            'default_tags' => [],
+        ],
+        [
+            'name' => 'Football Italia',
+            'rss' => 'https://football-italia.net/feed/',
+            'language' => 'en',
+            'sport' => 'football',
+            'news_category_id' => null,
+            'enabled' => true,
+            'default_tags' => [],
+        ],
+        [
+            'name' => 'Football365',
+            'rss' => 'https://www.football365.com/feed',
+            'language' => 'en',
+            'sport' => 'football',
+            'news_category_id' => null,
+            'enabled' => true,
+            'default_tags' => [],
+        ],
+        [
+            'name' => 'TeamTalk',
+            'rss' => 'https://www.teamtalk.com/feed',
+            'language' => 'en',
+            'sport' => 'football',
+            'news_category_id' => null,
+            'enabled' => true,
+            'default_tags' => [],
+        ],
+        [
+            'name' => 'Mundo Deportivo – Fútbol',
+            'rss' => 'https://www.mundodeportivo.com/rss/futbol.xml',
+            'language' => 'es',
+            'sport' => 'football',
+            'news_category_id' => null,
+            'enabled' => true,
+            'default_tags' => [],
+        ],
         [
             'name' => 'BBC Sport – Football',
             'rss' => 'https://feeds.bbci.co.uk/sport/football/rss.xml',
@@ -58,6 +136,33 @@ return [
         // ══════════════════════════════════════════════════════════════════════
 
         [
+            'name' => 'Formula1.com',
+            'rss' => 'https://www.formula1.com/en/latest/all.xml',
+            'language' => 'en',
+            'sport' => 'formula-1',
+            'news_category_id' => null,
+            'enabled' => true,
+            'default_tags' => ['formula-1'],
+        ],
+        [
+            'name' => 'Motorsport.com – F1',
+            'rss' => 'https://www.motorsport.com/rss/f1/news/',
+            'language' => 'en',
+            'sport' => 'formula-1',
+            'news_category_id' => null,
+            'enabled' => true,
+            'default_tags' => ['formula-1'],
+        ],
+        [
+            'name' => 'The Race',
+            'rss' => 'https://www.the-race.com/rss/',
+            'language' => 'en',
+            'sport' => 'formula-1',
+            'news_category_id' => null,
+            'enabled' => true,
+            'default_tags' => [],
+        ],
+        [
             'name' => 'BBC Sport – Formula 1',
             'rss' => 'https://feeds.bbci.co.uk/sport/formula1/rss.xml',
             'language' => 'en',
@@ -90,7 +195,7 @@ return [
             'language' => 'en',
             'sport' => 'formula-1',
             'news_category_id' => null,
-            'enabled' => true,
+            'enabled' => false, // lenta XML i buzuq (2026-12-26)
             'default_tags' => ['formula-1'],
         ],
 
@@ -242,6 +347,15 @@ return [
         // AMERICAN FOOTBALL / NFL  (sport: american-football)
         // ══════════════════════════════════════════════════════════════════════
 
+        [
+            'name' => 'ProFootballTalk',
+            'rss' => 'https://profootballtalk.nbcsports.com/feed/',
+            'language' => 'en',
+            'sport' => 'american-football',
+            'news_category_id' => null,
+            'enabled' => true,
+            'default_tags' => ['nfl'],
+        ],
         [
             'name' => 'ESPN – NFL',
             'rss' => 'https://www.espn.com/espn/rss/nfl/news',
@@ -435,6 +549,24 @@ return [
         // ══════════════════════════════════════════════════════════════════════
 
         [
+            'name' => 'MMA Fighting',
+            'rss' => 'https://www.mmafighting.com/rss/index.xml',
+            'language' => 'en',
+            'sport' => 'boxing',
+            'news_category_id' => null,
+            'enabled' => true,
+            'default_tags' => [],
+        ],
+        [
+            'name' => 'Sherdog',
+            'rss' => 'https://www.sherdog.com/rss/news.xml',
+            'language' => 'en',
+            'sport' => 'boxing',
+            'news_category_id' => null,
+            'enabled' => true,
+            'default_tags' => [],
+        ],
+        [
             'name' => 'BBC Sport – Boxing',
             'rss' => 'https://feeds.bbci.co.uk/sport/boxing/rss.xml',
             'language' => 'en',
@@ -458,7 +590,7 @@ return [
             'language' => 'en',
             'sport' => 'boxing',
             'news_category_id' => null,
-            'enabled' => true,
+            'enabled' => false, // sayt 403 qaytaradi (2026-12-26)
             'default_tags' => ['ufc'],
         ],
 
@@ -663,6 +795,15 @@ return [
         // ══════════════════════════════════════════════════════════════════════
 
         [
+            'name' => 'HLTV',
+            'rss' => 'https://www.hltv.org/rss/news',
+            'language' => 'en',
+            'sport' => 'esports',
+            'news_category_id' => null,
+            'enabled' => true,
+            'default_tags' => ['cs2'],
+        ],
+        [
             'name' => 'ESPN – Esports',
             'rss' => 'https://www.espn.com/espn/rss/esports/news',
             'language' => 'en',
@@ -677,7 +818,7 @@ return [
             'language' => 'en',
             'sport' => 'esports',
             'news_category_id' => null,
-            'enabled' => true,
+            'enabled' => false, // sayt 403 qaytaradi (2026-12-26)
             'default_tags' => [],
         ],
         [

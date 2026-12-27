@@ -9,6 +9,7 @@ use fivefilters\Readability\ParseException;
 use fivefilters\Readability\Readability;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use SimpleXMLElement;
 use Throwable;
 
@@ -107,6 +108,12 @@ class FeedParser
             }
 
             $content = $this->extractFullContent($url);
+
+            // Ba'zi saytlar (Tribuna.uz) sahifasidan matn ajralmaydi, lekin
+            // to'liq matnni lentaning o'zida beradi
+            if (mb_strlen((string) $content) < $this->minLength) {
+                $content = $item['content'] ?? null;
+            }
 
             if (! $content || mb_strlen($content) < $this->minLength) {
                 $stats['too_short']++;
@@ -358,14 +365,32 @@ class FeedParser
         }
 
         return [
-            'title' => (string) $item->title,
+            'title' => $this->cleanTitle((string) $item->title),
             'link' => $link,
             'description' => strip_tags((string) $item->description),
             'published_at' => isset($item->pubDate)
                 ? date('Y-m-d H:i:s', strtotime((string) $item->pubDate))
                 : null,
             'image' => $image,
+            'content' => $this->htmlToText(
+                (string) $item->children('http://purl.org/rss/1.0/modules/content/')->encoded
+            ),
         ];
+    }
+
+    /** Ayrim lentalar sarlavhani qator tashlab va ikki marta kodlab (`&amp;#8216;`) beradi. */
+    private function cleanTitle(string $title): string
+    {
+        return Str::squish(html_entity_decode($title, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
+    /** Teglar shunchaki olib tashlansa, abzaslar bir-biriga yopishib qoladi. */
+    private function htmlToText(string $html): string
+    {
+        $html = preg_replace('#<(script|style)\b.*?</\1>#is', '', $html) ?? $html;
+        $html = preg_replace('#</(p|div|li|h[1-6]|blockquote)>|<br\s*/?>#i', "\n", $html) ?? $html;
+
+        return trim(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
     /** @return array<string, mixed> */
@@ -381,7 +406,7 @@ class FeedParser
         }
 
         return [
-            'title' => (string) $entry->title,
+            'title' => $this->cleanTitle((string) $entry->title),
             'link' => $link,
             'description' => strip_tags((string) ($entry->summary ?? '')),
             'published_at' => isset($entry->published)
