@@ -305,6 +305,9 @@ yangi FK ustunlari.
   1) aniq moslik (`name`/`short_name`), 2) `aliases` JSON, 3) normallashtirilgan
   taqqoslash ("FC"/"AFC" olib tashlanadi, "&" ↔ "and", probellar). "Arsenal" va
   "Arsenal FC" bitta jamoa bo'lishi shunga tayanadi.
+  `external_id`: futbolda `espn:359`, boshqa sportda `espn:nba:15` — ESPN raqami
+  NBA/NFL/NHL/MLB da takrorlanadi, liga nomisiz jamoalar qo'shilib ketadi.
+  Logo: manba bermasa `config/team_logos.php`, turnirniki `config/league_logos.php`.
 - **`Standing`** — `scopeForSeason()`, `scopeOrdered()`, `form_array`, `zone`
   accessorlari.
 - **`SportMatch`** — jamoa va liga faqat FK (`home_team_id`, `away_team_id`,

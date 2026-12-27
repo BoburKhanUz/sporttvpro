@@ -234,7 +234,7 @@ class EspnProvider implements SportsDataProvider
 
         foreach ($groups as $group) {
             foreach (array_values($group['entries']) as $index => $entry) {
-                $row = $this->mapStandingEntry((array) $entry, $group['name'], $index);
+                $row = $this->mapStandingEntry((array) $entry, $group['name'], $index, $this->teamIdPrefix($league));
 
                 if ($row !== null) {
                     $rows->push($row);
@@ -418,7 +418,7 @@ class EspnProvider implements SportsDataProvider
      *
      * @param  array<mixed>  $entry
      */
-    protected function mapStandingEntry(array $entry, string $group, int $index): ?StandingRow
+    protected function mapStandingEntry(array $entry, string $group, int $index, string $idPrefix = self::ID_PREFIX): ?StandingRow
     {
         $team = (array) data_get($entry, 'team', []);
 
@@ -443,7 +443,7 @@ class EspnProvider implements SportsDataProvider
         $lost = $this->statInt($stats, 'losses');
 
         return new StandingRow(
-            externalTeamId: self::ID_PREFIX.$teamId,
+            externalTeamId: $idPrefix.$teamId,
             teamName: $teamName,
             teamLogo: $this->teamLogo($team),
             // `rank` faqat futbolda bor; NBA/NFL'da uning o'rniga `playoffSeed`.
@@ -589,6 +589,20 @@ class EspnProvider implements SportsDataProvider
         $note = trim((string) (data_get($entry, 'note.description') ?? $stats['note'] ?? ''));
 
         return $note === '' ? null : $note;
+    }
+
+    /**
+     * Jamoa id'sining old qo'shimchasi: futbolda "espn:", boshqalarda "espn:nba:".
+     *
+     * NEGA: ESPN jamoa raqami faqat futbol ichida yagona. NBA, NFL, NHL va MLB
+     * har biri 1 dan sanaydi — bitta "espn:15" ga Milwaukee Bucks, Atlanta
+     * Braves va yana ikki jamoa tushib, bazada bitta jamoaga aylanib qolgan edi.
+     */
+    protected function teamIdPrefix(League $league): string
+    {
+        [$sport, $code] = array_pad(explode('/', Str::lower(trim((string) $league->provider_code, '/')), 2), 2, '');
+
+        return $sport === 'soccer' || $code === '' ? self::ID_PREFIX : self::ID_PREFIX.$code.':';
     }
 
     /**

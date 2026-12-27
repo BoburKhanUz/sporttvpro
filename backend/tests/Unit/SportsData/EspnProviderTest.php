@@ -238,6 +238,9 @@ class EspnProviderTest extends TestCase
 
         $this->assertCount(30, $rows, 'NBA: 2 konferensiya × 15 jamoa');
 
+        // Raqam boshqa ligalarda takrorlanadi — liga nomisiz jamoalar qo'shilib ketadi
+        $this->assertSame([], $rows->reject(fn (StandingRow $r) => preg_match('/^espn:nba:\d+$/', $r->externalTeamId) === 1)->all());
+
         $groups = $rows->pluck('group')->unique()->values();
 
         $this->assertCount(2, $groups, 'Aynan ikkita guruh kutilgan edi');
