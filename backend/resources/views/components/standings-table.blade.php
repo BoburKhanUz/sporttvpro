@@ -42,6 +42,8 @@
     // paytida ustunlar orasida bo'shliq yoki ustma-ustlik paydo bo'ladi.
     // border-box tufayli border-l-2 kenglik ICHIDA hisoblanadi.
     $posWidth = '2.25rem';
+
+    $winPercent = (bool) $league?->usesWinPercent();
 @endphp
 
 @if($groupList->isNotEmpty())
@@ -101,9 +103,9 @@
                             </th>
                             @endunless
 
-                            <th scope="col" class="px-3 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-300" title="{{ __('Points') }}">
-                                <span aria-hidden="true">{{ $abbr('Points (abbr)', 'Pts') }}</span>
-                                <span class="sr-only">{{ __('Points') }}</span>
+                            <th scope="col" class="px-3 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-300" title="{{ $winPercent ? __('Win percentage') : __('Points') }}">
+                                <span aria-hidden="true">{{ $winPercent ? '%' : $abbr('Points (abbr)', 'Pts') }}</span>
+                                <span class="sr-only">{{ $winPercent ? __('Win percentage') : __('Points') }}</span>
                             </th>
 
                             @unless($compact)
@@ -172,9 +174,9 @@
                             <td class="px-2 py-2.5 text-center text-xs font-medium tabular-nums {{ $gdColor }}">{{ $gdLabel }}</td>
                             @endunless
 
-                            {{-- Points --}}
+                            {{-- Ochko yoki g'alaba foizi --}}
                             <td class="px-3 py-2.5 text-center">
-                                <span class="text-sm font-black text-white tabular-nums">{{ $standing->points }}</span>
+                                <span class="text-sm font-black text-white tabular-nums">{{ $winPercent ? $standing->win_percent : $standing->points }}</span>
                             </td>
 
                             @unless($compact)

@@ -68,6 +68,16 @@ class Standing extends Model
     /* ── Accessors ── */
 
     /**
+     * G'alaba foizi: "86.7%". Durang yarim g'alaba hisoblanadi (NFL qoidasi).
+     */
+    public function getWinPercentAttribute(): string
+    {
+        $games = $this->won + $this->drawn + $this->lost;
+
+        return number_format($games ? ($this->won + $this->drawn / 2) / $games * 100 : 0, 1).'%';
+    }
+
+    /**
      * "WWDLW" → ['W','W','D','L','W'] — view'da rangli nuqtalar uchun.
      */
     public function getFormArrayAttribute(): array

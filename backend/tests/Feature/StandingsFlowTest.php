@@ -332,4 +332,41 @@ class StandingsFlowTest extends TestCase
             $this->assertTrue($matches, "«{$legacy}» → {$expectedSlug} ga bog'lanmaydi.");
         }
     }
+
+    /** NBA, NFL va MLB da ochko yo'q — ustunda hammada 0 turardi. */
+    public function test_ochkosiz_ligada_galaba_foizi_chiqadi(): void
+    {
+        $this->seedCatalog();
+
+        $row = function (string $slug, string $team, int $won, int $drawn, int $lost, int $points = 0): Team {
+            $league = League::where('slug', $slug)->firstOrFail();
+            $team = Team::factory()->create(['name' => $team, 'sports_category_id' => $league->sports_category_id]);
+            Standing::create([
+                'league_id' => $league->id, 'team_id' => $team->id, 'season' => $league->current_season ?? '2026-2027',
+                'group' => '', 'position' => $won, 'played' => $won + $drawn + $lost,
+                'won' => $won, 'drawn' => $drawn, 'lost' => $lost, 'points' => $points,
+            ]);
+
+            return $team;
+        };
+
+        $row('nba', 'Bucks', 5, 0, 27);
+        $row('mlb', 'Yankees', 93, 0, 68);
+        $steelers = $row('nfl', 'Steelers', 8, 1, 5);
+        $row('nfl', 'Yangi', 0, 0, 0);
+
+        // Vidjet birinchi jadvalli ligani oladi — bu yerda NBA
+        $this->get('/uz')->assertOk()->assertSee('15.6%');
+        $this->get('/uz/standings/nba')->assertOk()->assertSee('15.6%')->assertSee("G'alaba foizi")->assertDontSee('Ochko');
+        $this->get('/uz/standings/mlb')->assertOk()->assertSee('57.8%');
+        // Durang yarim g'alaba: (8 + 0.5) / 14; o'yinsiz jamoada nolga bo'linmaydi
+        $this->get('/uz/standings/nfl')->assertOk()->assertSee('60.7%')->assertSee('0.0%');
+        $this->get(route('team.show', ['locale' => 'uz', 'team' => $steelers->slug]))->assertOk()->assertSee("G'alaba foizi: 60.7%");
+
+        // Xokkey va futbolda haqiqiy ochko bor
+        foreach (['nhl', 'premier-league'] as $slug) {
+            $row($slug, "Jamoa {$slug}", 28, 0, 9, 59);
+            $this->get("/uz/standings/{$slug}")->assertOk()->assertSee('Ochko')->assertSee('>59<', false)->assertDontSee("G'alaba foizi");
+        }
+    }
 }

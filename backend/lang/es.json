@@ -549,5 +549,7 @@
     "total": "total",
     "vs": "vs",
     "watching": "viendo",
-    "{1} :count meeting|[2,*] :count meetings": "{1} :count enfrentamiento|[2,*] :count enfrentamientos"
+    "{1} :count meeting|[2,*] :count meetings": "{1} :count enfrentamiento|[2,*] :count enfrentamientos",
+    "Win percentage": "Porcentaje de victorias",
+    "Current :league table: position, played, won, drawn, lost, goal difference and win percentage.": "Clasificación actual de :league: posición, jugados, ganados, empatados, perdidos, diferencia y porcentaje de victorias."
 }

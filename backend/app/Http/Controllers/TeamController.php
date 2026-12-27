@@ -47,7 +47,7 @@ class TeamController extends Controller
         $upcoming = $this->hydrateMatches($data['upcoming']);
         $recent = $this->hydrateMatches($data['recent']);
         $standing = $data['standing']
-            ? Standing::with(['league:id,name,slug,is_active,has_standings', 'team:id,name,slug,logo'])
+            ? Standing::with(['league:id,name,slug,is_active,has_standings,sports_category_id,tiebreakers', 'team:id,name,slug,logo'])
                 ->find($data['standing'])
             : null;
 
