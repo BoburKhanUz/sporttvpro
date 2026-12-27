@@ -464,3 +464,54 @@ tokenlar) va javob uzayadi — `TRANSLATION_MAX_TOKENS` ga qarang.
 > Eski maqolalar avtomatik qayta tarjima qilinmaydi: `TranslateNewsImportJob`
 > faqat `pending` importlar ustida ishlaydi, allaqachon `completed` bo'lgan
 > yozuvlarga qaytmaydi.
+
+---
+
+## 7. Lokal tarjimon (Hy-MT3 7B, API pulisiz)
+
+`TRANSLATION_DRIVER=local` — tarjima Claude o'rniga o'z serverimizdagi ochiq
+modelda (Tencent Hy-MT3 7B, Apache 2.0) bajariladi.
+
+| | Claude | Lokal |
+|---|---|---|
+| To'lov | har maqola uchun | faqat server |
+| Tezlik | soniyalar | 4 yadroda ~25 daqiqa / maqola (4 til), kuniga ~60 ta |
+| Manba tilida matn | qayta yozadi | **chiqmaydi** |
+| Lug'at va uslub (`glossary`, `style`) | ishlatadi | ishlatmaydi |
+
+> **Manba tili haqida.** Model qayta yozmaydi, faqat tarjima qiladi. Inglizcha
+> maqola inglizchada CHIQMAYDI (birovning matni aynan ko'chirilgan bo'lardi).
+> Manbalarning ~95% i inglizcha, ya'ni `/en/news` deyarli bo'sh qoladi.
+
+### O'rnatish
+
+1. **Tarjimon VPS** (6+ yadro, 16 GB RAM). Ikki server orasida WireGuard yoki
+   provayderning xususiy tarmog'i bo'lsin. Repodan bitta fayl kerak:
+
+   ```bash
+   export TRANSLATION_LOCAL_KEY=$(openssl rand -hex 32)   # saytning .env iga ham shu
+   export TRANSLATOR_BIND_IP=10.8.0.2                     # shu VPS'ning ICHKI manzili
+   docker compose -f docker-compose.translator.yml up -d  # 5 GB model yuklanadi
+   ```
+
+2. **Sayt serveri**, `.env`:
+
+   ```
+   TRANSLATION_ENABLED=true
+   TRANSLATION_DRIVER=local
+   TRANSLATION_LOCAL_URL=http://10.8.0.2:8080
+   TRANSLATION_LOCAL_KEY=<o'sha kalit>
+   COMPOSE_PROFILES=local-translator
+   ```
+
+3. `docker compose up -d`, so'ng bitta maqola bilan sinov (~25 daqiqa):
+   `docker compose exec app php artisan news:translate --limit=1 --sync`
+
+### Nimasi boshqacha ishlaydi
+
+- **Eng YANGI maqola birinchi**, navbatda ko'pi bilan 3 ta. Server kelgan
+  maqolalardan sekin, eskisidan boshlansa sayt tobora kechikib borardi.
+  24 soatdan eskisi avtomatik olinmaydi (`TRANSLATION_LOCAL_MAX_AGE_HOURS`).
+- **Uzilsa davom etadi:** har bo'lak 3 kun keshda turadi.
+- `imports:reap` lokal rejimda 150 daqiqadan keyin "qotgan" deydi (odatda 30).
+- `--batch` ishlamaydi, u faqat Claude'da bor.

@@ -146,6 +146,12 @@ class TranslationException extends RuntimeException
         );
     }
 
+    /** O'z serverimizdagi model xatosi — matnda "Claude" deyilsa operator noto'g'ri joydan qidirardi. */
+    public static function local(string $detail, string $reason, bool $retryable = false, ?Throwable $previous = null): static
+    {
+        return (new static("Lokal tarjimon: {$detail}", ['reason' => $reason], 0, $previous))->markRetryable($retryable);
+    }
+
     /** Javob sig'masligi oldindan ko'rinib turibdi — so'rov YUBORILMAGAN, pul ketmagan. */
     public static function tooLong(int $length, int $limit, int $languages, int $maxTokens): static
     {

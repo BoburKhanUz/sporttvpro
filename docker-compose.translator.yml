@@ -1,0 +1,30 @@
+# Lokal tarjimon (Hy-MT3 7B) — ALOHIDA VPS uchun, saytning serverida emas:
+# tarjima hamma yadroni soatlab band qiladi. Qo'llanma: docs/TRANSLATION.md, 7-bo'lim.
+#
+#   docker compose -f docker-compose.translator.yml up -d
+
+services:
+  translator:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    container_name: sporttv-translator
+    restart: unless-stopped
+    # --parallel 1: parallel so'rovlar yadrolarni bo'lib oladi, umumiy tezlik
+    # oshmaydi, xotira esa ko'payadi.
+    command: >
+      -hf tencent/Hy-MT3-7B-GGUF:Q4_K_M
+      --alias hy-mt3-7b
+      --host 0.0.0.0 --port 8080
+      --ctx-size 4096 --parallel 1
+    environment:
+      # Bo'sh qolsa konteyner ko'tarilmaydi: kalitsiz model hammaga ochiq bo'lardi.
+      LLAMA_API_KEY: ${TRANSLATION_LOCAL_KEY:?TRANSLATION_LOCAL_KEY berilmagan}
+      LLAMA_CACHE: /models
+    volumes:
+      - models:/models
+    ports:
+      # Faqat ichki (WireGuard yoki provayderning xususiy tarmog'i) manzil. Docker
+      # UFW'ni chetlab o'tadi, 0.0.0.0 yozilsa port butun internetga ochiladi.
+      - "${TRANSLATOR_BIND_IP:?TRANSLATOR_BIND_IP berilmagan (masalan 10.8.0.2)}:8080:8080"
+
+volumes:
+  models:

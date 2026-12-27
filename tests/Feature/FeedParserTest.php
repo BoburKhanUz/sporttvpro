@@ -57,6 +57,9 @@ class FeedParserTest extends TestCase
         $content = NewsImport::firstOrFail()->source_content;
         $this->assertStringContainsString('Sahifadagi', $content);
         $this->assertStringNotContainsString('Lentadagi', $content);
+        // Sahifadagi abzaslar ham yopishib qolmasin: "gap.Sahifadagi".
+        $this->assertStringNotContainsString('gap.Sahifadagi', $content);
+        $this->assertStringContainsString("gap.\n", $content);
     }
 
     public function test_ikkalasi_ham_qisqa_bolsa_saqlanmaydi(): void

@@ -151,7 +151,7 @@ class TranslationPipelineTest extends TestCase
 
             $this->assertNotNull($row, "'{$code}' tili uchun NewsTranslation yo'q.");
             $this->assertSame("Sarlavha ({$code})", $row->title);
-            $this->assertSame("Matn ({$code})", $row->content);
+            $this->assertSame("<p>Matn ({$code})</p>", $row->content);
             $this->assertNotSame('', (string) $row->slug, 'slug bo\'sh — marshrut buziladi.');
         }
 

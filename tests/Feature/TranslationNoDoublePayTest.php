@@ -177,7 +177,7 @@ class TranslationNoDoublePayTest extends TestCase
             ->sole();
 
         $this->assertSame('Sarlavha (uz)', $translation->title);
-        $this->assertSame('Matn (uz)', $translation->content);
+        $this->assertSame('<p>Matn (uz)</p>', $translation->content);
     }
 
     /** Muvaffaqiyatli yozilgach oraliq nusxa TOZALANADI. */

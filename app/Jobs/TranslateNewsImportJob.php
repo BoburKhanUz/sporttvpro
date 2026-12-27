@@ -77,7 +77,13 @@ class TranslateNewsImportJob implements ShouldQueue
      * (2) job navbatda turgan vaqtda qator o'zgarsa, eski (eskirgan) holat
      * bilan ishlamaymiz — handle() boshida bazadan YANGI holat o'qiladi.
      */
-    public function __construct(public int $importId) {}
+    public function __construct(public int $importId)
+    {
+        if (config('translation.driver') === 'local') {
+            $this->onConnection('translation');
+            $this->timeout = (int) config('translation.local.job_timeout', 7200);
+        }
+    }
 
     public function handle(
         Translator $translator,

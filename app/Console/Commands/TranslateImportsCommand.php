@@ -9,6 +9,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -62,6 +63,9 @@ class TranslateImportsCommand extends Command
      */
     private const LOCK_MINUTES = 15;
 
+    /** Lokal navbatda maqola o'z o'rnini soatlab kutishi mumkin — bu nosozlik emas. */
+    private const LOCAL_LOCK_MINUTES = 360;
+
     /** Bitta import uchun qulf kaliti — kesh prefiksi bilan. */
     public static function lockKey(int $importId): string
     {
@@ -100,6 +104,13 @@ class TranslateImportsCommand extends Command
             $this->warn('Tarjima o\'chirilgan (config translation.enabled = false) — hech narsa yuborilmadi.');
 
             return self::SUCCESS;
+        }
+
+        if ($this->isLocal() && $this->option('batch')) {
+            // Batch faqat Claude'da bor: jimgina yuborilsa "tekin" rejimda pul ketardi.
+            $this->error('--batch faqat TRANSLATION_DRIVER=claude bilan ishlaydi.');
+
+            return self::FAILURE;
         }
 
         $imports = $this->resolveImports();
@@ -155,8 +166,13 @@ class TranslateImportsCommand extends Command
      */
     private function batchRequested(): bool
     {
-        return (bool) $this->option('batch')
-            || (bool) config('translation.batch.enabled', false);
+        return ! $this->isLocal()
+            && ((bool) $this->option('batch') || (bool) config('translation.batch.enabled', false));
+    }
+
+    private function isLocal(): bool
+    {
+        return config('translation.driver') === 'local';
     }
 
     /**
@@ -282,10 +298,39 @@ class TranslateImportsCommand extends Command
             return null;
         }
 
+        if ($this->isLocal()) {
+            return $this->newestForLocal($columns, $limit);
+        }
+
         return NewsImport::query()
             ->select($columns)
             ->where('status', 'pending')
             ->orderBy('created_at')   // eng eski maqola birinchi — lenta tartibi buzilmasin
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * Lokal model kelgan maqolalardan sekinroq, ya'ni qarz faqat o'sadi. Eng
+     * eskisidan boshlansa sayt har kuni ko'proq kechikkan xabar chiqarardi —
+     * shuning uchun eng yangisi olinadi va navbat sayoz ushlanadi.
+     *
+     * @param  list<string>  $columns
+     * @return Collection<int, NewsImport>
+     */
+    private function newestForLocal(array $columns, int $limit): Collection
+    {
+        if (! $this->option('sync') && ! $this->option('dry-run')) {
+            $free = (int) config('translation.local.queue_depth', 3) - Queue::connection('translation')->size();
+            $limit = min($limit, max(0, $free));
+        }
+
+        return NewsImport::query()
+            ->select($columns)
+            ->where('status', 'pending')
+            ->where('created_at', '>=', now()->subHours((int) config('translation.local.max_age_hours', 24)))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->limit($limit)
             ->get();
     }
@@ -382,7 +427,7 @@ class TranslateImportsCommand extends Command
      */
     private function lock(int $importId): bool
     {
-        return Cache::add(self::lockKey($importId), true, now()->addMinutes(self::LOCK_MINUTES));
+        return Cache::add(self::lockKey($importId), true, now()->addMinutes($this->isLocal() ? self::LOCAL_LOCK_MINUTES : self::LOCK_MINUTES));
     }
 
     /* ─────────────────────────── hisobot ───────────────────────────────── */

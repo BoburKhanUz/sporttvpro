@@ -449,7 +449,7 @@ class FeedParser
                 return null;
             }
 
-            return trim(strip_tags($content));
+            return $this->htmlToText($content);
         } catch (ParseException $e) {
             Log::debug('news:parse — readability o\'qiy olmadi', ['url' => $url, 'error' => $e->getMessage()]);
 

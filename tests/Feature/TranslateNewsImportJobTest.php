@@ -105,7 +105,7 @@ class TranslateNewsImportJobTest extends TestCase
         $uz = $translations->firstWhere('language_id', $uzId);
         $this->assertSame('Sarlavha (uz)', $uz->title);
         $this->assertSame('sarlavha-uz', $uz->slug);
-        $this->assertSame('Matn (uz)', $uz->content);
+        $this->assertSame('<p>Matn (uz)</p>', $uz->content);
         $this->assertSame('Tavsif (uz)', $uz->meta_description);
 
         // Tarjima metasi saqlandi (xarajatni keyin hisoblash uchun)
