@@ -22,7 +22,7 @@ import Alpine from 'alpinejs';
 const BASE_INTERVAL = 30_000;   // kesh TTL bilan bir xil (LiveScoreboard::TTL)
 const MAX_INTERVAL = 300_000;   // 5 daqiqa — xatolar ketma-ket kelganda
 
-Alpine.data('liveScoreboard', (initial = null) => ({
+Alpine.data('liveScoreboard', (initial = null, hide = null) => ({
     live: initial?.live ?? [],
     upcoming: initial?.upcoming ?? [],
     loading: false,
@@ -31,7 +31,7 @@ Alpine.data('liveScoreboard', (initial = null) => ({
 
     /** Jonlilar avval, keyin yaqinlashayotganlar. */
     get rows() {
-        return [...this.live, ...this.upcoming];
+        return [...this.live, ...this.upcoming.filter((m) => m.id !== hide)];
     },
 
     start() {

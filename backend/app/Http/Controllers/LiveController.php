@@ -14,12 +14,7 @@ class LiveController extends Controller
 
     public function index(string $locale, ?string $sport = null)
     {
-        $query = Channel::active()
-            ->with([
-                'activeStreams:id,channel_id,label,url,is_primary,priority',
-                'sport:id,name,slug,icon',
-            ])
-            ->withCount('activeStreams');
+        $query = Channel::watchable()->with('sport:id,name,slug,icon');
 
         // Filter by sport category
         $activeSport = null;
@@ -30,11 +25,11 @@ class LiveController extends Controller
             $query->where('sports_category_id', $activeSport->id);
         }
 
-        $channels = $query->orderByDesc('priority')->paginate(24)->withQueryString();
+        $channels = $query->paginate(24)->withQueryString();
 
         $sportsCategories = SportsCategory::active()
-            ->whereHas('channels', fn ($q) => $q->where('is_active', true))
-            ->withCount(['channels' => fn ($q) => $q->where('is_active', true)])
+            ->whereHas('channels', fn ($q) => $q->active()->whereHas('activeStreams'))
+            ->withCount(['channels' => fn ($q) => $q->active()->whereHas('activeStreams')])
             ->orderBy('sort_order')
             ->get();
 

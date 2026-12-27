@@ -59,6 +59,7 @@
                     <ul class="space-y-2.5">
                         <li><a href="{{ route('live.index', ['locale' => app()->getLocale()]) }}" class="text-sm text-slate-500 hover:text-red-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-tower-broadcast w-4 text-[10px]"></i> {{ __('Live TV') }}</a></li>
                         <li><a href="{{ route('matches.index', ['locale' => app()->getLocale()]) }}" class="text-sm text-slate-500 hover:text-red-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-futbol w-4 text-[10px]"></i> {{ __('Matches') }}</a></li>
+                        <li><a href="{{ route('standings.index', ['locale' => app()->getLocale()]) }}" class="text-sm text-slate-500 hover:text-red-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-list-ol w-4 text-[10px]"></i> {{ __('Standings') }}</a></li>
                         <li><a href="{{ route('news.index', ['locale' => app()->getLocale()]) }}" class="text-sm text-slate-500 hover:text-red-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-newspaper w-4 text-[10px]"></i> {{ __('Sports News') }}</a></li>
                     </ul>
                 </div>

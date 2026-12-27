@@ -46,7 +46,7 @@
     {{-- Channel header --}}
     <div class="flex items-center gap-4 mb-6">
         @if($channel->logo_path)
-        <img src="{{ $channel->logo_url }}" alt="{{ $channel->name }}" class="w-16 h-16 rounded-xl object-cover border border-slate-800" loading="eager">
+        <img src="{{ $channel->logo_url }}" alt="{{ $channel->name }}" class="w-16 h-16 p-1.5 rounded-xl object-contain bg-slate-900 border border-slate-800" loading="eager">
         @endif
         <div>
             <h1 class="text-2xl md:text-3xl font-extrabold flex items-center gap-3">
@@ -61,10 +61,10 @@
                 <span class="text-slate-400 text-sm"><i class="fa-solid {{ $channel->sport->icon ?? 'fa-medal' }} mr-1 text-red-400"></i> {{ $channel->sport->name }}</span>
                 @endif
                 @if($channel->country_name)
-                <span class="text-slate-500 text-sm"><i class="fa-solid fa-globe mr-1"></i> {{ $channel->country_name }}</span>
+                <span class="text-slate-500 text-sm"><i class="fa-solid fa-globe mr-1"></i> {{ __($channel->country_name) }}</span>
                 @endif
                 @if($channel->broadcast_language)
-                <span class="text-slate-500 text-sm"><i class="fa-solid fa-language mr-1"></i> {{ $channel->broadcast_language }}</span>
+                <span class="text-slate-500 text-sm"><i class="fa-solid fa-language mr-1"></i> {{ __($channel->broadcast_language) }}</span>
                 @endif
             </div>
         </div>
@@ -162,13 +162,13 @@
                     @if($channel->country_name)
                     <div class="flex justify-between">
                         <span class="text-slate-500">{{ __('Country') }}</span>
-                        <span class="font-medium text-slate-200">{{ $channel->country_name }}</span>
+                        <span class="font-medium text-slate-200">{{ __($channel->country_name) }}</span>
                     </div>
                     @endif
                     @if($channel->broadcast_language)
                     <div class="flex justify-between">
                         <span class="text-slate-500">{{ __('Language') }}</span>
-                        <span class="font-medium text-slate-200">{{ $channel->broadcast_language }}</span>
+                        <span class="font-medium text-slate-200">{{ __($channel->broadcast_language) }}</span>
                     </div>
                     @endif
                     <div class="flex justify-between">
@@ -200,7 +200,7 @@
                     <a href="{{ route('channel.show', ['locale' => app()->getLocale(), 'channel' => $related->slug]) }}"
                        class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-800 transition-colors">
                         @if($related->logo_url)
-                        <img src="{{ $related->logo_url }}" alt="{{ $related->name }}" class="w-8 h-8 rounded-lg object-cover" loading="lazy">
+                        <img src="{{ $related->logo_url }}" alt="{{ $related->name }}" class="w-8 h-8 p-0.5 rounded-lg object-contain bg-slate-800" loading="lazy">
                         @else
                         <div class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
                             <i class="fa-solid fa-tv text-slate-600 text-xs"></i>

@@ -65,6 +65,20 @@ class Channel extends Model
         return $query->where('is_featured', true);
     }
 
+    /**
+     * Ro'yxatlar uchun: oqimsiz kanal chiqmaydi (sahifasi 404), hamma oqimi
+     * o'lgani esa oxirida turadi. `is_online` — kamida bitta sog'lom oqim bor.
+     */
+    public function scopeWatchable($query)
+    {
+        return $query->active()
+            ->whereHas('activeStreams')
+            ->withExists(['activeStreams as is_online' => fn ($q) => $q->where('health_status', 1)])
+            ->orderByDesc('is_online')
+            ->orderByDesc('priority')
+            ->orderBy('name');
+    }
+
     /* ── Relations ── */
 
     public function sport(): BelongsTo
@@ -120,6 +134,15 @@ class Channel extends Model
 
     public function getLogoUrlAttribute(): ?string
     {
-        return $this->logo_path ? asset('storage/'.$this->logo_path) : null;
+        if (! $this->logo_path) {
+            return null;
+        }
+
+        return match (true) {
+            str_starts_with($this->logo_path, 'http') => $this->logo_path,
+            // Repodagi logolar; admin yuklaganlari `storage` da
+            str_starts_with($this->logo_path, 'images/') => asset($this->logo_path),
+            default => asset('storage/'.$this->logo_path),
+        };
     }
 }

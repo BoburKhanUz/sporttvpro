@@ -376,6 +376,13 @@ uchun. Manifestdagi barcha segment URL lari `/stream-proxy/{id}/segment?url=...`
 orqali o'tishga qayta yoziladi. SSRF himoyasi: segment so'rovlarida xususiy IP lar va
 domen mos kelmasligi bloklanadi, `allow_redirects => false`. Chegara: 120 so'rov/daqiqa.
 
+**To'g'ridan-to'g'ri oqim — `streams.is_direct`.** Yoqilsa brauzer videoni CDN dan
+o'zi oladi, proksi faqat zaxira (`Stream::toPlayer()`). Proksida har bir segment PHP
+ishchisini band qiladi va bir necha tomoshabinda hammaniki qotadi, shuning uchun CORS
+bergan ochiq oqimlarda yoqing. Sukutda o'chiq: Referer talab qiladigan yoki manzili
+yashirin turishi kerak bo'lgan oqimda yoqmang. Bepul rasmiy kanallar ro'yxati —
+`FreeSportsChannelsSeeder`; pullik kanal nusxasini qo'shmang.
+
 ### Stream salomatligini tekshirish
 `stream:health-check` har bir faol oqimning m3u8 URL ini oladi va manifestni
 tekshiradi. Oqim oflayn (`health_status = 0`) deb belgilanadi **faqat 3 ta ketma-ket

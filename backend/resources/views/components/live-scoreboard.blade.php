@@ -1,4 +1,5 @@
-@props(['initial' => null])
+{{-- `:hide` — yonida katta kartada turgan o'yin: jonli bo'lmasa ro'yxatda takrorlanmaydi. --}}
+@props(['initial' => null, 'hide' => null])
 
 {{--
     Jonli skorbord — avtomatik yangilanadigan hisoblar lentasi.
@@ -24,24 +25,27 @@
 --}}
 
 <section
-    x-data="liveScoreboard(@js($initial))"
+    x-data="liveScoreboard(@js($initial), @js($hide))"
     x-init="start()"
-    class="bg-slate-900/40 rounded-2xl border border-slate-700/30 overflow-hidden"
+    class="h-full bg-slate-900/40 rounded-2xl border border-slate-700/30 overflow-hidden"
     data-widget="live-scoreboard"
 >
     <header class="px-5 py-4 border-b border-slate-700/30 flex items-center gap-2">
-        <span class="relative flex h-2 w-2" aria-hidden="true">
+        <span x-show="live.length > 0" x-cloak class="relative flex h-2 w-2" aria-hidden="true">
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span>
             <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
         </span>
 
         <h2 class="text-sm font-semibold text-white uppercase tracking-wider">
-            {{ __('Live Scores') }}
+            <span x-show="live.length > 0" x-cloak>{{ __('Live Scores') }}</span>
+            <span x-show="live.length === 0">{{ __('Upcoming') }}</span>
         </h2>
+
+        <a href="{{ route('matches.index', ['locale' => app()->getLocale()]) }}" class="ms-auto text-xs text-slate-400 hover:text-red-400 transition-colors">{{ __('View All') }}</a>
 
         {{-- Yangilanish belgisi — faqat so'rov ketayotganda. --}}
         <i x-show="loading" x-cloak
-           class="fa-solid fa-rotate fa-spin text-slate-600 text-xs ml-auto"
+           class="fa-solid fa-rotate fa-spin text-slate-600 text-xs"
            aria-hidden="true"></i>
     </header>
 
@@ -53,7 +57,7 @@
         </p>
     </template>
 
-    <ul class="divide-y divide-slate-700/20">
+    <ul class="divide-y divide-slate-700/20 max-h-[26rem] overflow-y-auto">
         <template x-for="m in rows" :key="m.id">
             <li>
                 <a :href="matchUrl(m.slug)"
@@ -63,7 +67,7 @@
                     <span class="shrink-0 w-14 text-center">
                         <template x-if="m.is_live">
                             <span class="text-[11px] font-bold text-red-400 tabular-nums"
-                                  x-text="m.minute ? m.minute + &quot;'&quot; : 'LIVE'"></span>
+                                  x-text="m.minute ? m.minute + &quot;'&quot; : {{ Js::from(__('LIVE')) }}"></span>
                         </template>
                         <template x-if="!m.is_live">
                             {{-- Vaqt tashrifchining O'Z mintaqasida: `localTime()`
@@ -75,15 +79,21 @@
 
                     <div class="min-w-0 flex-1 space-y-1">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-sm text-slate-200 truncate" x-text="m.home"></span>
-                            <span class="text-sm font-bold tabular-nums shrink-0"
-                                  :class="m.is_live ? 'text-white' : 'text-slate-600'"
+                            <span class="flex items-center gap-2 min-w-0">
+                                <img x-show="m.home_logo" :src="m.home_logo" class="w-4 h-4 object-contain shrink-0" alt="">
+                                <span class="text-sm text-slate-200 truncate" x-text="m.home"></span>
+                            </span>
+                            <span class="text-sm font-bold text-white tabular-nums shrink-0"
+                                  x-show="m.is_live"
                                   x-text="m.home_score ?? '–'"></span>
                         </div>
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-sm text-slate-200 truncate" x-text="m.away"></span>
-                            <span class="text-sm font-bold tabular-nums shrink-0"
-                                  :class="m.is_live ? 'text-white' : 'text-slate-600'"
+                            <span class="flex items-center gap-2 min-w-0">
+                                <img x-show="m.away_logo" :src="m.away_logo" class="w-4 h-4 object-contain shrink-0" alt="">
+                                <span class="text-sm text-slate-200 truncate" x-text="m.away"></span>
+                            </span>
+                            <span class="text-sm font-bold text-white tabular-nums shrink-0"
+                                  x-show="m.is_live"
                                   x-text="m.away_score ?? '–'"></span>
                         </div>
                         <p class="text-[10px] text-slate-600 truncate" x-text="m.league"></p>
@@ -91,5 +101,6 @@
                 </a>
             </li>
         </template>
+        {{ $slot }}
     </ul>
 </section>
