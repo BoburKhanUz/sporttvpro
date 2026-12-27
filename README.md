@@ -15,6 +15,7 @@ Laravel 12  ·  PHP 8.2+  ·  PostgreSQL 16  ·  Redis  ·  Vite + Tailwind v4 +
 ## Tez boshlash
 
 ```bash
+cd backend
 composer run setup     # .env, kalit, migratsiya, seed, npm install, build
 composer run dev       # server + queue + loglar + Vite — hammasi bitta buyruqda
 ```
@@ -126,6 +127,15 @@ php artisan analytics:cleanup --days=30
 ## Loyiha tuzilishi
 
 ```
+backend/                 # Laravel loyihasi — composer, artisan, npm shu yerda
+docker/                  # Dockerfile, nginx, php; translator/ — lokal tarjimon
+docs/                    # hujjatlar
+docker-compose.yml       # saytning hamma xizmati, ildizdan ishga tushiriladi
+```
+
+`backend/` ichida:
+
+```
 app/
 ├── Services/
 │   ├── SportsData/      # provider qatlami (ESPN, Wikipedia, computed)
@@ -140,13 +150,16 @@ resources/views/
 ├── components/          # standings-table, local-time, live-scoreboard,
 │                        # match-events, match-broadcasts, player …
 └── pages/               # home, match, standings, team, news, channel …
+```
 
+```
 docs/
 ├── ARCHITECTURE.md      # ma'lumot modeli, kesh, qaror sabablari
 ├── TRANSLATION.md       # tarjima zanjiri
 ├── DEPLOYMENT.md        # production
 ├── ROADMAP.md           # holat va reja
-└── n8n-integration.md   # ESKIRGAN yo'l (orqaga moslik)
+├── n8n-integration.md   # ESKIRGAN yo'l (orqaga moslik)
+└── archive/             # tarixiy hisobotlar
 ```
 
 ---
@@ -187,7 +200,7 @@ To'liq ro'yxat: **[CLAUDE.md](CLAUDE.md)**
 | Ish | Nima tekshiradi |
 |---|---|
 | `lint` | Pint + `php -l` (Pint parse xatosini ko'rmaydi) |
-| `test` | 676 test, PHP 8.2 va 8.3 |
+| `test` | to'liq to'plam, PHP 8.2 va 8.3 |
 | `postgres` | migratsiya + **rollback** + seed, haqiqiy Postgres 16 da |
 | `frontend` | `npm ci` + Vite build |
 | `security` | `composer audit` |

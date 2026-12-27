@@ -2,6 +2,20 @@
 
 Bu fayl Claude Code (claude.ai/code) uchun shu repozitoriyada ishlashda yo'riqnoma beradi.
 
+## Papkalar
+
+```
+backend/              Laravel loyihasi (app, config, routes, tests, .env …)
+docker/               Dockerfile, nginx, php sozlamalari, translator/ (lokal tarjimon)
+docs/                 hujjatlar; docs/archive/ — tarixiy, amal qilmaydi
+docker-compose.yml    saytning hamma xizmati; ildizdan ishga tushiriladi
+```
+
+**Bu fayldagi `app/`, `config/`, `tests/` kabi yo'llar va barcha `composer`,
+`php artisan`, `npm`, `pint` buyruqlari `backend/` ga nisbatan** (`cd backend`).
+`docker compose` va `git` — ildizdan. Testlar Docker fayllarini
+`base_path('../docker/...')` orqali o'qiydi.
+
 ## Commands
 
 **To'liq dev muhiti** (server + queue + loglar + Vite, hammasi bitta buyruqda):

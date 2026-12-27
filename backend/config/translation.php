@@ -37,7 +37,7 @@ return [
 
     /*
     | 'local' driver — Hy-MT3 7B, alohida VPS'dagi llama.cpp
-    | (docker-compose.translator.yml). API puli yo'q, lekin sekin: oddiy
+    | (docker/translator/docker-compose.yml). API puli yo'q, lekin sekin: oddiy
     | CPU'da bitta maqola 4 tilga ~25 daqiqa. Shuning uchun u alohida
     | `translation` navbatida, alohida worker'da ishlaydi.
     */

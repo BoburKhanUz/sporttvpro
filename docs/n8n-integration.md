@@ -1,4 +1,7 @@
 > # ⛔ ESKIRGAN (DEPRECATED) — 2026-12-22
+
+> Yo'llar (`app/`, `config/`, `.env` …) va `php artisan` / `composer` / `npm` buyruqlari
+> **`backend/`** ga nisbatan. `docker/`, `docs/`, `docker-compose.yml` — repo ildizida.
 >
 > **Bu integratsiya endi asosiy yo'l EMAS.** Yangilik tarjimasi Laravel queue
 > ichiga ko'chirildi: **[docs/TRANSLATION.md](TRANSLATION.md)**.

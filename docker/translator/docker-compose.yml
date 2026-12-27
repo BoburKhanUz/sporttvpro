@@ -1,7 +1,10 @@
 # Lokal tarjimon (Hy-MT3 7B) — ALOHIDA VPS uchun, saytning serverida emas:
 # tarjima hamma yadroni soatlab band qiladi. Qo'llanma: docs/TRANSLATION.md, 7-bo'lim.
 #
-#   docker compose -f docker-compose.translator.yml up -d
+#   docker compose -f docker/translator/docker-compose.yml up -d
+
+# Aks holda nomi papkadan olinadi va boshqa "translator" loyihasi bilan aralashadi.
+name: sporttv-translator
 
 services:
   translator:

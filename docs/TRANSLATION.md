@@ -1,5 +1,8 @@
 # Yangilik tarjimasi — Laravel queue ichida
 
+> Yo'llar (`app/`, `config/`, `.env` …) va `php artisan` / `composer` / `npm` buyruqlari
+> **`backend/`** ga nisbatan. `docker/`, `docs/`, `docker-compose.yml` — repo ildizida.
+
 Bu hujjat `news_imports` jadvalidagi xom maqolani ko'p tilli `News` yozuviga
 aylantiradigan qatlamni tasvirlaydi.
 
@@ -486,21 +489,27 @@ modelda (Tencent Hy-MT3 7B, Apache 2.0) bajariladi.
 ### O'rnatish
 
 1. **Tarjimon VPS** (6+ yadro, 16 GB RAM). Ikki server orasida WireGuard yoki
-   provayderning xususiy tarmog'i bo'lsin. Repodan bitta fayl kerak:
+   provayderning xususiy tarmog'i bo'lsin. Repodan bitta fayl kerak
+   (`docker/translator/docker-compose.yml`):
 
    ```bash
    export TRANSLATION_LOCAL_KEY=$(openssl rand -hex 32)   # saytning .env iga ham shu
    export TRANSLATOR_BIND_IP=10.8.0.2                     # shu VPS'ning ICHKI manzili
-   docker compose -f docker-compose.translator.yml up -d  # 5 GB model yuklanadi
+   docker compose -f docker/translator/docker-compose.yml up -d  # 5 GB model yuklanadi
    ```
 
-2. **Sayt serveri**, `.env`:
+2. **Sayt serveri**, `backend/.env`:
 
    ```
    TRANSLATION_ENABLED=true
    TRANSLATION_DRIVER=local
    TRANSLATION_LOCAL_URL=http://10.8.0.2:8080
    TRANSLATION_LOCAL_KEY=<o'sha kalit>
+   ```
+
+   va repo ildizidagi `.env` (compose faqat shuni o'qiydi):
+
+   ```
    COMPOSE_PROFILES=local-translator
    ```
 

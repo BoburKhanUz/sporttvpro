@@ -3,18 +3,18 @@ services:
   app:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: docker/Dockerfile
     container_name: sporttv-app
     restart: unless-stopped
     volumes:
-      - .:/var/www/html
-      - ./storage:/var/www/html/storage
+      - ./backend:/var/www/html
+      - ./backend/storage:/var/www/html/storage
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    env_file: .env
+    env_file: ./backend/.env
     environment:
       - DB_HOST=postgres
       - REDIS_HOST=redis
@@ -31,7 +31,7 @@ services:
       # kirilsa Cloudflare chetlab o'tiladi va X-Forwarded-For qalbakilashadi.
       - "127.0.0.1:8000:80"
     volumes:
-      - .:/var/www/html
+      - ./backend:/var/www/html
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
     depends_on:
       - app
@@ -78,7 +78,7 @@ services:
   queue:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: docker/Dockerfile
     container_name: sporttv-queue
     restart: unless-stopped
     command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
@@ -86,11 +86,11 @@ services:
     # so'roviga to'langan pul kuyadi. Eng uzun job (ParseFeedJob, 300s) dan katta.
     stop_grace_period: 310s
     volumes:
-      - .:/var/www/html
+      - ./backend:/var/www/html
     depends_on:
       - postgres
       - redis
-    env_file: .env
+    env_file: ./backend/.env
     environment:
       - DB_HOST=postgres
       - REDIS_HOST=redis
@@ -98,24 +98,25 @@ services:
       - sporttv
 
   # ── Lokal tarjimon worker'i (faqat TRANSLATION_DRIVER=local) ──
-  # Yoqish: .env da COMPOSE_PROFILES=local-translator. Alohida turadi, chunki
+  # Yoqish: repo ildizidagi .env da (backend/.env da EMAS, uni compose o'qimaydi)
+  # COMPOSE_PROFILES=local-translator. Alohida turadi, chunki
   # bitta maqola soatlab ishlanadi va asosiy worker'dagi hamma job uni kutardi.
   queue-translation:
     profiles: ["local-translator"]
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: docker/Dockerfile
     container_name: sporttv-queue-translation
     restart: unless-stopped
     command: php artisan queue:work translation --sleep=10 --tries=3 --timeout=7200 --max-time=3600
     # Uzilsa ham ish yo'qolmaydi: tayyor bo'laklar keshda turadi.
     stop_grace_period: 60s
     volumes:
-      - .:/var/www/html
+      - ./backend:/var/www/html
     depends_on:
       - postgres
       - redis
-    env_file: .env
+    env_file: ./backend/.env
     environment:
       - DB_HOST=postgres
       - REDIS_HOST=redis
@@ -126,7 +127,7 @@ services:
   scheduler:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: docker/Dockerfile
     container_name: sporttv-scheduler
     restart: unless-stopped
     # O'ldirilgan vazifa qulfi yechilmay qoladi va vazifa muddat tugaguncha jim
@@ -139,13 +140,13 @@ services:
     init: true
     stop_signal: SIGTERM
     volumes:
-      - .:/var/www/html
+      - ./backend:/var/www/html
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    env_file: .env
+    env_file: ./backend/.env
     environment:
       - DB_HOST=postgres
       - REDIS_HOST=redis
