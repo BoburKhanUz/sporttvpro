@@ -56,7 +56,7 @@ php artisan analytics:cleanup --days=30         # eski analitika ma'lumotini toz
 
 # Yangiliklar
 php artisan news:parse                          # RSS manbalardan news_imports ga
-php artisan news:check-sources                  # 53 ta RSS manba URL ini tekshiradi
+php artisan news:check-sources                  # barcha RSS manba URL ini tekshiradi
 php artisan news:translate                      # pending importlarni navbatga tashlaydi
 php artisan news:translate --limit=1 --sync     # bitta maqolani navbatsiz, shu yerda (sinov)
 php artisan imports:reap                        # 'processing' da qotgan importlarni tiklaydi
