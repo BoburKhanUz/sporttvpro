@@ -148,6 +148,12 @@
                                        class="w-4 h-4 rounded bg-slate-800 border-slate-600 text-red-500 focus:ring-red-500">
                                 <span class="text-sm text-slate-300">{{ __('Active') }}</span>
                             </label>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="hidden" :name="'streams['+idx+'][is_direct]'" value="0">
+                                <input type="checkbox" :name="'streams['+idx+'][is_direct]'" value="1" x-model="stream.is_direct"
+                                       class="w-4 h-4 rounded bg-slate-800 border-slate-600 text-red-500 focus:ring-red-500">
+                                <span class="text-sm text-slate-300">{{ __('Play directly from the CDN') }}</span>
+                            </label>
                         </div>
                     </div>
                 </div>
@@ -178,7 +184,7 @@ function channelForm() {
                 .replace(/^-+|-+$/g, '');
         },
         addStream() {
-            this.streams.push({ label: '', url: '', quality: '720p', is_primary: false, is_active: true, priority: this.streams.length });
+            this.streams.push({ label: '', url: '', quality: '720p', is_primary: false, is_active: true, is_direct: false, priority: this.streams.length });
         },
         removeStream(idx) {
             this.streams.splice(idx, 1);

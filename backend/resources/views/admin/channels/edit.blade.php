@@ -148,6 +148,12 @@
                                        class="w-4 h-4 rounded bg-slate-800 border-slate-600 text-red-500 focus:ring-red-500">
                                 <span class="text-xs text-slate-300">{{ __('Active') }}</span>
                             </label>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="hidden" :name="'streams['+idx+'][is_direct]'" value="0">
+                                <input type="checkbox" :name="'streams['+idx+'][is_direct]'" value="1" x-model="stream.is_direct"
+                                       class="w-4 h-4 rounded bg-slate-800 border-slate-600 text-red-500 focus:ring-red-500">
+                                <span class="text-xs text-slate-300">{{ __('Play directly from the CDN') }}</span>
+                            </label>
                         </div>
                         <div class="lg:col-span-4">
                             <label class="block text-xs font-medium text-slate-400 mb-1">{{ __('Stream URL') }} *</label>
@@ -175,7 +181,7 @@ function channelEditForm() {
     return {
         streams: @json($streamsJson),
         addStream() {
-            this.streams.push({ id: null, label: '', url: '', quality: '720p', is_primary: false, is_active: true, priority: this.streams.length });
+            this.streams.push({ id: null, label: '', url: '', quality: '720p', is_primary: false, is_active: true, is_direct: false, priority: this.streams.length });
         },
         removeStream(idx) {
             this.streams.splice(idx, 1);

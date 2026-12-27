@@ -1,4 +1,14 @@
 {{-- Premium Header --}}
+@php
+    // Kompyuter va telefon menyusi bitta ro'yxatdan: biriga qo'shilib, ikkinchisida unutilmasin
+    $navItems = [
+        ['home', 'home', 'fa-house', __('Home')],
+        ['live.index', 'live.*', 'fa-tower-broadcast', __('Live TV')],
+        ['matches.index', 'matches.*', 'fa-futbol', __('Matches')],
+        ['standings.index', 'standings.*', 'fa-list-ol', __('Standings')],
+        ['news.index', 'news.*', 'fa-newspaper', __('News')],
+    ];
+@endphp
 <header class="sticky top-0 z-50" x-data="{ mobileOpen: false }">
     {{-- Top accent line --}}
     <div class="h-[2px] bg-gradient-to-r from-transparent via-red-500 to-transparent"></div>
@@ -25,27 +35,19 @@
 
                 {{-- Center Navigation --}}
                 <nav class="hidden lg:flex items-center bg-slate-800/40 rounded-xl p-1 border border-slate-700/30">
-                    <a href="{{ route('home', ['locale' => app()->getLocale()]) }}"
-                       class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200
-                              {{ request()->routeIs('home') ? 'bg-red-600 text-white shadow-lg shadow-red-600/25' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
-                        <i class="fa-solid fa-house text-xs"></i> {{ __('Home') }}
-                    </a>
-                    <a href="{{ route('live.index', ['locale' => app()->getLocale()]) }}"
-                       class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200
-                              {{ request()->routeIs('live.*') ? 'bg-red-600 text-white shadow-lg shadow-red-600/25' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                    @foreach($navItems as [$navRoute, $navPattern, $navIcon, $navLabel])
+                    <a href="{{ route($navRoute, ['locale' => app()->getLocale()]) }}"
+                       @if(request()->routeIs($navPattern)) aria-current="page" @endif
+                       class="flex items-center gap-2 px-3 xl:px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200
+                              {{ request()->routeIs($navPattern) ? 'bg-red-600 text-white shadow-lg shadow-red-600/25' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                        @if($navRoute === 'live.index')
                         <span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span></span>
-                        {{ __('Live TV') }}
+                        @else
+                        <i class="fa-solid {{ $navIcon }} text-xs"></i>
+                        @endif
+                        {{ $navLabel }}
                     </a>
-                    <a href="{{ route('matches.index', ['locale' => app()->getLocale()]) }}"
-                       class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200
-                              {{ request()->routeIs('matches.*') ? 'bg-red-600 text-white shadow-lg shadow-red-600/25' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
-                        <i class="fa-solid fa-futbol text-xs"></i> {{ __('Matches') }}
-                    </a>
-                    <a href="{{ route('news.index', ['locale' => app()->getLocale()]) }}"
-                       class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200
-                              {{ request()->routeIs('news.*') ? 'bg-red-600 text-white shadow-lg shadow-red-600/25' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
-                        <i class="fa-solid fa-newspaper text-xs"></i> {{ __('News') }}
-                    </a>
+                    @endforeach
                 </nav>
 
                 {{-- Right side --}}
@@ -78,22 +80,13 @@
          x-transition:leave-end="opacity-0 -translate-y-2"
          class="lg:hidden glass-strong border-t border-white/5">
         <nav class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-1">
-            <a href="{{ route('home', ['locale' => app()->getLocale()]) }}"
-               class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('home') ? 'bg-red-600 text-white' : 'text-slate-300 hover:bg-white/5' }}">
-                <i class="fa-solid fa-house w-5 text-center"></i> {{ __('Home') }}
+            @foreach($navItems as [$navRoute, $navPattern, $navIcon, $navLabel])
+            <a href="{{ route($navRoute, ['locale' => app()->getLocale()]) }}"
+               @if(request()->routeIs($navPattern)) aria-current="page" @endif
+               class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs($navPattern) ? 'bg-red-600 text-white' : 'text-slate-300 hover:bg-white/5' }}">
+                <i class="fa-solid {{ $navIcon }} w-5 text-center"></i> {{ $navLabel }}
             </a>
-            <a href="{{ route('live.index', ['locale' => app()->getLocale()]) }}"
-               class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('live.*') ? 'bg-red-600 text-white' : 'text-slate-300 hover:bg-white/5' }}">
-                <i class="fa-solid fa-tower-broadcast w-5 text-center text-red-500"></i> {{ __('Live TV') }}
-            </a>
-            <a href="{{ route('matches.index', ['locale' => app()->getLocale()]) }}"
-               class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('matches.*') ? 'bg-red-600 text-white' : 'text-slate-300 hover:bg-white/5' }}">
-                <i class="fa-solid fa-futbol w-5 text-center"></i> {{ __('Matches') }}
-            </a>
-            <a href="{{ route('news.index', ['locale' => app()->getLocale()]) }}"
-               class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('news.*') ? 'bg-red-600 text-white' : 'text-slate-300 hover:bg-white/5' }}">
-                <i class="fa-solid fa-newspaper w-5 text-center"></i> {{ __('News') }}
-            </a>
+            @endforeach
         </nav>
     </div>
 </header>

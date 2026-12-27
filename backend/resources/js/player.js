@@ -9,6 +9,8 @@ import workerUrl from 'hls.js/dist/hls.worker.js?url';
  */
 
 const PLAYBACK_TIMEOUT = 10_000;
+// Bitta uzilish kanalni o'chirmasin: oqim shuncha marta qayta ulanadi
+const MAX_RECONNECTS = 3;
 const VIEWERS_INTERVAL = 30_000;
 
 // Server oxirgi 5 daqiqani sanaydi: daqiqada bitta signal to'rttasi
@@ -64,6 +66,10 @@ Alpine.data('hlsPlayer', (streams, channelId) => {
     let lastBeat = 0;
     let watchStart = null;
     let started = false;
+    let progressed = false;   // shu urinishda video haqiqatan yurdimi
+    let reconnects = 0;
+    let useFallback = false;
+    let lastMediaRecovery = 0;
 
     return {
         streams,
@@ -118,6 +124,9 @@ Alpine.data('hlsPlayer', (streams, channelId) => {
             }
 
             this.loadingMessage = this.$root.dataset.tLoadingLabel.replace(':label', stream.label);
+            progressed = false;
+
+            const source = useFallback && stream.fallback ? stream.fallback : stream.url;
 
             const native = video.canPlayType('application/vnd.apple.mpegurl') !== '';
             let Hls = null;
@@ -142,7 +151,13 @@ Alpine.data('hlsPlayer', (streams, channelId) => {
                 clearTimeout(playbackTimeout);
                 this.loading = false;
                 this.switching = false;
-                video.play().catch(() => {});
+                // Brauzer ovozli avtoijroni bloklasa ovozsiz boshlaymiz,
+                // qora ekran o'rniga
+                video.play().catch((error) => {
+                    if (error?.name !== 'NotAllowedError' || !isCurrent()) return;
+                    video.muted = true;
+                    video.play().catch(() => {});
+                });
             };
             const failover = (type) => {
                 if (isCurrent()) this.handleFailover(type);
@@ -154,9 +169,17 @@ Alpine.data('hlsPlayer', (streams, channelId) => {
                     // berilmasa segmentlar asosiy oqimda ochiladi
                     workerPath: workerUrl,
                     enableWorker: true,
-                    lowLatencyMode: true,
+                    // Past kechikish buferni 1–2 soniyaga tushiradi va sekin
+                    // internetda tez-tez qotadi; bizga silliq ijro muhimroq
+                    lowLatencyMode: false,
                     maxBufferLength: 30,
                     maxMaxBufferLength: 60,
+                    // Ko'rilgan qism xotirada qolmasin — uzoq tomoshada
+                    // telefon brauzeri sekinlashadi
+                    backBufferLength: 30,
+                    // Kichik pleyerga 1080p yuklanmasin
+                    capLevelToPlayerSize: true,
+                    capLevelOnFPSDrop: true,
                     manifestLoadingTimeOut: 8000,
                     manifestLoadingMaxRetry: 2,
                     levelLoadingTimeOut: 8000,
@@ -169,20 +192,22 @@ Alpine.data('hlsPlayer', (streams, channelId) => {
 
                     console.warn('HLS error:', data.type, data.details);
 
-                    if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                    // Ketma-ket takrorlansa tiklash yordam bermayapti
+                    if (data.type === Hls.ErrorTypes.MEDIA_ERROR && Date.now() - lastMediaRecovery > 5000) {
+                        lastMediaRecovery = Date.now();
                         hls.recoverMediaError();
                     } else {
                         failover(data.type === Hls.ErrorTypes.NETWORK_ERROR ? 'network' : 'other');
                     }
                 });
 
-                hls.loadSource(stream.url);
+                hls.loadSource(source);
                 hls.attachMedia(video);
             } else if (native) {
                 // Safari
                 video.addEventListener('loadedmetadata', ready, { once: true });
                 video.addEventListener('error', () => failover('native_error'), { once: true });
-                video.src = stream.url;
+                video.src = source;
             } else {
                 this.fail(this.$root.dataset.tNotSupported);
                 return;
@@ -206,8 +231,27 @@ Alpine.data('hlsPlayer', (streams, channelId) => {
 
         handleFailover(errorType) {
             attempt++;   // shu urinishning kechikkan xatolari ikkinchi marta o'tkazmasin
-            this.retryCount++;
             this.stopStream();
+
+            // Yurib turgan oqim uzildi: ko'pincha internet bir lahza yo'qolgan
+            // bo'ladi, shuning uchun avval o'sha oqimning o'ziga qaytamiz
+            if ((progressed || reconnects > 0) && reconnects < MAX_RECONNECTS) {
+                reconnects++;
+                this.loading = true;
+                this.playSoon(1000 * reconnects);
+                return;
+            }
+
+            reconnects = 0;
+
+            if (this.streams[this.index]?.fallback && !useFallback) {
+                useFallback = true;
+                this.playSoon(0);
+                return;
+            }
+
+            useFallback = false;
+            this.retryCount++;
 
             this.trackEvent('stream_error', { error_type: errorType });
 
@@ -226,6 +270,8 @@ Alpine.data('hlsPlayer', (streams, channelId) => {
             if (i === this.index) return;
 
             this.retryCount = 0;
+            reconnects = 0;
+            useFallback = false;
             this.index = i;
             this.announceSwitch();
             this.playSoon(300);
@@ -239,6 +285,8 @@ Alpine.data('hlsPlayer', (streams, channelId) => {
 
         retry() {
             this.retryCount = 0;
+            reconnects = 0;
+            useFallback = false;
             this.index = 0;
             this.play();
         },
@@ -255,6 +303,8 @@ Alpine.data('hlsPlayer', (streams, channelId) => {
             // Manifest kelganda EMAS: segmenti yo'q oqimlar hisobni har safar
             // nolga tushirib, pleyer ular orasida cheksiz aylanardi
             this.retryCount = 0;
+            reconnects = 0;
+            progressed = true;
 
             if (!started) {
                 started = true;

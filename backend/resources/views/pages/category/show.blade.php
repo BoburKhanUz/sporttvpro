@@ -65,7 +65,7 @@
             @endif
         </div>
 
-        <div class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             @foreach($channels as $channel)
                 @include('components.channel-card', ['channel' => $channel])
             @endforeach

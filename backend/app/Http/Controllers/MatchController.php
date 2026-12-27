@@ -166,14 +166,11 @@ class MatchController extends Controller
         // Havola pleyerda birinchi ochiladigan oqim kanaliga olib borsin
         $watchChannel = $channels->get($playable->first()?->channel_id);
 
-        $streams = $playable->map(fn (Stream $s) => [
-            'id' => $s->id,
-            'label' => $s->channel_id === $match->channel_id
+        $streams = $playable->map(fn (Stream $s) => $s->toPlayer(
+            $s->channel_id === $match->channel_id
                 ? $s->label
                 : $channels[$s->channel_id]->name.' — '.$s->label,
-            'url' => route('stream.proxy.manifest', ['stream' => $s->id]),
-            'quality' => $s->quality,
-        ]);
+        ));
 
         // Related matches (same sport, same day)
         $relatedMatches = SportMatch::active()

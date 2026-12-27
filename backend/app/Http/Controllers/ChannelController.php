@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Channel;
 use App\Models\News;
 use App\Models\SportMatch;
+use App\Models\Stream;
 use App\Services\LanguageService;
 use App\Services\SeoService;
 
@@ -28,20 +29,14 @@ class ChannelController extends Controller
 
         abort_if($playable->isEmpty(), 404);
 
-        $streams = $playable->map(fn ($s) => [
-            'id' => $s->id,
-            'label' => $s->label,
-            'url' => route('stream.proxy.manifest', ['stream' => $s->id]),
-            'quality' => $s->quality,
-        ])->values()->toArray();
+        $streams = $playable->map(fn (Stream $s) => $s->toPlayer())->values()->toArray();
 
         // Related channels (same sport)
-        $relatedChannels = Channel::active()
+        $relatedChannels = Channel::watchable()
             ->where('id', '!=', $channel->id)
             ->when($channel->sports_category_id, fn ($q) => $q->where('sports_category_id', $channel->sports_category_id)
             )
             ->with('sport:id,name,slug,icon')
-            ->orderByDesc('priority')
             ->limit(6)
             ->get();
 

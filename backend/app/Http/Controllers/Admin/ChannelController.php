@@ -53,6 +53,7 @@ class ChannelController extends Controller
             'streams.*.quality' => 'nullable|string|max:20',
             'streams.*.is_primary' => 'boolean',
             'streams.*.is_active' => 'boolean',
+            'streams.*.is_direct' => 'boolean',
             'streams.*.priority' => 'integer|min:0',
         ]);
 
@@ -77,6 +78,7 @@ class ChannelController extends Controller
                     'quality' => $s['quality'] ?? null,
                     'is_primary' => ! empty($s['is_primary']),
                     'is_active' => ! empty($s['is_active']),
+                    'is_direct' => ! empty($s['is_direct']),
                     'priority' => (int) ($s['priority'] ?? 0),
                 ]);
             }
@@ -99,6 +101,7 @@ class ChannelController extends Controller
                 'quality' => $s->quality,
                 'is_primary' => $s->is_primary,
                 'is_active' => $s->is_active,
+                'is_direct' => $s->is_direct,
                 'priority' => $s->priority,
             ];
         })->values();
@@ -132,6 +135,7 @@ class ChannelController extends Controller
             'streams.*.quality' => 'nullable|string|max:20',
             'streams.*.is_primary' => 'boolean',
             'streams.*.is_active' => 'boolean',
+            'streams.*.is_direct' => 'boolean',
             'streams.*.priority' => 'integer|min:0',
         ]);
 
@@ -163,6 +167,7 @@ class ChannelController extends Controller
                     'quality' => $s['quality'] ?? null,
                     'is_primary' => ! empty($s['is_primary']),
                     'is_active' => ! empty($s['is_active']),
+                    'is_direct' => ! empty($s['is_direct']),
                     'priority' => (int) ($s['priority'] ?? 0),
                 ];
 

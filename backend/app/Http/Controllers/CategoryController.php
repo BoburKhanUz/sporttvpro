@@ -21,14 +21,9 @@ class CategoryController extends Controller
         abort_if(! $category->is_active, 404);
 
         // Live TV channels for this sport
-        $channels = Channel::active()
+        $channels = Channel::watchable()
             ->where('sports_category_id', $category->id)
-            ->with([
-                'activeStreams:id,channel_id,label,url,is_primary,priority',
-                'sport:id,name,slug,icon',
-            ])
-            ->withCount('activeStreams')
-            ->orderByDesc('priority')
+            ->with('sport:id,name,slug,icon')
             ->limit(8)
             ->get();
 
@@ -61,7 +56,7 @@ class CategoryController extends Controller
             ->get();
 
         // Counts for section visibility
-        $totalChannels = Channel::active()->where('sports_category_id', $category->id)->count();
+        $totalChannels = Channel::active()->whereHas('activeStreams')->where('sports_category_id', $category->id)->count();
         $totalMatches = SportMatch::active()->where('sports_category_id', $category->id)->count();
         $totalNews = News::published()->where('sports_category_id', $category->id)->count();
 

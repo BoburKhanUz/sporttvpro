@@ -38,24 +38,22 @@ class HomeController extends Controller
         $langId = $this->languageService->getIdByCode($locale);
 
         // Live Now — active channels with streams (cache 2 min)
-        $liveNow = Cache::remember("home.live.{$locale}", 120, fn () => Channel::active()
-            ->with([
-                'activeStreams:id,channel_id,label,url,is_primary,priority',
-                'sport:id,name,slug,icon',
-            ])
-            ->withCount('activeStreams')
-            ->orderByDesc('priority')
-            ->limit(12)
-            ->get(['id', 'slug', 'name', 'logo_path', 'priority', 'sports_category_id', 'country_name', 'broadcast_language'])
+        $liveNow = Cache::remember("home.live.{$locale}", 120, fn () => Channel::watchable()
+            ->with('sport:id,name,slug,icon')
+            ->limit(8)
+            ->get()
         );
 
         // Featured / Live Matches (cache 1 min — live data changes fast)
         $featuredMatches = Cache::remember('home.matches', 60, fn () => SportMatch::query()
-            ->whereIn('status', ['live', 'scheduled'])
+            // Boshlanib ketgan-u holati yangilanmagan o'yin sahifa boshida "kelgusi"
+            // bo'lib turib qolmasin; 15 daqiqa — hisob yangilanishini kutish uchun.
+            ->where(fn ($q) => $q->where('status', 'live')
+                ->orWhere(fn ($q2) => $q2->where('status', 'scheduled')->where('kickoff_at', '>', now()->subMinutes(15))))
             ->with(['sport:id,name,icon', 'primaryChannel:id,name,slug', 'homeTeam:id,name,short_name,slug,logo', 'awayTeam:id,name,short_name,slug,logo', 'league:id,name,short_name,slug,logo'])
             ->orderByRaw("CASE WHEN status = 'live' THEN 0 ELSE 1 END")
             ->orderBy('kickoff_at')
-            ->limit(4)
+            ->limit(6)
             ->get()
         );
 
@@ -78,15 +76,15 @@ class HomeController extends Controller
             ->whereHas('translations', fn ($q) => $q->where('language_id', $langId))
             ->with([
                 'translations' => fn ($q) => $q->where('language_id', $langId),
+                'sport:id,name,slug,icon',
             ])
             ->latest('published_at')
             ->first()
         );
 
-        // Sports Categories (cache 1 hour) — only show categories that have published news
+        // Sports Categories (cache 1 hour) — HAMMA faol sport: yangiligi yo'g'i
+        // yashirilsa, yangi o'rnatishda 20 tadan 3 tasi ko'rinib qolardi
         $sportsCategories = Cache::remember('home.categories', 3600, fn () => SportsCategory::active()
-            ->hasNews()
-            ->withCount(['channels' => fn ($q) => $q->where('is_active', true)])
             ->orderBy('sort_order')
             ->get()
         );
