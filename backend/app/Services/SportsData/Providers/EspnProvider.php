@@ -9,10 +9,12 @@ use App\Services\SportsData\DTO\FixtureData;
 use App\Services\SportsData\DTO\MatchDetailData;
 use App\Services\SportsData\DTO\StandingRow;
 use App\Services\SportsData\Exceptions\ProviderException;
+use App\Services\SportsData\Exceptions\SeasonMismatchException;
 use App\Services\SportsData\Support\PoliteClient;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
@@ -214,6 +216,8 @@ class EspnProvider implements SportsDataProvider
             ]);
         }
 
+        $this->assertSeason($league, $season, $payload, $url);
+
         $groups = $this->standingGroups($payload);
 
         // MUHIM (jonli tekshirilgan): EPL va La Liga javobida ham entries
@@ -280,6 +284,78 @@ class EspnProvider implements SportsDataProvider
         // ESPN `season` parametri sport konvensiyasiga bo'ysunadi: NBA/NHL uchun
         // 2026-27 mavsumi "2027" deb so'raladi (season() izohiga qarang)
         return ['season' => $this->usesEndYear($league) ? $year + 1 : $year];
+    }
+
+    /**
+     * Javob aynan so'ralgan mavsumniki ekanini tekshiradi.
+     *
+     * Yil jadval TUGUNIDAN (`standings.season`) olinadi, ildizdagi
+     * `season.year` dan EMAS. Jonli tekshirilgan (2026-12-27): MLB ildizda
+     * "2027" deydi, qatorlar esa tugagan 2026-mavsumniki.
+     *
+     * @param  array<mixed>  $payload
+     *
+     * @throws SeasonMismatchException
+     */
+    protected function assertSeason(League $league, string $season, array $payload, string $url): void
+    {
+        $expected = $this->seasonStartYear($season);
+        $year = $this->standingsSeasonYear($payload);
+
+        if ($expected === null) {
+            return;
+        }
+
+        if ($year === null) {
+            // Jim o'tkazmaymiz: maydon yo'qolsa mavsum himoyasi ham yo'qoladi
+            Log::warning('EspnProvider: jadval javobida mavsum yili yo\'q, tekshirib bo\'lmadi', [
+                'league' => $league->slug,
+                'season' => $season,
+                'url' => $url,
+            ]);
+
+            return;
+        }
+
+        $actual = $this->usesEndYear($league) ? $year - 1 : $year;
+
+        if ($actual !== $expected) {
+            throw SeasonMismatchException::make(
+                $season,
+                Str::contains($season, '-') ? $actual.'-'.($actual + 1) : (string) $actual,
+                $url,
+            );
+        }
+    }
+
+    /**
+     * Qatorlari bor birinchi jadval tugunining mavsum yili.
+     *
+     * @param  array<mixed>  $node
+     */
+    protected function standingsSeasonYear(array $node, int $depth = 0): ?int
+    {
+        if (data_get($node, 'standings.entries')) {
+            $year = $this->toInt(data_get($node, 'standings.season'));
+
+            if ($year > 0) {
+                return $year;
+            }
+        }
+
+        if ($depth >= self::MAX_GROUP_DEPTH) {
+            return null;
+        }
+
+        foreach ((array) ($node['children'] ?? []) as $child) {
+            $year = is_array($child) ? $this->standingsSeasonYear($child, $depth + 1) : null;
+
+            if ($year !== null) {
+                return $year;
+            }
+        }
+
+        return null;
     }
 
     /**

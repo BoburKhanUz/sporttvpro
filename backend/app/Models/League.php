@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class League extends Model
@@ -100,6 +101,37 @@ class League extends Model
     }
 
     /* ── Helpers ── */
+
+    /** standings:sync manbada ko'rgan yangiroq mavsum shu kalitda turadi. */
+    public function newSeasonCacheKey(): string
+    {
+        return "standings.new-season.{$this->getKey()}";
+    }
+
+    /**
+     * Mavsum almashtirishni kutayaptimi: manbadagi yangi mavsum yoki null.
+     *
+     * Faqat joriysidan YANGI bo'lsa qaytadi — admin almashtirgandan keyin
+     * kesh hali tirik bo'lsa ham eslatma yo'qoladi.
+     */
+    public function pendingSeason(): ?string
+    {
+        $season = Cache::get($this->newSeasonCacheKey());
+
+        return is_string($season) && $season > (string) $this->current_season ? $season : null;
+    }
+
+    /**
+     * Mavsum yili kalendar bo'yicha o'tib ketganmi.
+     *
+     * Wikipedia'dagi liga uchun yagona belgi shu: ESPN'dan farqli, u yangi
+     * mavsumni o'zi bildirmaydi — sahifa nomidagi yilni biz qo'yamiz.
+     */
+    public function seasonLooksOutdated(): bool
+    {
+        return preg_match('/(\d{4})$/', (string) $this->current_season, $m) === 1
+            && (int) $m[1] < now()->year;
+    }
 
     public function getLogoUrlAttribute(): ?string
     {

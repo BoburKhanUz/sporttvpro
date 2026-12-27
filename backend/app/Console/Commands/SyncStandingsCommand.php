@@ -6,7 +6,9 @@ use App\Http\Controllers\HomeController;
 use App\Models\League;
 use App\Models\Standing;
 use App\Models\Team;
+use App\Services\Monitoring\AlertService;
 use App\Services\SportsData\DTO\StandingRow;
+use App\Services\SportsData\Exceptions\SeasonMismatchException;
 use App\Services\SportsData\SportsDataManager;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,7 +22,7 @@ use Throwable;
  * Turnir jadvalini TASHQI MANBADAN tortib olib `standings` jadvaliga yozadi.
  *
  * Qaysi manbadan kelishini bu buyruq BILMAYDI — SportsDataManager `leagues.provider`
- * ustuniga qarab driverni o'zi tanlaydi va ESPN yiqilsa 'computed' zaxirasiga tushadi.
+ * ustuniga qarab driverni o'zi tanlaydi. 'computed' zaxirasi haqida 5-bandga qarang.
  *
  * MUHIM XULQLAR (ataylab shunday):
  *
@@ -45,6 +47,12 @@ use Throwable;
  *     Har bir nosozlik Log::error ga tushadi. FAILURE faqat kamida bitta xato
  *     bo'lib, BIRORTA ham liga muvaffaqiyatli yozilmaganda qaytariladi.
  *     ("Skipped" nosozlik emas — tashqi manba haqiqatan bo'sh bo'lishi mumkin.)
+ *
+ *  5) ZAXIRA HISOB ISHONCHLI JADVALNI ALMASHTIRMAYDI.
+ *     Manba yiqilsa va bazada undan olingan jadval bo'lsa — o'sha turaveradi,
+ *     liga "xato" deb hisoblanadi. 'computed' faqat jadval umuman yo'q bo'lsa.
+ *
+ *  6) BOSHQA MAVSUM JADVALI YOZILMAYDI — admin ogohlantiriladi.
  *
  * CACHE KALITLARI (StandingsController ham AYNAN shularni ishlatadi):
  *   standings.index                      — ligalar ro'yxati sahifasi
@@ -202,7 +210,29 @@ class SyncStandingsCommand extends Command
     {
         $season = (string) ($this->option('season') ?: $manager->seasonFor($league));
 
-        $rows = $manager->standings($league, $season);
+        // Bazadagi mavjud qatorlar: forma saqlab qolish, eskilarini tozalash va
+        // ishonchli jadval bor-yo'qligini bilish uchun
+        $existing = $this->existingRows($league, $season);
+
+        // Tashqi manbadan olingan jadval bor bo'lsa, zaxira hisob UNGA TEGMAYDI:
+        // bizda mavsumning hamma o'yini yo'q, ya'ni hisoblangan jadval 18 o'yinli
+        // peshqadamni "1 o'yin, 0 ochko" qilib qo'yardi. Eski to'g'ri jadval
+        // yangi noto'g'risidan yaxshi. Zaxira faqat bo'sh joyni to'ldiradi.
+        $hasTrusted = $existing->contains(
+            fn (object $row) => filled($row->source) && $row->source !== $manager->getFallbackDriver(),
+        );
+
+        try {
+            ['rows' => $rows, 'source' => $source] = $manager->standingsWithSource(
+                $league,
+                $season,
+                allowFallback: ! $hasTrusted,
+            );
+        } catch (SeasonMismatchException $e) {
+            $this->reportSeasonMismatch($league, $e, $season === $manager->seasonFor($league));
+
+            return false;
+        }
 
         if ($rows->isEmpty()) {
             // Bo'sh javobni "jadval bo'shadi" deb TUSHUNMAYMIZ — bazani tegmaymiz
@@ -221,11 +251,7 @@ class SyncStandingsCommand extends Command
         // Provider ba'zan bir jamoani ikki marta qaytaradi (ESPN guruh dublikati)
         $rows = $rows->keyBy(fn (StandingRow $row) => $row->uniqueKey())->values();
 
-        $source = $manager->forLeague($league)->name();
         $now = now();
-
-        // Bazadagi mavjud qatorlar: forma saqlab qolish va eskilarini tozalash uchun
-        $existing = $this->existingRows($league, $season);
 
         $payload = [];
 
@@ -314,19 +340,52 @@ class SyncStandingsCommand extends Command
     }
 
     /**
+     * Manba boshqa mavsumni bergan holat: bazaga tegilmaydi.
+     *
+     * Mavsum AVTOMATIK almashtirilmaydi, chunki ESPN yangi mavsumga birinchi
+     * o'yindan ancha oldin o'tadi — sayt yozda bo'm-bo'sh jadval ko'rsatardi.
+     * Qachon almashtirishni admin hal qiladi (/admin/leagues).
+     */
+    protected function reportSeasonMismatch(League $league, SeasonMismatchException $e, bool $isCurrent): void
+    {
+        $this->warn("  ○ {$league->name}: {$e->getMessage()}, o'tkazildi");
+
+        Log::warning('standings:sync — manba boshqa mavsumni qaytardi, jadval saqlab qolindi', [
+            'league_id' => $league->getKey(),
+            'league' => $league->slug,
+            ...$e->context(),
+        ]);
+
+        if (! $isCurrent || ! $e->sourceIsNewer()) {
+            return;
+        }
+
+        // Buyruq soatiga bir necha marta ishlaydi, mavsum almashishi esa
+        // shoshilinch emas — kuniga bitta xabar yetadi. Shu kalit admin
+        // ro'yxatida ham ko'rsatiladi.
+        if (Cache::add($league->newSeasonCacheKey(), $e->actual, now()->addDay())) {
+            app(AlertService::class)->send(
+                key: "standings.new-season.{$league->getKey()}",
+                title: "Yangi mavsum: {$league->name} — {$e->actual}",
+                body: "Saytda hali {$e->expected}. Admin panel → Ligalar bo'limida mavsumni almashtiring.",
+            );
+        }
+    }
+
+    /**
      * Shu liga+mavsumdagi mavjud qatorlar, kaliti "group|team_id".
      *
-     * Eloquent emas, DB::table — bizga faqat uch ustun kerak va bu yerda
+     * Eloquent emas, DB::table — bizga faqat bir necha ustun kerak va bu yerda
      * modelni to'liq yuklash bekor xarajat.
      *
-     * @return Collection<string, object{id: int, group: string, team_id: int, form: ?string}>
+     * @return Collection<string, object{id: int, group: string, team_id: int, form: ?string, source: ?string}>
      */
     protected function existingRows(League $league, string $season): Collection
     {
         return DB::table('standings')
             ->where('league_id', $league->getKey())
             ->where('season', $season)
-            ->get(['id', 'group', 'team_id', 'form'])
+            ->get(['id', 'group', 'team_id', 'form', 'source'])
             ->keyBy(fn (object $row) => ((string) $row->group).'|'.$row->team_id);
     }
 

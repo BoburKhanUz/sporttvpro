@@ -335,6 +335,10 @@ umuman ishlamaydi va har sinxronda dublikat qator qo'shiladi. `group` o'zi UCL
 
 **Ikkita buyruq, ikki xil vazifa:**
 - `standings:sync` — tashqi manbadan tortadi, `upsert()` bilan yozadi.
+  **Manbadan olingan jadvalni `computed` zaxira ALMASHTIRMAYDI:** manba yiqilsa
+  oxirgi to'g'ri jadval qoladi, zaxira faqat jadval umuman yo'q bo'lsa ishlaydi.
+  Buning uchun `standings.source` haqiqiy driver nomini saqlashi shart —
+  `SportsDataManager::standingsWithSource()` ishlating.
 - `standings:compute` — `ComputedProvider` orqali o'z `matches` jadvalidan hisoblaydi.
   **`form` ustunini faqat shu to'ldiradi** — ESPN `form` maydonini bermaydi.
 
@@ -342,6 +346,13 @@ Komponent: `<x-standings-table :groups :league :compact />`. `$groups` —
 `Collection<string $groupName, Collection<Standing>>`, `team` relation'i **eager-load
 qilingan bo'lishi shart**. `compact=true` faqat `#`, Jamoa, O, Ochko ustunlarini
 chiqaradi (mini-jadval uchun).
+
+**Mavsumni admin almashtiradi** — `/admin/leagues` (`leagues.current_season`).
+ESPN boshqa mavsum bersa `SeasonMismatchException` otiladi: hech narsa yozilmaydi,
+admin kuniga bir marta ogohlantiriladi. Yil `children[].standings.season` dan
+olinadi, ildizdagi `season.year` dan EMAS (MLB'da ular farq qiladi). Wikipedia
+ligasi yangi mavsumni bildirmaydi, u uchun admin ro'yxatida faqat yil bo'yicha
+eslatma bor. `LeaguesSeeder` mavjud liganing mavsumi va holatini qaytarib yozmaydi.
 
 Marshrutlar: `standings.index`, `standings.show`, `sitemap.standings`.
 

@@ -107,11 +107,16 @@ class LeaguesSeeder extends Seeder
             $data['is_active'] = true;
 
             // DIQQAT: `external_id` UNIQUE — takroriy seed liga YARATMAYDI,
-            // mavjudini yangilaydi (mavsum almashganda ham shu yo'l bilan).
-            League::updateOrCreate(
-                ['external_id' => $data['external_id']],
-                $data,
-            );
+            // mavjudini yangilaydi.
+            $league = League::firstOrNew(['external_id' => $data['external_id']]);
+
+            // Bu ustunlar admin panelda (/admin/leagues) boshqariladi. Takroriy
+            // seed ularni qaytarib yozsa, sayt o'tgan mavsumga qaytib qolardi.
+            if ($league->exists) {
+                unset($data['current_season'], $data['has_standings'], $data['is_active'], $data['sort_order']);
+            }
+
+            $league->fill($data)->save();
         }
 
         $this->verifySportKeys();

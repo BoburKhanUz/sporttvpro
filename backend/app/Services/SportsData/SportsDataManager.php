@@ -9,6 +9,7 @@ use App\Services\SportsData\Contracts\SportsDataProvider;
 use App\Services\SportsData\DTO\MatchDetailData;
 use App\Services\SportsData\Exceptions\ProviderException;
 use App\Services\SportsData\Exceptions\RateLimitedException;
+use App\Services\SportsData\Exceptions\SeasonMismatchException;
 use App\Services\SportsData\Support\PoliteClient;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
@@ -164,17 +165,43 @@ class SportsDataManager
      */
     public function standings(League $league, ?string $season = null): Collection
     {
+        return $this->standingsWithSource($league, $season)['rows'];
+    }
+
+    /**
+     * Jadval VA uni haqiqatan bergan driver nomi.
+     *
+     * Nom kerak, chunki zaxira ishga tushganda qatorlar `leagues.provider`
+     * dan emas, `computed` dan keladi. Bazaga "espn" deb yozilsa, keyin
+     * ishonchli jadvalni hisoblab chiqarilganidan ajratib bo'lmaydi.
+     *
+     * @param  bool  $allowFallback  false — manba yiqilsa zaxira EMAS, xato
+     * @return array{rows: Collection<int, DTO\StandingRow>, source: string}
+     *
+     * @throws ProviderException
+     */
+    public function standingsWithSource(League $league, ?string $season = null, bool $allowFallback = true): array
+    {
+        $source = $this->getFallbackDriver();
+
         if (! $league->has_standings) {
-            return collect();
+            return ['rows' => collect(), 'source' => $source];
         }
 
         $season = $season ?: $this->seasonFor($league);
 
-        return $this->withFallback(
+        $rows = $this->withFallback(
             $league,
-            fn (SportsDataProvider $provider) => $provider->standings($league, $season),
+            function (SportsDataProvider $provider) use ($league, $season, &$source) {
+                $source = $provider->name();
+
+                return $provider->standings($league, $season);
+            },
             ['operation' => 'standings', 'season' => $season],
+            $allowFallback,
         );
+
+        return ['rows' => $rows, 'source' => $source];
     }
 
     /**
@@ -265,14 +292,27 @@ class SportsDataManager
      *
      * @param  callable(SportsDataProvider, League): TReturn  $fn
      * @param  array<string, mixed>  $context  Log uchun qo'shimcha ma'lumot
+     * @param  bool  $allowFallback  false — ogohlantirish baribir ketadi, lekin
+     *                               zaxira o'rniga xato yuqoriga otiladi
      * @return TReturn
      *
      * @throws ProviderException
      */
-    public function withFallback(League $league, callable $fn, array $context = [])
+    public function withFallback(League $league, callable $fn, array $context = [], bool $allowFallback = true)
     {
         $provider = $this->forLeague($league);
         $fallback = $this->getFallbackDriver();
+
+        // forLeague() driver sozlanmagan yoki kod noto'g'ri bo'lsa zaxirani
+        // O'ZI qaytaradi — u holda ham ruxsatsiz zaxira ishlatilmasin.
+        if (! $allowFallback
+            && $provider->name() === $fallback
+            && $this->normalizeName($league->provider ?: $this->getDefaultDriver()) !== $fallback) {
+            throw new ProviderException(
+                "Liga driveri ishlamayapti: [{$league->provider}], zaxiraga ruxsat berilmagan",
+                array_merge($context, ['league' => $league->slug, 'reason' => 'fallback_not_allowed']),
+            );
+        }
 
         try {
             return $fn($provider, $league);
@@ -302,6 +342,10 @@ class SportsDataManager
             ));
 
             throw $e;
+        } catch (SeasonMismatchException $e) {
+            // Manba SOG'LOM, faqat mavsum boshqa: "manba yiqildi" signali ham,
+            // zaxira hisob ham bu yerda noto'g'ri bo'lardi.
+            throw $e;
         } catch (ProviderException $e) {
             // Allaqachon zaxirada edik — tushadigan joy qolmadi
             if ($provider->name() === $fallback) {
@@ -320,7 +364,9 @@ class SportsDataManager
                 ],
             );
 
-            Log::error('SportsData: asosiy manba ishlamadi, zaxira driver ishga tushdi', $logContext);
+            Log::error($allowFallback
+                ? 'SportsData: asosiy manba ishlamadi, zaxira driver ishga tushdi'
+                : 'SportsData: asosiy manba ishlamadi, zaxira ataylab ishlatilmadi', $logContext);
 
             // Ogohlantirish — ESPN hujjatlashtirilmagan endpoint, istalgan kuni
             // o'zgarishi mumkin. Zaxiraga tushish "ishlashda davom etdik" demak,
@@ -332,6 +378,10 @@ class SportsDataManager
                 $e->getMessage(),
                 $logContext,
             );
+
+            if (! $allowFallback) {
+                throw $e;
+            }
 
             return $fn($this->driver($fallback), $league);
         }
