@@ -577,11 +577,9 @@
     "Play directly from the CDN": "Reproducir directamente desde la CDN",
     "English": "Inglés",
     "Italian": "Italiano",
-    "Azerbaijani": "Azerbaiyano",
     "Switzerland": "Suiza",
     "Spain": "España",
     "Italy": "Italia",
-    "Azerbaijan": "Azerbaiyán",
     "United States": "Estados Unidos",
     "Austria": "Austria",
     "Netherlands": "Países Bajos",
@@ -602,5 +600,8 @@
     "Russian": "Ruso",
     "Russia": "Rusia",
     "Spanish": "Español",
-    "Argentina": "Argentina"
+    "Argentina": "Argentina",
+    "Menu": "Menú",
+    "The match should have started. Waiting for an update.": "El partido ya debería haber empezado. Esperando actualización.",
+    "Official league broadcast on YouTube. It may be showing a different match.": "Emisión oficial de la liga en YouTube. Puede que muestre otro partido."
 }

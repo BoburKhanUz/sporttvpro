@@ -185,6 +185,14 @@ class MatchController extends Controller
                 ->get();
         }
 
+        // Liga o'z YouTube kanalida ko'rsatsa, efir boshlangach shu yerda ochiladi.
+        // Oldinroq qo'yilmaydi: efir yo'q paytda YouTube xato oynasini chizadi.
+        $started = $match->status === 'live'
+            || ($match->status === 'scheduled' && $match->kickoff_at->isPast());
+        $youtubeLive = $started && $streams->isEmpty()
+            ? config('watch_guide.youtube_live')[$match->league?->slug] ?? null
+            : null;
+
         // Related matches (same sport, same day)
         $relatedMatches = SportMatch::active()
             ->where('id', '!=', $match->id)
@@ -220,7 +228,7 @@ class MatchController extends Controller
 
         return view('pages.match.show', compact(
             'match', 'streams', 'watchChannel', 'relatedMatches', 'seo', 'hreflangs',
-            'miniStandings', 'miniStandingsTeams', 'standingsLeague', 'detail', 'watchGuide', 'openChannels',
+            'miniStandings', 'miniStandingsTeams', 'standingsLeague', 'detail', 'watchGuide', 'openChannels', 'youtubeLive',
         ));
     }
 

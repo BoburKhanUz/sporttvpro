@@ -67,6 +67,8 @@
     </nav>
 
     {{-- Match Header --}}
+    {{-- Jamoa nomlari ikki ustunda, shuning uchun sahifaning yagona sarlavhasi alohida --}}
+    <h1 class="sr-only">{{ $match->displayHomeTeam() }} vs {{ $match->displayAwayTeam() }}</h1>
     <div class="bg-gradient-to-r from-slate-900 via-slate-900/80 to-slate-900 border border-slate-800 rounded-2xl p-6 mb-6">
         <div class="flex items-center gap-3 mb-4">
             @if($match->sport)
@@ -165,10 +167,22 @@
                    class="text-white font-medium hover:text-red-400 transition-colors">{{ $watchChannel->name }}</a>
             </div>
             @endif
+            @elseif($youtubeLive)
+            <section data-widget="youtube-live">
+                <iframe src="https://www.youtube.com/embed/live_stream?channel={{ $youtubeLive }}"
+                        title="{{ $match->displayHomeTeam() }} vs {{ $match->displayAwayTeam() }}"
+                        class="w-full aspect-video rounded-2xl border border-slate-800 bg-black"
+                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+                <p class="mt-2 text-sm text-slate-400">{{ __('Official league broadcast on YouTube. It may be showing a different match.') }}</p>
+            </section>
+            @include('pages.match._where-to-watch')
             @else
             <div class="px-4 py-8 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col items-center justify-center text-center">
                 <i class="fa-solid fa-tv text-4xl text-slate-700 mb-3"></i>
-                @if($match->status === 'scheduled')
+                @if($match->status === 'scheduled' && $match->kickoff_at->isPast())
+                {{-- Manba holatni kechikib yangilaydi: "Boshlanish vaqti … 1 soat avval" chiqardi --}}
+                <p class="text-slate-400 font-medium">{{ __('The match should have started. Waiting for an update.') }}</p>
+                @elseif($match->status === 'scheduled')
                 <p class="text-slate-400 font-medium">{{ __('Match starts at') }} <x-local-time :at="$match->kickoff_at" variant="time" class="font-semibold text-white" /></p>
                 <p class="text-slate-500 text-sm mt-1">{{ $match->kickoff_at->diffForHumans() }}</p>
                 @elseif($match->status === 'finished')

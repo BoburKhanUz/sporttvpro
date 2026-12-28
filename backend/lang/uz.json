@@ -577,11 +577,9 @@
     "Play directly from the CDN": "To'g'ridan-to'g'ri CDN dan",
     "English": "Inglizcha",
     "Italian": "Italyancha",
-    "Azerbaijani": "Ozarbayjoncha",
     "Switzerland": "Shveytsariya",
     "Spain": "Ispaniya",
     "Italy": "Italiya",
-    "Azerbaijan": "Ozarbayjon",
     "United States": "AQSH",
     "Austria": "Avstriya",
     "Netherlands": "Niderlandiya",
@@ -602,5 +600,8 @@
     "Russian": "Ruscha",
     "Russia": "Rossiya",
     "Spanish": "Ispancha",
-    "Argentina": "Argentina"
+    "Argentina": "Argentina",
+    "Menu": "Menyu",
+    "The match should have started. Waiting for an update.": "O'yin boshlangan bo'lishi kerak. Yangilanish kutilmoqda.",
+    "Official league broadcast on YouTube. It may be showing a different match.": "Liganing YouTube'dagi rasmiy efiri. Boshqa o'yin ko'rsatilayotgan bo'lishi mumkin."
 }

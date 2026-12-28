@@ -29,7 +29,8 @@
                         <span class="text-lg font-extrabold tracking-tight leading-none">
                             <span class="text-white">SPORT</span><span class="text-red-500">TV</span><span class="text-slate-500 font-medium">.PRO</span>
                         </span>
-                        <span class="text-[9px] font-medium uppercase tracking-[0.2em] text-slate-500 leading-none mt-0.5">{{ __('Live Sports Platform') }}</span>
+                        {{-- Ruscha yozuv uzun: tor telefonda butun sahifani kengaytirardi --}}
+                        <span class="hidden sm:block text-[9px] font-medium uppercase tracking-[0.2em] text-slate-500 leading-none mt-0.5">{{ __('Live Sports Platform') }}</span>
                     </div>
                 </a>
 
@@ -55,7 +56,8 @@
                     @include('components.language-switcher')
 
                     {{-- Mobile menu button --}}
-                    <button x-on:click="mobileOpen = !mobileOpen"
+                    <button type="button" x-on:click="mobileOpen = !mobileOpen"
+                            aria-label="{{ __('Menu') }}" :aria-expanded="mobileOpen"
                             class="lg:hidden p-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
                             :class="{ 'bg-white/5 text-white': mobileOpen }">
                         <svg x-show="!mobileOpen" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

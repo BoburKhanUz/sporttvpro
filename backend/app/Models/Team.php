@@ -52,6 +52,16 @@ class Team extends Model
     ];
 
     /**
+     * Manbalar bir klubni boshqacha yozadi: ESPN "Pakhtakor", Vikipediya
+     * "Paxtakor". Normallashtirish buni topa olmaydi va har sinxronda
+     * ikkinchi yozuv yaratilardi. Kalit va qiymat normallashtirilgan.
+     */
+    private const SAME_CLUB = [
+        'pakhtakor' => 'paxtakor',
+        'neftchi fergana' => 'neftchi',
+    ];
+
+    /**
      * Normallashtirilgan nom → team id xaritasi (so'rov davomida keshlanadi).
      * Backfill minglab nomni moslashtirgani uchun har safar DB o'qimaymiz.
      *
@@ -188,7 +198,9 @@ class Team extends Model
             array_pop($words);
         }
 
-        return implode(' ', $words);
+        $normalized = implode(' ', $words);
+
+        return self::SAME_CLUB[$normalized] ?? $normalized;
     }
 
     /**
