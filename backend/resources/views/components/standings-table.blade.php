@@ -61,7 +61,9 @@
 
         <div class="rounded-2xl bg-white/[0.02] border border-white/[0.04] overflow-hidden">
             {{-- MOBIL: gorizontal scroll + jamoa ustuni yopishqoq --}}
-            <div class="overflow-x-auto">
+            {{-- relative: ichidagi sr-only (absolute) yozuvlar busiz sahifaga nisbatan
+                 joylashib, telefonda butun sahifani kengaytirardi --}}
+            <div class="relative overflow-x-auto">
                 <table class="w-full text-sm {{ $compact ? '' : 'min-w-[620px]' }}">
                     <thead>
                         <tr class="{{ $stickyHeadBg }} border-b border-white/[0.06]">

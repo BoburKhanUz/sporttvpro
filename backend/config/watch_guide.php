@@ -20,6 +20,11 @@ return [
         'setanta' => ['name' => 'Setanta Sports', 'url' => 'https://setantasports.com/', 'paid' => true],
     ],
 
+    // leagues.slug => liganing O'ZI jonli efir beradigan YouTube kanali (UC…)
+    'youtube_live' => [
+        'uzbekiston-superligasi' => 'UCX3bgh9TKwq6dv3vE5jYR3w', // @uzbekistanpfl
+    ],
+
     // leagues.slug => providers
     'leagues' => [
         'premier-league' => ['setanta', 'salomtv'],

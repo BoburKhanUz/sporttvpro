@@ -54,24 +54,24 @@
                 @csrf
                 <div class="grid sm:grid-cols-2 gap-6">
                     <div class="space-y-2">
-                        <label class="block text-sm font-medium text-slate-300">{{ __('Full name') }}</label>
+                        <label for="contact-name" class="block text-sm font-medium text-slate-300">{{ __('Full name') }}</label>
                         <div class="relative group">
                             <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500 group-focus-within:text-red-400 transition-colors">
                                 <i class="fa-regular fa-user"></i>
                             </div>
-                            <input type="text" name="name" value="{{ old('name') }}" required
+                            <input type="text" id="contact-name" name="name" value="{{ old('name') }}" required
                                    class="w-full bg-slate-900/50 border border-slate-700/50 rounded-xl pl-11 pr-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/50 transition-all shadow-inner"
                                    placeholder="{{ __('Your name') }}">
                         </div>
                         @error('name')<p class="text-red-400 text-xs font-medium">{{ $message }}</p>@enderror
                     </div>
                     <div class="space-y-2">
-                        <label class="block text-sm font-medium text-slate-300">{{ __('Email') }}</label>
+                        <label for="contact-email" class="block text-sm font-medium text-slate-300">{{ __('Email') }}</label>
                         <div class="relative group">
                             <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500 group-focus-within:text-red-400 transition-colors">
                                 <i class="fa-regular fa-envelope"></i>
                             </div>
-                            <input type="email" name="email" value="{{ old('email') }}" required
+                            <input type="email" id="contact-email" name="email" value="{{ old('email') }}" required
                                    class="w-full bg-slate-900/50 border border-slate-700/50 rounded-xl pl-11 pr-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/50 transition-all shadow-inner"
                                    placeholder="your@email.com">
                         </div>
@@ -80,12 +80,12 @@
                 </div>
                 
                 <div class="space-y-2">
-                    <label class="block text-sm font-medium text-slate-300">{{ __('Subject') }}</label>
+                    <label for="contact-subject" class="block text-sm font-medium text-slate-300">{{ __('Subject') }}</label>
                     <div class="relative group">
                         <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500 group-focus-within:text-red-400 transition-colors">
                             <i class="fa-solid fa-tag text-xs"></i>
                         </div>
-                        <input type="text" name="subject" value="{{ old('subject') }}" required
+                        <input type="text" id="contact-subject" name="subject" value="{{ old('subject') }}" required
                                class="w-full bg-slate-900/50 border border-slate-700/50 rounded-xl pl-11 pr-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/50 transition-all shadow-inner"
                                placeholder="{{ __('How can we help?') }}">
                     </div>
@@ -93,12 +93,12 @@
                 </div>
                 
                 <div class="space-y-2">
-                    <label class="block text-sm font-medium text-slate-300">{{ __('Message') }}</label>
+                    <label for="contact-message" class="block text-sm font-medium text-slate-300">{{ __('Message') }}</label>
                     <div class="relative group">
                         <div class="absolute top-4 left-4 pointer-events-none text-slate-500 group-focus-within:text-red-400 transition-colors">
                             <i class="fa-regular fa-comment-dots"></i>
                         </div>
-                        <textarea name="message" rows="5" required
+                        <textarea id="contact-message" name="message" rows="5" required
                                   class="w-full bg-slate-900/50 border border-slate-700/50 rounded-xl pl-11 pr-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/50 transition-all shadow-inner resize-y min-h-[120px]"
                                   placeholder="{{ __('Describe your issue or question...') }}">{{ old('message') }}</textarea>
                     </div>
