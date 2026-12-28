@@ -35,12 +35,6 @@ class FreeSportsChannelsSeeder extends Seeder
             ['real-madrid-tv', 'Real Madrid TV', 'football', 'English', 'ES', 'Spain', 'images/channels/real-madrid-tv.webp', [
                 'https://rmtv.akamaized.net/hls/live/2043154/rmtv-en-web/master.m3u8',
             ]],
-            ['sportitalia', 'Sportitalia', 'football', 'Italian', 'IT', 'Italy', 'images/channels/sportitalia.webp', [
-                'https://sportsitalia-samsungitaly.amagi.tv/playlist.m3u8',
-            ]],
-            ['cbc-sport', 'CBC Sport', 'football', 'Azerbaijani', 'AZ', 'Azerbaijan', 'images/channels/cbc-sport.webp', [
-                'https://cbcsports-live.lg.mncdn.com/cbcsports_live/cbcsports/playlist.m3u8',
-            ]],
             ['bein-sports-xtra', 'beIN SPORTS XTRA', 'football', 'English', 'US', 'United States', 'images/channels/bein-sports-xtra.webp', [
                 'https://bein-xtra-bein.amagi.tv/playlist.m3u8',
                 'https://d9ssxzmclhfo4.cloudfront.net/bein_sports.m3u8',
@@ -106,9 +100,6 @@ class FreeSportsChannelsSeeder extends Seeder
             ]],
             ['fuel-tv', 'FUEL TV', null, 'English', 'PT', 'Portugal', 'images/channels/fuel-tv.webp', [
                 'https://amg01074-fueltv-fueltvemeaen-rakuten-b6j62.amagi.tv/hls/amagi_hls_data_rakutenAA-fueltvemeaen/CDN/master.m3u8',
-            ]],
-            ['trace-sport-stars', 'Trace Sport Stars', null, 'English', 'FR', 'France', 'images/channels/trace-sport-stars.webp', [
-                'https://amg01131-tracetv-amg01131c2-stirr-us-4392.playouts.now.amagi.tv/playlist.m3u8',
             ]],
             ['world-of-freesports', 'World of Freesports', null, 'English', 'DE', 'Germany', 'images/channels/world-of-freesports.webp', [
                 'https://mainstreammedia-worldoffreesportsintl-rakuten.amagi.tv/playlist.m3u8',
