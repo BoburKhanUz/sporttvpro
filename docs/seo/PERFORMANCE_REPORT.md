@@ -18,9 +18,27 @@ SEO va Best Practices hamma sahifada 100 (oldin ham).
 
 - **LCP ≤ 2,5 s va CLS ≤ 0,1:** laboratoriyada bajarildi. Server shu kompyuterning o'zida
   edi, haqiqiy serverda javob vaqti qo'shiladi.
-- **INP ≤ 200 ms: o'lchanmagan.** U faqat haqiqiy tashrifchilarda o'lchanadi.
-- **TBT oshgan.** Hamon 200 ms dan past. Ehtimoliy sababi: sahifa ertaroq chiziladi va
-  JavaScript'ning ko'proq qismi shundan keyinga to'g'ri keladi. Bu alohida isbotlanmagan.
+- **INP ≤ 200 ms: haqiqiy tashrifchilarda hali noma'lum.** O'lchov tayyor, natija: `php artisan vitals:report`.
+- **TBT oshgan, lekin sayt sekinlashmagan.** Pastda isboti.
+
+## TBT nega oshgan
+
+TBT faqat birinchi chizilishdan **keyingi** ishni sanaydi. Avval sahifa 1,65 s da chizilardi va JavaScript undan oldin
+ulgurardi, hisobga kirmasdi. Endi 0,6–0,8 s da chiziladi, o'sha ish hisobga tushadi.
+
+Isboti: yangi kodga faqat eski tashqi shrift havolalari qaytarildi. Chizilish yana ~1,65 s ga, TBT ham eski qiymatga
+qaytdi (maqola 52–57 ms, jadval 25–28 ms). JavaScript ishining o'zi deyarli o'zgarmagan (bosh sahifa 149 → 138 ms).
+
+## Ikkinchi bosqich
+
+Ishlatilmaydigan `axios` olib tashlandi: asosiy JavaScript 43 → 20 KB (siqilgan). 5 martadan navbatma-navbat o'lchov, mediana:
+
+| Sahifa | TBT, ms (tarqalishi) | LCP, s |
+|---|---|---|
+| Bosh sahifa | 124 (48–248) → 176 (46–187) | 0,77 → 0,77 |
+| O'yin | 136 (128–190) → 31 (26–154) | 0,77 → 0,91 |
+
+Farqlar o'lchov shovqini darajasida: regressiya ham, aniq tezlashish ham yo'q. Aniq foyda — yuklanadigan hajm.
 
 ## Nima qilindi
 

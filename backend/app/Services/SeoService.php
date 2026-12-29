@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Language;
+use App\Models\League;
+use App\Models\Team;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -37,6 +39,38 @@ class SeoService
                 'height' => 512,
             ],
             'sameAs' => array_values(array_filter(config('site.social', []))),
+        ]);
+    }
+
+    /**
+     * Jamoa. `@id` tilga bog'liq emas: besh tildagi sahifa ham, o'yin va jadval ham
+     * bitta jamoani nazarda tutayotgani shundan bilinadi.
+     *
+     * @return array<string, mixed>
+     */
+    public static function team(Team $team): array
+    {
+        return array_filter([
+            '@type' => 'SportsTeam',
+            '@id' => url('/').'/#team-'.$team->slug,
+            'name' => $team->name,
+            'url' => route('team.show', ['locale' => app()->getLocale(), 'team' => $team->slug]),
+            'logo' => $team->logo_url,
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    public static function league(League $league): array
+    {
+        return array_filter([
+            '@type' => 'SportsOrganization',
+            '@id' => url('/').'/#league-'.$league->slug,
+            'name' => $league->name,
+            // Jadvalsiz ligada bu manzil 404 beradi
+            'url' => $league->is_active && $league->has_standings
+                ? route('standings.show', ['locale' => app()->getLocale(), 'league' => $league->slug])
+                : null,
+            'logo' => $league->logo_url,
         ]);
     }
 

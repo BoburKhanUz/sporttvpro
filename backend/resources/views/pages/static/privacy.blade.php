@@ -14,7 +14,7 @@
 
         <div class="relative z-10">
             <h1 class="text-3xl md:text-4xl font-extrabold text-white mb-3 tracking-tight">{{ __('Privacy Policy') }}</h1>
-            <p class="text-slate-400 text-sm md:text-base mb-10 border-b border-slate-700/50 pb-6">{{ __('Updated') }}: <span class="text-slate-300 font-medium">{{ date('F d, Y') }}</span></p>
+            <p class="text-slate-400 text-sm md:text-base mb-10 border-b border-slate-700/50 pb-6">{{ __('Updated') }}: <span class="text-slate-300 font-medium">{{ \Illuminate\Support\Carbon::parse(config('site.legal_updated'))->isoFormat('LL') }}</span></p>
 
             <div class="space-y-8 text-slate-300 leading-relaxed text-sm md:text-base">
                 <section class="group">

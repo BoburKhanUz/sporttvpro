@@ -230,7 +230,7 @@ class SitemapController extends Controller
 
                     $xml .= "  <url>\n";
                     $xml .= '    <loc>'.htmlspecialchars($loc)."</loc>\n";
-                    $xml .= '    <lastmod>'.($news->updated_at?->toDateString() ?? $news->published_at->toDateString())."</lastmod>\n";
+                    $xml .= '    <lastmod>'.($tr->updated_at?->max($news->published_at) ?? $news->published_at)->toDateString()."</lastmod>\n";
                     $xml .= "    <changefreq>weekly</changefreq>\n";
                     $xml .= '    <priority>'.($news->is_featured ? '0.8' : '0.6')."</priority>\n";
 

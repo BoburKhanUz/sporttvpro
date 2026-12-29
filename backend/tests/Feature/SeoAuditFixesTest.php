@@ -169,7 +169,7 @@ class SeoAuditFixesTest extends TestCase
         Channel::create(['name' => 'Oqimsiz', 'slug' => 'oqimsiz', 'is_active' => true]);
         $this->channel(1);
 
-        $this->assertSame('Jadvalda Bor', $this->schemas('/uz/standings/liga')['ItemList']['itemListElement'][0]['name']);
+        $this->assertSame('Jadvalda Bor', $this->schemas('/uz/standings/liga')['ItemList']['itemListElement'][0]['item']['name']);
         $this->get('/sitemap-teams.xml')->assertSee('/uz/team/jadvalda-bor<', false)->assertDontSee('yetim-yozuv', false);
         $this->get('/sitemap-channels.xml')->assertSee('/uz/channel/kanal-1<', false)->assertDontSee('oqimsiz', false);
         $this->get('/sitemap.xml')->assertOk()->assertDontSee('lastmod', false);
@@ -321,6 +321,83 @@ class SeoAuditFixesTest extends TestCase
             $this->assertSame('fresh && $el.remove()', $rows->evaluate("string({$row}/@x-effect)"));
         }
         $this->assertSame(1, $rows->query("//*[@data-widget='live-scoreboard']//li[contains(., '4')][contains(., '3')]")->length);
+    }
+
+    /** Jamoa o'yin, jadval va o'z sahifasida bitta yozuv bo'lib tanilsin. */
+    public function test_jamoa_va_liga_hamma_sahifada_bir_xil_taniladi(): void
+    {
+        $league = League::factory()->create(['slug' => 'liga', 'sports_category_id' => $this->sport->id, 'is_active' => true, 'has_standings' => true, 'current_season' => '2026-2027']);
+        $match = $this->match(['league_id' => $league->id]);
+        foreach ([$match->homeTeam, $match->awayTeam] as $i => $team) {
+            Standing::create(['league_id' => $league->id, 'team_id' => $team->id, 'season' => '2026-2027', 'position' => $i + 1, 'played' => 1, 'won' => 1, 'drawn' => 0, 'lost' => 0, 'points' => 3]);
+        }
+        $slug = $match->homeTeam->slug;
+        $id = url('/')."/#team-{$slug}";
+
+        $this->assertSame($id, $this->schemas("/uz/match/{$match->slug}")['SportsEvent']['homeTeam']['@id']);
+        $this->assertSame(url('/uz/standings/liga'), $this->schemas("/uz/match/{$match->slug}")['SportsEvent']['superEvent']['url']);
+        $this->assertSame($id, $this->schemas("/ar/team/{$slug}")['SportsTeam']['@id']);
+        $this->assertSame(url("/ar/team/{$slug}"), $this->schemas("/ar/team/{$slug}")['SportsTeam']['url']);
+
+        $page = $this->schemas('/uz/standings/liga');
+        $table = $page['ItemList'];
+        $league = $page['SportsOrganization']['@id'];
+        $this->assertSame($id, $table['itemListElement'][0]['item']['@id']);
+        $this->assertSame($league, $table['itemListElement'][0]['item']['memberOf']['@id']);
+        $this->assertSame($league, $this->schemas("/uz/team/{$slug}")['SportsTeam']['memberOf']['@id']);
+
+        // Belgining o'zi yetmaydi: odam ham, bot ham jadvaldan jamoaga o'ta olsin
+        $this->assertSame(1, $this->xpath('/uz/standings/liga')->query("//table//a[@href='".url("/uz/team/{$slug}")."']")->length);
+    }
+
+    public function test_jadvalsiz_jamoada_liga_oylab_topilmaydi(): void
+    {
+        $team = $this->match()->homeTeam;
+
+        $this->assertArrayNotHasKey('memberOf', $this->schemas("/uz/team/{$team->slug}")['SportsTeam']);
+    }
+
+    /** Sana matn o'zgarganda yangilansin: belgi yoki kategoriya almashsa emas. */
+    public function test_maqola_sanasi_va_manbasi_rost(): void
+    {
+        $news = $this->article(1);
+        $news->update(['source_url' => 'https://manba.example/asl', 'source_name' => 'Manba']);
+        $url = "/uz/news/{$news->id}-maqola-1.html";
+
+        $this->travel(1)->days();
+        $news->update(['is_featured' => true]);
+        $this->assertSame('2026-12-27', substr($this->schemas($url)['NewsArticle']['dateModified'], 0, 10));
+
+        $news->translations()->first()->update(['content' => '<p>Tuzatilgan matn</p>']);
+        $article = $this->schemas($url)['NewsArticle'];
+        $this->assertSame('2026-12-28', substr($article['dateModified'], 0, 10));
+        $this->assertSame('SPORTTV.PRO', $article['author']['name']);
+        $this->assertSame('https://manba.example/asl', $article['isBasedOn']);
+        $this->get('/sitemap-news.xml')->assertSee('<lastmod>2026-12-28</lastmod>', false);
+    }
+
+    /** "Yangilangan: bugun" har kuni yolg'on edi. */
+    public function test_huquqiy_sahifa_sanasi_ozi_ozgarmaydi(): void
+    {
+        $before = $this->get('/uz/dmca')->assertOk()->getContent();
+        $this->travel(40)->days();
+
+        $date = fn (string $html) => preg_match('/<span class="text-slate-300 font-medium">([^<]+)</', $html, $m) ? $m[1] : null;
+        $this->assertNotNull($date($before));
+        $this->assertSame($date($before), $date($this->get('/uz/dmca')->getContent()));
+    }
+
+    /** ChatGPT qidiruvi (OAI-SearchBot), Perplexity va boshqalar to'silmasin, admin esa yopiq qolsin. */
+    public function test_robots_ai_qidiruv_botlarini_tosmaydi(): void
+    {
+        $groups = preg_split('/^User-agent:\s*/mi', $this->get('/robots.txt')->assertOk()->getContent(), -1, PREG_SPLIT_NO_EMPTY);
+
+        $this->assertCount(1, $groups);
+        $this->assertStringStartsWith("*\n", $groups[0]);
+        $this->assertDoesNotMatchRegularExpression('/^Disallow:\s*\/\s*$/mi', $groups[0]);
+        foreach (['/admin', '/api/', '/stream-proxy/'] as $path) {
+            $this->assertStringContainsString("Disallow: {$path}\n", $groups[0]);
+        }
     }
 
     /* ── Qulaylik ── */

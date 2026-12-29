@@ -56,7 +56,7 @@ Console, INP (hammasiga ommaviy domen kerak); ekran o'quvchi bilan qo'lda sinov;
 ## Ataylab qilinmagan
 
 - **npm'dagi 2 ta o'rtacha zaiflik:** faqat yig'ish vositasida, brauzerga bormaydi; `--force` dizayn vositasini buzishi mumkin.
-- **CSP:** kodda tayyor, lekin sukutda o'chiq (`CSP_ENABLED`), ya'ni sarlavha yuborilmaydi. Avval kuzatish rejimida yoqib, reklama va pleyer domenlarini yig'ish kerak; tartibi `config/security.php` da.
+- **CSP majburiy rejimda emas.** Kodda sukutda o'chiq, production `.env` namunasida kuzatuv rejimida yoqilgan. 2-bosqichgacha bu kuzatuv hech narsa yig'masdi (hisobot manzili yo'q, `https:` hammasiga ochiq edi), endi yig'adi. Majburiy qilish tartibi: `docs/LAUNCH_CHECKLIST.md`.
 - llms.txt, FAQPage, Local SEO, 301 xaritasi: sabablari audit va AI hujjatlarida.
 
 ## Hamma o'zgargan fayllar
@@ -65,17 +65,26 @@ Console, INP (hammasiga ommaviy domen kerak); ekran o'quvchi bilan qo'lda sinov;
        CLAUDE.md
        backend/.env.example
        backend/.env.production.example
+       backend/app/Console/Commands/CleanupAnalytics.php
+yangi  backend/app/Console/Commands/CspReportCommand.php
+yangi  backend/app/Console/Commands/VitalsReportCommand.php
+yangi  backend/app/Http/Controllers/Api/BrowserReportController.php
        backend/app/Http/Controllers/CategoryController.php
        backend/app/Http/Controllers/ChannelController.php
        backend/app/Http/Controllers/LiveController.php
        backend/app/Http/Controllers/MatchController.php
        backend/app/Http/Controllers/NewsController.php
        backend/app/Http/Controllers/SitemapController.php
+       backend/app/Http/Controllers/TeamController.php
+       backend/app/Http/Middleware/SecurityHeaders.php
        backend/app/Services/Live/LiveScoreboard.php
        backend/app/Services/SeoService.php
 yangi  backend/app/Support/LogoUrl.php
        backend/composer.lock
+       backend/config/security.php
        backend/config/services.php
+       backend/config/site.php
+yangi  backend/database/migrations/2026_12_29_000001_create_browser_report_tables.php
        backend/lang/ar.json
        backend/lang/en.json
        backend/lang/es.json
@@ -88,7 +97,10 @@ yangi  backend/public/images/apple-touch-icon.png
 yangi  backend/public/images/icon.svg
 yangi  backend/public/images/logo-512.png
        backend/resources/css/app.css
+       backend/resources/js/app.js
+o'chdi backend/resources/js/bootstrap.js
        backend/resources/js/live-scoreboard.js
+yangi  backend/resources/js/vitals.js
 yangi  backend/resources/views/components/analytics.blade.php
 yangi  backend/resources/views/components/breadcrumbs.blade.php
        backend/resources/views/components/footer.blade.php
@@ -120,17 +132,27 @@ yangi  backend/resources/views/components/logo.blade.php
        backend/resources/views/pages/standings/index.blade.php
        backend/resources/views/pages/standings/show.blade.php
        backend/resources/views/pages/static/contact.blade.php
+       backend/resources/views/pages/static/dmca.blade.php
        backend/resources/views/pages/static/help.blade.php
+       backend/resources/views/pages/static/privacy.blade.php
+       backend/resources/views/pages/static/terms.blade.php
        backend/resources/views/pages/team/show.blade.php
        backend/resources/views/vendor/pagination/tailwind.blade.php
+       backend/routes/api.php
+yangi  backend/tests/Feature/BrowserReportsTest.php
        backend/tests/Feature/HomePageLayoutTest.php
        backend/tests/Feature/LogoAndTeamIdentityTest.php
 yangi  backend/tests/Feature/SeoAuditFixesTest.php
        docker/nginx/default.conf
+       docs/ARCHITECTURE.md
+yangi  docs/CONTENT_RIGHTS.md
+       docs/DEPLOYMENT.md
+yangi  docs/LAUNCH_CHECKLIST.md
+yangi  docs/seo/AI_SEARCH_AUDIT.md
 yangi  docs/seo/AI_SEARCH_OPTIMIZATION.md
+yangi  docs/seo/HISOBOT.md
 yangi  docs/seo/IMPLEMENTATION_REPORT.md
 yangi  docs/seo/PERFORMANCE_REPORT.md
 yangi  docs/seo/SEO_IMPLEMENTATION.md
 yangi  docs/seo/WEBSITE_AUDIT.md
-yangi  docs/seo/HISOBOT.md
 ```

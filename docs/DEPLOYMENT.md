@@ -168,6 +168,8 @@ Cloudflare panelida:
 
 ## 5. Deploy'dan keyingi tekshirish ro'yxati
 
+Qidiruv tizimlari, previewlar va kuzatuv: [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).
+
 ```bash
 # 1) Health endpoint (bootstrap/app.php: health: '/up')
 curl -I https://sporttv.pro/up                    # 200 kutiladi

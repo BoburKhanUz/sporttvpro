@@ -173,7 +173,8 @@ class NewsController extends Controller
             $tr->meta_description ?? ($tr->excerpt ?? ''),
             $news->image_url,
             $news->published_at?->toIso8601String(),
-            $news->updated_at?->toIso8601String(),
+            // Shu tildagi MATN qachon o'zgargani: kategoriya yoki belgini almashtirish yangilash emas
+            $tr->updated_at?->max($news->published_at)->toIso8601String(),
             'SPORTTV.PRO',
             $news->category?->name,
             $news->tags->pluck('name')->toArray(),

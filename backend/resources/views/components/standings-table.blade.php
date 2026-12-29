@@ -167,7 +167,13 @@
                                         <i class="fa-solid fa-shield text-slate-700 text-[8px]"></i>
                                     </div>
                                     @endif
+                                    @if($team?->slug)
+                                    <a href="{{ route('team.show', ['locale' => app()->getLocale(), 'team' => $team->slug]) }}" class="min-w-0 text-white hover:text-red-400 transition-colors">
+                                        <span class="block text-sm font-medium truncate max-w-[9rem] sm:max-w-none">{{ $teamName }}</span>
+                                    </a>
+                                    @else
                                     <span class="text-sm font-medium text-white truncate max-w-[9rem] sm:max-w-none">{{ $teamName }}</span>
+                                    @endif
                                 </div>
                             </td>
 

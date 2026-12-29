@@ -1,20 +1,11 @@
 @extends('layouts.app')
 
 @push('head')
-<script type="application/ld+json">
-{
-    "@@context": "https://schema.org",
-    "@@type": "SportsTeam",
-    "name": {!! Js::encode($team->name) !!},
-    @if($team->logo_url)
-    "logo": {!! Js::encode($team->logo_url) !!},
-    @endif
-    @if($team->sport)
-    "sport": {!! Js::encode($team->sport->name) !!},
-    @endif
-    "url": "{{ url()->current() }}"
-}
-</script>
+<script type="application/ld+json">{!! Js::encode(['@@context' => 'https://schema.org'] + array_filter(\App\Services\SeoService::team($team) + [
+    'sport' => $team->sport?->name,
+    // Faqat jadvalda haqiqatan bor bo'lsa
+    'memberOf' => $standingsLeague ? \App\Services\SeoService::league($standingsLeague) : null,
+])) !!}</script>
 @endpush
 
 @section('content')

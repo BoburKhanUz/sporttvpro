@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ app()->getLocale() }}" dir="{{ $currentDirection ?? 'ltr' }}">
+<html lang="{{ app()->getLocale() }}" dir="{{ $currentDirection ?? 'ltr' }}" data-page="{{ request()->route()?->getName() }}" data-vitals="{{ config('services.analytics.vitals_sample') }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

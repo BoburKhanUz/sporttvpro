@@ -7,6 +7,7 @@
     $seasonList = collect($seasons ?? [])->filter()->values();
 
     // JSON-LD uchun barcha guruhlarni tekis ro'yxatga yig'amiz.
+    $ldLeague = \App\Services\SeoService::league($league);
     $ldItems = [];
     $ldIndex = 1;
     foreach (($groups ?? collect()) as $ldRows) {
@@ -18,7 +19,7 @@
             $ldItems[] = [
                 '@type' => 'ListItem',
                 'position' => $ldIndex++,
-                'name' => $ldTeam->display_name ?: $ldTeam->name,
+                'item' => \App\Services\SeoService::team($ldTeam) + ['memberOf' => ['@id' => $ldLeague['@id']]],
             ];
         }
     }
@@ -29,6 +30,7 @@
      tegidan chiqib keta olmaydi (JSON o'zi haqiqiy bo'lib qolaveradi). --}}
 @if(! empty($ldItems))
 @push('head')
+<script type="application/ld+json">{!! Js::encode(['@@context' => 'https://schema.org'] + $ldLeague) !!}</script>
 <script type="application/ld+json">
 {!! json_encode([
     '@@context' => 'https://schema.org',

@@ -12,9 +12,12 @@
     // O'lchamsiz: rasm tashqi manbadan, 1200x630 deb yozish yolg'on edi
     'image' => $news->image_url,
     'datePublished' => $news->published_at?->toIso8601String(),
-    'dateModified' => $news->updated_at?->toIso8601String(),
-    'author' => ['@id' => url('/').'/#organization'],
+    'dateModified' => $seo['articleModifiedTime'],
+    // Nomi bilan: @id ni ochmaydigan tizim ham muallifni ko'rsin
+    'author' => ['@type' => 'Organization', '@id' => url('/').'/#organization', 'name' => 'SPORTTV.PRO', 'url' => url('/')],
     'publisher' => \App\Services\SeoService::organization(),
+    // Tarjima ekanini yashirmaymiz: asl maqola manzili
+    'isBasedOn' => $news->source_url,
     'articleSection' => $news->category?->name,
 ])) !!}</script>
 @endpush

@@ -17,7 +17,8 @@
 |            "Report only" CSP buzilishlarini yig'ing.
 |   3-qadam: Yetishmayotgan domenlarni quyidagi CSP_EXTRA_* env'lari orqali
 |            yoki shu fayldagi massivlarga qo'shing.
-|   4-qadam: Konsol toza bo'lganidan keyingina CSP_REPORT_ONLY=false qiling.
+|   4-qadam: `php artisan csp:report` da yangi manba chiqmay qolgach
+|            CSP_REPORT_ONLY=false, so'ng CSP_STRICT=true qiling.
 |            Shundan keyin siyosat majburiy bo'ladi va buzilgan resurslar
 |            bloklanadi.
 |
@@ -57,8 +58,17 @@ return [
     // false -> Content-Security-Policy (majburiy, buzilgan resurs bloklanadi)
     'csp_report_only' => env('CSP_REPORT_ONLY', true),
 
-    // Ixtiyoriy: buzilish hisobotlari yuboriladigan URL (report-uri direktivasi).
-    'csp_report_uri' => env('CSP_REPORT_URI'),
+    // Hisobotlar shu yerga keladi, ko'rish: `php artisan csp:report`
+    'csp_report_uri' => env('CSP_REPORT_URI', '/api/csp-report'),
+
+    /*
+    | Quyidagi direktivalarda ochiq `https:` bor, ya'ni kuzatuv rejimi hech qanday
+    | tashqi domenni XABAR QILMASDI. Qattiq rejim `https:` ni shulardan olib tashlaydi:
+    | kuzatuvda doim, majburiy rejimda esa faqat CSP_STRICT=true bo'lsa — avval
+    | yig'ilgan domenlar CSP_EXTRA_* ga yozilishi kerak, aks holda reklama to'siladi.
+    */
+    'csp_strict' => env('CSP_STRICT', false),
+    'csp_strict_directives' => ['script-src', 'style-src', 'font-src', 'frame-src'],
 
     /*
     |--------------------------------------------------------------------------
@@ -118,6 +128,7 @@ return [
             // Alpine.js x-data/x-on ifodalarini eval qiladi — shartsiz kerak.
             "'unsafe-eval'",
             'https:',
+            'https://www.googletagmanager.com', // components/analytics
         ], $cspExtra('CSP_EXTRA_SCRIPT_SRC')),
 
         'style-src' => array_merge([
@@ -161,6 +172,8 @@ return [
         'frame-src' => array_merge([
             "'self'",
             'https:',
+            'https://www.youtube.com', // o'yin sahifasidagi rasmiy efir
+            'https://www.googletagmanager.com',
         ], $cspExtra('CSP_EXTRA_FRAME_SRC')),
 
         'worker-src' => ["'self'", 'blob:'],

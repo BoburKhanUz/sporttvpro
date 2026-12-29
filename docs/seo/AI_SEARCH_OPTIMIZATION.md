@@ -1,5 +1,7 @@
 # AI qidiruv (ChatGPT, Gemini, Perplexity, Google AI)
 
+Botlar bo'yicha to'liq tekshiruv: [AI_SEARCH_AUDIT.md](AI_SEARCH_AUDIT.md).
+
 Alohida "AI uchun" kontent yaratilmagan. AI tizimlar saytni oddiy qidiruv botlari kabi
 o'qiydi, shuning uchun foyda aniq, ochiq va rost ma'lumotdan keladi.
 

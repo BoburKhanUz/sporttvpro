@@ -67,6 +67,8 @@ php artisan stream:health-check                 # barcha faol HLS manifestlarini
 php artisan stream:health-check --channel=<id>
 php artisan analytics:aggregate                 # xom analitika hodisalarini agregatsiya qiladi
 php artisan analytics:cleanup --days=30         # eski analitika ma'lumotini tozalaydi
+php artisan vitals:report                       # haqiqiy tashrifchilardagi LCP/INP/CLS (p75)
+php artisan csp:report                          # CSP kuzatuvi yig'gan tashqi domenlar
 
 # Yangiliklar
 php artisan news:parse                          # RSS manbalardan news_imports ga
@@ -427,10 +429,11 @@ render qiladi. Sitemaplar tur bo'yicha bo'lingan: `sitemap-pages.xml`,
 `sitemap-channels.xml`, `sitemap-matches.xml`, `sitemap-news.xml`,
 `sitemap-standings.xml`.
 
-Batafsil: `docs/seo/SEO_IMPLEMENTATION.md`. Uchta qoida:
+Batafsil: `docs/seo/SEO_IMPLEMENTATION.md`. To'rtta qoida:
 - `page`/`date` kabi sahifani ajratadigan parametr `meta(query: …)` ga, bo'sh sahifa
   `meta(noindex: …)` ga beriladi.
 - JSON-LD'da faqat bazada bor narsa; Blade'da `'@@context'` yozing (`@context` — Laravel buyrug'i).
+- Jamoa va liga JSON-LD'da faqat `SeoService::team()` / `league()` orqali: `@id` hamma sahifada bir xil bo'lsin.
 - Jamoa logosi `<x-logo :src :size>` orqali: ESPN rasmi 500px, jadvalda esa 20px kerak.
 
 ### Frontend stack

@@ -17,9 +17,13 @@
     },
     'sport' => $match->sport?->name,
     'location' => $match->venue ? ['@type' => 'Place', 'name' => $match->venue, 'address' => $match->venue] : null,
-    'homeTeam' => ['@type' => 'SportsTeam', 'name' => $match->displayHomeTeam()],
-    'awayTeam' => ['@type' => 'SportsTeam', 'name' => $match->displayAwayTeam()],
-    'superEvent' => $match->displayLeague() ? ['@type' => 'SportsEvent', 'name' => $match->displayLeague()] : null,
+    'homeTeam' => $match->homeTeam ? \App\Services\SeoService::team($match->homeTeam) : ['@type' => 'SportsTeam', 'name' => $match->displayHomeTeam()],
+    'awayTeam' => $match->awayTeam ? \App\Services\SeoService::team($match->awayTeam) : ['@type' => 'SportsTeam', 'name' => $match->displayAwayTeam()],
+    'superEvent' => $match->displayLeague() ? array_filter([
+        '@type' => 'SportsEvent',
+        'name' => $match->displayLeague(),
+        'url' => \App\Services\SeoService::league($match->getRelationValue('league'))['url'] ?? null,
+    ]) : null,
 ])) !!}</script>
 
 @if($miniStandings)
