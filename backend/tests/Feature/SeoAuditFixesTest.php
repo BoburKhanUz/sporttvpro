@@ -402,6 +402,21 @@ class SeoAuditFixesTest extends TestCase
 
     /* ── Qulaylik ── */
 
+    /** Yopishqoq blokdan keyin yana blok bo'lsa, aylantirganda ular ustma-ust tushadi. */
+    public function test_yon_ustunda_yopishqoq_blok_boshqasini_yopmaydi(): void
+    {
+        $this->channel(1);
+        $this->channel(2);
+        $news = $this->article(1);
+        $this->article(2);
+
+        foreach (['/uz/channel/kanal-1', "/uz/news/{$news->id}-maqola-1.html"] as $url) {
+            $page = $this->xpath($url);
+            $this->assertGreaterThan(0, $page->query('//main//aside/*')->length, $url);
+            $this->assertSame(0, $page->query("//main//aside//*[contains(@class, 'sticky')]/following-sibling::*")->length, $url);
+        }
+    }
+
     public function test_sarlavhalar_pogona_sakramaydi(): void
     {
         $this->channel(1);

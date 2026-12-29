@@ -111,7 +111,7 @@
             <x-ad slot="sidebar_ad" class="flex justify-center" />
 
             {{-- Channel Info Card --}}
-            <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 sticky top-20">
+            <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
                 <h2 class="font-bold text-sm uppercase tracking-wide text-slate-400 mb-4">
                     <i class="fa-solid fa-tv mr-1.5"></i> {{ __('Channel Info') }}
                 </h2>
