@@ -36,28 +36,7 @@ class NewsController extends Controller
 
     public function store(Request $request)
     {
-        $request->merge([
-            'is_featured' => $request->boolean('is_featured'),
-        ]);
-
-        $validated = $request->validate([
-            'news_category_id' => 'nullable|exists:news_categories,id',
-            'sports_category_id' => 'nullable|exists:sports_categories,id',
-            'source_name' => 'nullable|string|max:255',
-            'source_url' => 'nullable|url|max:2048',
-            'status' => 'required|in:draft,ready,published,archived',
-            'is_featured' => 'boolean',
-            'image' => 'nullable|image|max:5120',
-            'published_at' => 'nullable|date',
-            'tags_string' => 'nullable|string|max:2000',
-            'translations' => 'required|array|min:1',
-            'translations.*.language_id' => 'required|exists:languages,id',
-            'translations.*.title' => 'required|string|max:255',
-            'translations.*.excerpt' => 'nullable|string',
-            'translations.*.content' => 'required|string',
-            'translations.*.meta_title' => 'nullable|string|max:255',
-            'translations.*.meta_description' => 'nullable|string|max:500',
-        ]);
+        $validated = $this->validated($request);
 
         $newsData = collect($validated)->only([
             'news_category_id', 'sports_category_id', 'source_name',
@@ -111,28 +90,7 @@ class NewsController extends Controller
 
     public function update(Request $request, News $news)
     {
-        $request->merge([
-            'is_featured' => $request->boolean('is_featured'),
-        ]);
-
-        $validated = $request->validate([
-            'news_category_id' => 'nullable|exists:news_categories,id',
-            'sports_category_id' => 'nullable|exists:sports_categories,id',
-            'source_name' => 'nullable|string|max:255',
-            'source_url' => 'nullable|url|max:2048',
-            'status' => 'required|in:draft,ready,published,archived',
-            'is_featured' => 'boolean',
-            'image' => 'nullable|image|max:5120',
-            'published_at' => 'nullable|date',
-            'tags_string' => 'nullable|string|max:2000',
-            'translations' => 'required|array|min:1',
-            'translations.*.language_id' => 'required|exists:languages,id',
-            'translations.*.title' => 'required|string|max:255',
-            'translations.*.excerpt' => 'nullable|string',
-            'translations.*.content' => 'required|string',
-            'translations.*.meta_title' => 'nullable|string|max:255',
-            'translations.*.meta_description' => 'nullable|string|max:500',
-        ]);
+        $validated = $this->validated($request);
 
         $newsData = collect($validated)->only([
             'news_category_id', 'sports_category_id', 'source_name',
@@ -204,6 +162,45 @@ class NewsController extends Controller
 
         return redirect()->route('admin.news.index')
             ->with('success', 'News deleted successfully.');
+    }
+
+    /** @return array<string, mixed> */
+    private function validated(Request $request): array
+    {
+        // Bo'sh til tashlab ketiladi: aks holda har maqolani 5 tilda birdan yozish shart
+        // edi. Kalitlar saqlanadi — xato formadagi o'z tabiga tushsin.
+        $request->merge([
+            'is_featured' => $request->boolean('is_featured'),
+            'translations' => array_filter((array) $request->input('translations'), fn ($tr) => is_array($tr)
+                && collect($tr)->except('language_id')->contains(fn ($value) => filled($value))),
+        ]);
+
+        $names = Language::pluck('name', 'id');
+        $attributes = [];
+        foreach ($request->input('translations') as $i => $tr) {
+            foreach (['title' => 'Title', 'excerpt' => 'Excerpt', 'content' => 'Content', 'meta_title' => 'Meta Title', 'meta_description' => 'Meta Description'] as $field => $label) {
+                $attributes["translations.{$i}.{$field}"] = $names->get($tr['language_id'] ?? null, '?').': '.__($label);
+            }
+        }
+
+        return $request->validate([
+            'news_category_id' => 'nullable|exists:news_categories,id',
+            'sports_category_id' => 'nullable|exists:sports_categories,id',
+            'source_name' => 'nullable|string|max:255',
+            'source_url' => 'nullable|url|max:2048',
+            'status' => 'required|in:draft,ready,published,archived',
+            'is_featured' => 'boolean',
+            'image' => 'nullable|image|max:5120',
+            'published_at' => 'nullable|date',
+            'tags_string' => 'nullable|string|max:2000',
+            'translations' => 'required|array|min:1',
+            'translations.*.language_id' => 'required|distinct|exists:languages,id',
+            'translations.*.title' => 'required|string|max:255',
+            'translations.*.excerpt' => 'nullable|string',
+            'translations.*.content' => 'required|string',
+            'translations.*.meta_title' => 'nullable|string|max:255',
+            'translations.*.meta_description' => 'nullable|string|max:500',
+        ], attributes: $attributes);
     }
 
     /**

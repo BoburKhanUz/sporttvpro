@@ -63,7 +63,7 @@
                 <textarea name="description" rows="3" class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-red-500">{{ old('description') }}</textarea>
             </div>
         </div>
-        <div class="grid grid-cols-3 gap-4 mt-5 pt-5 border-t border-slate-800">
+        <div class="grid sm:grid-cols-3 gap-4 mt-5 pt-5 border-t border-slate-800">
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Priority') }}</label>
                 <input type="number" name="priority" value="{{ old('priority', 0) }}" min="0" class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-red-500">

@@ -41,7 +41,8 @@ class LanguageController extends Controller
             'name' => 'required|string|max:100',
             'native_name' => 'nullable|string|max:100',
             'direction' => 'required|in:ltr,rtl',
-            'status' => 'boolean',
+            // Nofaol asosiy til bo'lsa sayt o'zini o'ziga cheksiz yo'naltiradi
+            'status' => ['boolean', 'accepted_if:is_default,true'],
             'is_default' => 'boolean',
         ]);
 
@@ -76,8 +77,9 @@ class LanguageController extends Controller
             'name' => 'required|string|max:100',
             'native_name' => 'nullable|string|max:100',
             'direction' => 'required|in:ltr,rtl',
-            'status' => 'boolean',
-            'is_default' => 'boolean',
+            'status' => ['boolean', 'accepted_if:is_default,true'],
+            // Belgini olib tashlab bo'lmaydi: asosiy tilsiz qolmaslik uchun boshqa til asosiy qilinadi
+            'is_default' => ['boolean', Rule::when($language->is_default, 'accepted')],
         ]);
 
         if (! empty($validated['is_default'])) {

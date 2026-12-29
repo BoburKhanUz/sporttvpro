@@ -7,8 +7,8 @@ return [
     | Default Country Code
     |--------------------------------------------------------------------------
     |
-    | When GeoIP detection fails (service down, local IP, etc.), this country
-    | code will be used as the default. Set to your primary audience.
+    | Faqat lokal/xususiy IP uchun (ishlab chiqishda reklamani ko'rish). Davlati
+    | aniqlanmagan haqiqiy tashrifchiga "hamma davlat" va zaxira reklamasi chiqadi.
     |
     */
     'default_country' => env('ADS_DEFAULT_COUNTRY', 'UZ'),
@@ -21,8 +21,10 @@ return [
     | Priority order for detecting visitor country:
     |
     | 1. "header"   — CF-IPCountry (CloudFlare) or X-Country-Code (Nginx/CDN)
-    | 2. "maxmind"  — MaxMind GeoLite2 local database (fast, no HTTP calls)
-    | 3. "api"      — ip-api.com free API (last resort, has rate limits)
+    | 2. "maxmind"  — MaxMind GeoLite2 local database (fast, no HTTP calls).
+    |                 `geoip2/geoip2` paketi va .mmdb fayl O'RNATILMAGAN — bu qadam hozir ishlamaydi.
+    | 3. "api"      — ip-api.com bepul API: daqiqasiga 45 so'rov, tijoriy foydalanish
+    |                 taqiqlangan. Ko'p davlatli saytda Cloudflare'ga tayaning.
     |
     | All methods are tried in order. If one fails, next is tried automatically.
     |
@@ -37,7 +39,6 @@ return [
         ],
 
         // MaxMind GeoLite2 database path (download from maxmind.com — free)
-        // Run: php artisan ads:update-geoip to download automatically
         'maxmind_db' => env('MAXMIND_DB_PATH', storage_path('app/geoip/GeoLite2-Country.mmdb')),
 
         // External API fallback

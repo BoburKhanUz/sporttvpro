@@ -196,7 +196,7 @@
             <p class="text-xs text-slate-500">Barcha reklama kodlari ham o'chiriladi</p>
         </div>
         <form action="{{ route('admin.ads.destroy', $adNetwork) }}" method="POST"
-              onsubmit="return confirm('{{ $adNetwork->name }} tarmoqini o\'chirishni tasdiqlaysizmi?')">
+              onsubmit="return confirm({{ Js::from($adNetwork->name." tarmog'ini o'chirishni tasdiqlaysizmi?") }})">
             @csrf @method('DELETE')
             <button type="submit" class="px-4 py-2 bg-red-600/10 text-red-400 hover:bg-red-600/20 text-sm rounded-lg transition-colors">
                 <i class="fa-solid fa-trash mr-1"></i> O'chirish

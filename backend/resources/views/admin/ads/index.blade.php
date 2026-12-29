@@ -26,6 +26,14 @@
     </div>
 </div>
 
+@unless($geoHeader)
+<div class="bg-amber-500/10 border border-amber-500/30 rounded-xl px-5 py-4 mb-6 text-sm text-slate-300" data-widget="geo-warning">
+    <p class="font-semibold text-amber-400 mb-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Cloudflare davlat sarlavhasi kelmayapti</p>
+    <p>Tashrifchi davlati bepul ip-api.com orqali aniqlanadi: daqiqasiga 45 ta yangi tashrifchi, tijoriy saytga ruxsat yo'q.
+        Aniqlanmaganlarga faqat "Hammasi" va zaxira reklamasi chiqadi. Kompyuterda (localhost) bu ogohlantirish normal holat.</p>
+</div>
+@endunless
+
 @if($networks->isEmpty())
 <div class="bg-slate-900 border border-slate-800 rounded-2xl py-16 text-center">
     <i class="fa-solid fa-ad text-5xl text-slate-700 mb-4"></i>
@@ -36,7 +44,7 @@
     </a>
 </div>
 @else
-<div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+<div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
     <table class="w-full text-sm">
         <thead class="bg-slate-800/50">
             <tr>
@@ -91,6 +99,11 @@
                     @else
                         <span class="text-slate-600">Doimo</span>
                     @endif
+                    @if($network->ends_at?->isPast())
+                        <p class="text-red-400">Muddati tugagan</p>
+                    @elseif($network->starts_at?->isFuture())
+                        <p class="text-amber-400">Hali boshlanmagan</p>
+                    @endif
                 </td>
                 <td class="px-6 py-4">
                     <form action="{{ route('admin.ads.toggle', $network) }}" method="POST" class="inline">
@@ -124,6 +137,37 @@
 
 <div class="mt-4">
     {{ $networks->links() }}
+</div>
+
+{{-- Saytda ishlaydigan qoidaning o'zi hisoblaydi (AdService::pick) --}}
+<div class="mt-8 bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto" data-widget="ad-coverage">
+    <div class="px-6 py-4 border-b border-slate-800">
+        <h3 class="font-semibold">Hozir qaysi davlatda nima chiqadi</h3>
+        <p class="text-xs text-slate-400 mt-1">
+            <span class="text-emerald-400">Yashil</span> — shu davlat uchun, <span class="text-blue-400">ko'k</span> — hamma davlat uchun,
+            <span class="text-amber-400">sariq</span> — zaxira, <span class="text-slate-500">—</span> reklama yo'q
+        </p>
+    </div>
+    <table class="w-full text-sm">
+        <thead class="bg-slate-800/50">
+            <tr>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-slate-400">Davlat</th>
+                @foreach($slots as $slot)
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-400 whitespace-nowrap">{{ $slot->name }}</th>
+                @endforeach
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800">
+            @foreach($rows as $country => $cells)
+            <tr>
+                <td class="px-6 py-3 font-mono whitespace-nowrap">{{ $country === '*' ? 'Boshqa davlatlar' : $country }}</td>
+                @foreach($cells as $cell)
+                <td class="px-4 py-3 whitespace-nowrap {{ ['country' => 'text-emerald-400', 'global' => 'text-blue-400', 'fallback' => 'text-amber-400'][$cell['tier'] ?? ''] ?? 'text-slate-600' }}">{{ $cell ? $cell['network']->name : '—' }}</td>
+                @endforeach
+            </tr>
+            @endforeach
+        </tbody>
+    </table>
 </div>
 @endif
 

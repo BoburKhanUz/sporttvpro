@@ -3,10 +3,11 @@
 namespace App\Services;
 
 use App\Models\AdNetwork;
-use App\Models\AdPlacement;
 use App\Models\AdSlot;
+use App\Support\CountryCodes;
 use GeoIp2\Database\Reader;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -63,118 +64,74 @@ class AdService
 
     protected function resolveAd(string $slotKey, ?string $cc): ?string
     {
+        return $this->previewAdForSlot($slotKey, $cc)['ad_code'] ?? null;
+    }
+
+    /**
+     * Slot + davlat uchun qaysi reklama chiqadi (keshsiz).
+     *
+     * Sayt ham, admin panel ham SHU yo'ldan foydalanadi: tanlash qoidasi ikki joyda
+     * yozilsa, panel bir reklamani ko'rsatib, saytda boshqasi chiqishi mumkin edi.
+     */
+    public function previewAdForSlot(string $slotKey, ?string $countryCode): ?array
+    {
         $slot = AdSlot::active()->where('key', $slotKey)->first();
 
-        if (! $slot) {
-            return null;
+        return $slot ? $this->pick($this->activeNetworks(), $slot, $countryCode ? strtoupper($countryCode) : null) : null;
+    }
+
+    /**
+     * Har davlatda har slotga nima chiqishi — admin bo'sh qolgan joyni ko'rsin.
+     *
+     * @return array{slots: Collection<int, AdSlot>, rows: array<string, array<string, ?array>>} qator kaliti — davlat kodi, `*` — qolgan davlatlar
+     */
+    public function coverage(): array
+    {
+        $slots = AdSlot::active()->orderBy('sort_order')->get();
+        $networks = $this->activeNetworks();
+        $countries = $networks->pluck('country_codes')->flatten()->filter()->unique()->sort()->values();
+
+        $rows = [];
+        foreach ([...$countries, '*'] as $country) {
+            foreach ($slots as $slot) {
+                $rows[$country][$slot->key] = $this->pick($networks, $slot, $country === '*' ? null : $country);
+            }
         }
 
-        // Get all active networks with placements for this slot eager-loaded
-        $networks = AdNetwork::active()
-            ->with(['placements' => fn ($q) => $q->where('ad_slot_id', $slot->id)->where('is_active', true)])
+        return compact('slots', 'rows');
+    }
+
+    /** @return Collection<int, AdNetwork> */
+    protected function activeNetworks(): Collection
+    {
+        return AdNetwork::active()
+            ->with(['placements' => fn ($q) => $q->where('is_active', true)])
             ->orderByDesc('priority')
+            // Teng ustuvorlikda Postgres tartibni kafolatlamaydi: reklama o'zidan-o'zi almashib turardi.
+            ->orderBy('id')
             ->get();
-
-        // 1. Country-specific match
-        if ($cc) {
-            foreach ($networks as $network) {
-                if (! empty($network->country_codes) && in_array($cc, $network->country_codes, true)) {
-                    $placement = $network->placements->first();
-                    if ($placement) {
-                        return $placement->ad_code;
-                    }
-                }
-            }
-        }
-
-        // 2. Global networks (country_codes = null, not fallback)
-        foreach ($networks as $network) {
-            if (empty($network->country_codes) && ! $network->is_fallback) {
-                $placement = $network->placements->first();
-                if ($placement) {
-                    return $placement->ad_code;
-                }
-            }
-        }
-
-        // 3. Fallback networks
-        foreach ($networks as $network) {
-            if ($network->is_fallback) {
-                $placement = $network->placements->first();
-                if ($placement) {
-                    return $placement->ad_code;
-                }
-            }
-        }
-
-        return null;
     }
 
     /**
-     * Get active placement for network+slot.
+     * Ustuvorlik: shu davlat → hamma davlat → zaxira.
+     *
+     * @param  Collection<int, AdNetwork>  $networks
      */
-    protected function getPlacement(AdNetwork $network, AdSlot $slot): ?AdPlacement
+    protected function pick(Collection $networks, AdSlot $slot, ?string $cc): ?array
     {
-        return AdPlacement::where('ad_network_id', $network->id)
-            ->where('ad_slot_id', $slot->id)
-            ->where('is_active', true)
-            ->first();
-    }
+        $tiers = [
+            'country' => fn (AdNetwork $n) => $cc !== null && in_array($cc, $n->country_codes ?? [], true),
+            'global' => fn (AdNetwork $n) => empty($n->country_codes) && ! $n->is_fallback,
+            'fallback' => fn (AdNetwork $n) => $n->is_fallback,
+        ];
 
-    /**
-     * Preview: which ad would show for slot+country (no cache).
-     */
-    public function previewAdForSlot(string $slotKey, string $countryCode): ?array
-    {
-        $slot = AdSlot::active()->where('key', $slotKey)->first();
-        if (! $slot) {
-            return null;
-        }
-
-        $cc = strtoupper($countryCode);
-        $networks = AdNetwork::active()->orderByDesc('priority')->get();
-
-        // Country match
-        foreach ($networks as $network) {
-            if (! empty($network->country_codes) && in_array($cc, $network->country_codes, true)) {
-                $placement = $this->getPlacement($network, $slot);
-                if ($placement) {
+        foreach ($tiers as $tier => $matches) {
+            foreach ($networks->filter($matches) as $network) {
+                if ($placement = $network->placements->firstWhere('ad_slot_id', $slot->id)) {
                     return [
                         'network' => $network,
                         'placement' => $placement,
-                        'tier' => 'country',
-                        'country' => $cc,
-                        'ad_code' => $placement->ad_code,
-                    ];
-                }
-            }
-        }
-
-        // Global
-        foreach ($networks as $network) {
-            if (empty($network->country_codes) && ! $network->is_fallback) {
-                $placement = $this->getPlacement($network, $slot);
-                if ($placement) {
-                    return [
-                        'network' => $network,
-                        'placement' => $placement,
-                        'tier' => 'global',
-                        'country' => $cc,
-                        'ad_code' => $placement->ad_code,
-                    ];
-                }
-            }
-        }
-
-        // Fallback
-        foreach ($networks as $network) {
-            if ($network->is_fallback) {
-                $placement = $this->getPlacement($network, $slot);
-                if ($placement) {
-                    return [
-                        'network' => $network,
-                        'placement' => $placement,
-                        'tier' => 'fallback',
+                        'tier' => $tier,
                         'country' => $cc,
                         'ad_code' => $placement->ad_code,
                     ];
@@ -190,32 +147,42 @@ class AdService
      * ───────────────────────────────────────────────────── */
 
     /**
-     * Detect country code from IP.
-     * 3-tier: HTTP headers → MaxMind local DB → ip-api.com
-     * Cached 24h per IP. Falls back to config default.
+     * Tashrifchi davlati: CDN sarlavhasi → MaxMind bazasi → ip-api.com.
+     *
+     * null — aniqlanmadi: faqat "hamma davlat" va zaxira reklamalari chiqadi. Ilgari
+     * bunday tashrifchi sukut davlat (UZ) deb olinardi va begona davlat reklamasini ko'rardi.
      */
     public function detectCountry(string $ip): ?string
     {
-        if (in_array($ip, ['127.0.0.1', '::1']) || $this->isPrivateIp($ip)) {
-            return config('ads.default_country', 'UZ');
+        // Sarlavha IP bo'yicha KESHLANMAYDI: u har so'rovda tayyor va aniq, keshdagi
+        // qiymat esa IP boshqa davlatga o'tganda bir sutka eskirib turardi.
+        if ($country = $this->countryFromHeaders()) {
+            return $country;
         }
 
-        $ttl = config('ads.cache.geoip', 86400);
+        if ($this->isPrivateIp($ip)) {
+            return CountryCodes::normalize(config('ads.default_country', 'UZ'));
+        }
 
-        return Cache::remember("geoip:{$ip}", $ttl, function () use ($ip) {
-            return $this->detectFromHeaders()
-                ?? $this->detectFromMaxMind($ip)
-                ?? $this->detectFromApi($ip)
-                ?? config('ads.default_country', 'UZ');
-        });
+        $key = "geoip:{$ip}";
+        $cached = Cache::get($key);
+
+        if ($cached === null) {
+            $cached = $this->detectFromMaxMind($ip) ?? $this->detectFromApi($ip) ?? '';
+
+            // Muvaffaqiyatsizlik qisqa saqlanadi: xizmat bir soniya javob bermagani
+            // uchun tashrifchi bir sutka "davlatsiz" qolmasin.
+            Cache::put($key, $cached, $cached === '' ? 300 : (int) config('ads.cache.geoip', 86400));
+        }
+
+        return CountryCodes::normalize($cached);
     }
 
-    protected function detectFromHeaders(): ?string
+    public function countryFromHeaders(): ?string
     {
         foreach (config('ads.geoip.headers', []) as $header) {
-            $value = request()->header($header);
-            if ($value && strlen($value) === 2 && $value !== 'XX') {
-                return strtoupper($value);
+            if ($country = CountryCodes::normalize(request()->header($header))) {
+                return $country;
             }
         }
 
@@ -233,7 +200,7 @@ class AdService
         try {
             $reader = new Reader($dbPath);
 
-            return strtoupper($reader->country($ip)->country->isoCode);
+            return CountryCodes::normalize($reader->country($ip)->country->isoCode);
         } catch (\Exception $e) {
             return null;
         }
@@ -252,7 +219,7 @@ class AdService
             $response = Http::timeout($timeout)->connectTimeout(1)->get($url);
 
             if ($response->successful() && $response->json('status') === 'success') {
-                return strtoupper($response->json('countryCode'));
+                return CountryCodes::normalize($response->json('countryCode'));
             }
         } catch (\Exception $e) {
             Log::debug("GeoIP API failed for {$ip}: ".$e->getMessage());

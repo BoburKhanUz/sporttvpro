@@ -9,7 +9,7 @@
 
 @section('content')
 
-<div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+<div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
     <table class="w-full text-sm">
         <thead class="bg-slate-800/50">
             <tr>
@@ -78,7 +78,7 @@
                         </a>
                         <form action="{{ route('admin.channels.destroy', $channel) }}" method="POST" class="inline">
                             @csrf @method('DELETE')
-                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs transition-colors" onclick="return confirm('{{ __('Delete this channel and all its streams?') }}')">
+                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs transition-colors" onclick="return confirm({{ Js::from(__('Delete this channel and all its streams?')) }})">
                                 <i class="fa-solid fa-trash"></i>
                             </button>
                         </form>

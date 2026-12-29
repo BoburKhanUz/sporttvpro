@@ -11,6 +11,9 @@ class Ad extends Component
 {
     public ?string $adHtml = null;
 
+    /** `$slot` Blade'da band (komponent ichi), shablonda bo'sh chiqardi. */
+    public string $slotKey;
+
     /**
      * @param  string  $slot  The ad slot key (e.g. 'header_banner', 'sidebar_top')
      * @param  string|null  $class  Extra CSS classes for the wrapper div
@@ -19,6 +22,8 @@ class Ad extends Component
         public string $slot,
         public ?string $class = null,
     ) {
+        $this->slotKey = $slot;
+
         try {
             $adService = app(AdService::class);
 

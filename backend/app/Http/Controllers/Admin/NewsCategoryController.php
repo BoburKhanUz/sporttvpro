@@ -59,6 +59,10 @@ class NewsCategoryController extends Controller
             'is_active' => 'boolean',
         ]);
 
+        if (empty($validated['slug'])) {
+            unset($validated['slug']);
+        }
+
         $newsCategory->update($validated);
 
         return redirect()->route('admin.news-categories.index')

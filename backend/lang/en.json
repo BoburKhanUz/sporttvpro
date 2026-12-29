@@ -523,5 +523,13 @@
     "Penalty missed": "Penalty missed",
     "Substitution": "Substitution",
     "Half-time": "Half-time",
-    "Second half": "Second half"
+    "Second half": "Second half",
+    "AI translation": "AI translation",
+    "Enabled": "Enabled",
+    "Not configured: key or address is missing": "Not configured: key or address is missing",
+    "Waiting": "Waiting",
+    "In progress": "In progress",
+    "Translated": "Translated",
+    "Failed": "Failed",
+    "Last translation": "Last translation"
 }

@@ -57,7 +57,8 @@ class StreamController extends Controller
 
     public function edit(Stream $stream)
     {
-        $channels = Channel::active()->orderBy('name')->get(['id', 'name']);
+        // Nofaol kanallar ham: ro'yxatda bo'lmasa brauzer birinchisini tanlab, saqlashda oqim begona kanalga o'tardi
+        $channels = Channel::orderBy('name')->get(['id', 'name']);
 
         return view('admin.streams.edit', compact('stream', 'channels'));
     }

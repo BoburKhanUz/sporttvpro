@@ -106,6 +106,14 @@ class TranslateImportsCommand extends Command
             return self::SUCCESS;
         }
 
+        if (config('translation.driver') === 'claude' && blank(config('services.anthropic.key')) && ! $this->option('dry-run')) {
+            // Kalitsiz yuborilsa har maqola 401 oladi va `failed` bo'lib qoladi —
+            // kalit qo'yilgandan keyin ham o'zi qayta tarjima qilinmasdi.
+            $this->error("ANTHROPIC_API_KEY qo'yilmagan — maqolalar 'pending' da kutib turadi.");
+
+            return self::FAILURE;
+        }
+
         if ($this->isLocal() && $this->option('batch')) {
             // Batch faqat Claude'da bor: jimgina yuborilsa "tekin" rejimda pul ketardi.
             $this->error('--batch faqat TRANSLATION_DRIVER=claude bilan ishlaydi.');

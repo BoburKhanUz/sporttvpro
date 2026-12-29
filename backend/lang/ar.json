@@ -620,5 +620,13 @@
     "Penalty missed": "ركلة جزاء ضائعة",
     "Substitution": "تبديل",
     "Half-time": "نهاية الشوط الأول",
-    "Second half": "الشوط الثاني"
+    "Second half": "الشوط الثاني",
+    "AI translation": "ترجمة الذكاء الاصطناعي",
+    "Enabled": "مفعّل",
+    "Not configured: key or address is missing": "غير مهيأ: المفتاح أو العنوان مفقود",
+    "Waiting": "قيد الانتظار",
+    "In progress": "قيد التنفيذ",
+    "Translated": "تمت الترجمة",
+    "Failed": "فشل",
+    "Last translation": "آخر ترجمة"
 }

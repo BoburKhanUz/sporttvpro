@@ -8,7 +8,7 @@
 @endsection
 
 @section('content')
-<div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+<div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
     <table class="w-full text-sm">
         <thead class="bg-slate-800/50">
             <tr>
@@ -48,7 +48,7 @@
                         <form action="{{ route('admin.streams.destroy', $stream) }}" method="POST" class="inline">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs transition-colors" onclick="return confirm('{{ __('Delete this stream?') }}')">
+                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs transition-colors" onclick="return confirm({{ Js::from(__('Delete this stream?')) }})">
                                 <i class="fa-solid fa-trash"></i>
                             </button>
                         </form>

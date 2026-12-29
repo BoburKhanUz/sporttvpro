@@ -368,8 +368,16 @@ aniqlanadi:
 2. **Global** — country code'siz va `is_fallback = false` bo'lgan `AdNetwork`
 3. **Zaxira** — `is_fallback = true` bo'lgan `AdNetwork`
 
-GeoIP aniqlash tartibi: CF-IPCountry header → MaxMind lokal DB → ip-api.com API.
-Natija har IP uchun 24 soat cache'lanadi. Slot HTML'i slot+mamlakat bo'yicha 5 daqiqa
+Tanlash qoidasi FAQAT `AdService::pick()` da: sayt ham, `/admin/ads` dagi "qaysi
+davlatda nima chiqadi" jadvali ham shuni ishlatadi. Davlat kodlari
+`App\Support\CountryCodes` orqali o'qiladi — noma'lum kod forma xatosi bo'ladi, jimgina
+tashlanmaydi (aks holda bir davlat reklamasi hamma davlatga ochilardi).
+
+GeoIP: CF-IPCountry header (har so'rovda, keshsiz) → MaxMind (paketi o'rnatilmagan) →
+ip-api.com (24 soat kesh, xato bo'lsa 5 daqiqa). Aniqlanmasa `null`: faqat global va
+zaxira chiqadi, `ads.default_country` esa FAQAT lokal IP uchun. ip-api.com tijoriy saytga
+ruxsat bermaydi va daqiqasiga 45 so'rov — production Cloudflare ortida bo'lsin.
+Slot HTML'i slot+mamlakat bo'yicha 5 daqiqa
 cache'lanadi. Reklama sozlamasini o'zgartirgandan keyin `AdService::clearCache()`.
 
 ### HLS stream proxy (`app/Http/Controllers/StreamProxyController.php`)
