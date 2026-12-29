@@ -565,6 +565,23 @@ class ClaudeTranslatorTest extends TestCase
      * Juda uzun maqola — so'rovdan OLDIN to'xtatiladi
      * ───────────────────────────────────────────── */
 
+    /** Haiku sukutda o'ylaydi (pullik token); yangi Opus esa bu parametrni 400 bilan rad etadi. */
+    public function test_oylash_faqat_haikuda_ochiriladi(): void
+    {
+        foreach (['claude-haiku-5-5' => ['type' => 'disabled'], 'claude-opus-5-6' => null] as $model => $expected) {
+            $transport = new FakeTransport($this->successResponse(array_fill_keys(['uz', 'ru'], [
+                'title' => 'Sarlavha', 'slug' => 'sarlavha', 'body' => 'Matn', 'meta_description' => 'Tavsif',
+            ])));
+            $translator = $this->translator($transport, ['model' => $model]);
+
+            $translator->translate($this->request());
+
+            $this->assertSame($expected, $transport->lastPayload()['thinking'] ?? null);
+            $batch = json_decode((string) json_encode($translator->batchRequestFor($this->request(), 'import-1')), true);
+            $this->assertSame($expected, $batch['params']['thinking'] ?? null);
+        }
+    }
+
     /** @param list<string> $languages */
     private function requestOfLength(int $length, array $languages): TranslationRequest
     {

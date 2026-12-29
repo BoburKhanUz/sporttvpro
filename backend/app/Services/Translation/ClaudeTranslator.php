@@ -17,6 +17,7 @@ use Anthropic\Messages\Message;
 use Anthropic\Messages\OutputConfig;
 use Anthropic\Messages\TextBlock;
 use Anthropic\Messages\TextBlockParam;
+use Anthropic\Messages\ThinkingConfigDisabled;
 use App\Services\Translation\Contracts\Translator;
 use App\Services\Translation\DTO\TranslatedArticle;
 use App\Services\Translation\DTO\TranslationRequest;
@@ -151,7 +152,7 @@ class ClaudeTranslator implements Translator
 
         $languages = $this->resolveLanguages($request);
 
-        $model = (string) ($this->config['model'] ?? 'claude-opus-4-8');
+        $model = (string) ($this->config['model'] ?? 'claude-haiku-5-5');
         $maxTokens = (int) ($this->config['max_tokens'] ?? 16000);
 
         $this->guardSourceLength($request, $languages, $maxTokens);
@@ -204,6 +205,7 @@ class ClaudeTranslator implements Translator
                 // system — massiv ko'rinishida, chunki oxirgi blokka kesh
                 // nuqtasi qo'yilishi kerak (oddiy stringga qo'yib bo'lmaydi).
                 system: $params['system'],
+                thinking: $params['thinking'] ?? null,
                 requestOptions: $this->requestOptions(),
             );
         } catch (RateLimitException $e) {                 // 429
@@ -348,22 +350,13 @@ class ClaudeTranslator implements Translator
         $params = $this->messageParams(
             $request,
             $languages,
-            (string) ($this->config['model'] ?? 'claude-opus-4-8'),
+            (string) ($this->config['model'] ?? 'claude-haiku-5-5'),
             $maxTokens,
         );
 
         // DIQQAT: Batch API `requestOptions` ni qabul qilmaydi (timeout va
         // retry butun batch uchun, alohida so'rov uchun emas).
-        return [
-            'custom_id' => $customId,
-            'params' => [
-                'max_tokens' => $params['max_tokens'],
-                'messages' => $params['messages'],
-                'model' => $params['model'],
-                'output_config' => $params['output_config'],
-                'system' => $params['system'],
-            ],
-        ];
+        return ['custom_id' => $customId, 'params' => $params];
     }
 
     /**
@@ -379,7 +372,7 @@ class ClaudeTranslator implements Translator
     public function parseBatchMessage(Message $message, TranslationRequest $request): TranslatedArticle
     {
         $languages = $this->resolveLanguages($request);
-        $model = (string) ($this->config['model'] ?? 'claude-opus-4-8');
+        $model = (string) ($this->config['model'] ?? 'claude-haiku-5-5');
         $maxTokens = (int) ($this->config['max_tokens'] ?? 16000);
 
         $this->guardStopReason($message, $model, $maxTokens);
@@ -407,7 +400,7 @@ class ClaudeTranslator implements Translator
      * natijasi faqat soatlardan keyin keladi.
      *
      * @param  list<string>  $languages
-     * @return array{max_tokens: int, messages: list<array{role: string, content: string}>, model: string, output_config: OutputConfig, system: list<array<string, mixed>>}
+     * @return array{max_tokens: int, messages: list<array{role: string, content: string}>, model: string, output_config: OutputConfig, system: list<array<string, mixed>>, thinking?: ThinkingConfigDisabled}
      */
     protected function messageParams(
         TranslationRequest $request,
@@ -425,6 +418,10 @@ class ClaudeTranslator implements Translator
                 format: JSONOutputFormat::with(schema: $this->buildSchema($languages)),
             ),
             'system' => $this->systemBlocks(),
+            // Haiku 5.5 sukutda javobdan oldin "o'ylaydi": bu tokenlar ham pullik va
+            // max_tokens ga kiradi, ya'ni uzun maqola kesilib qolardi. Faqat Haiku'ga
+            // yuboriladi — yangi Opus va Sonnet bu parametrni 400 bilan rad etadi.
+            ...(str_starts_with($model, 'claude-haiku') ? ['thinking' => ThinkingConfigDisabled::with()] : []),
         ];
     }
 

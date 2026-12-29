@@ -75,6 +75,7 @@ php artisan news:parse                          # RSS manbalardan news_imports g
 php artisan news:check-sources                  # barcha RSS manba URL ini tekshiradi
 php artisan news:translate                      # pending importlarni navbatga tashlaydi
 php artisan news:translate --limit=1 --sync     # bitta maqolani navbatsiz, shu yerda (sinov)
+php artisan translation:compare                 # bitta maqolani OpenRouter modellarida solishtiradi
 php artisan imports:reap                        # 'processing' da qotgan importlarni tiklaydi
 php artisan imports:reap --dry-run
 
@@ -161,6 +162,8 @@ app/Services/Translation/
 ├── DTO/TranslatedArticle.php       // til → title/slug/body/meta_description + meta
 ├── Exceptions/TranslationException.php
 ├── ClaudeTranslator.php            // anthropic-ai/sdk driveri (sukut)
+├── OpenRouterTranslator.php        // bepul model → arzon pullik; prompt va tekshiruv Claude'dan meros
+├── DailyLimit.php                  // TRANSLATION_DAILY_LIMIT — kunlik qat'iy chegara
 └── LocalTranslator.php             // TRANSLATION_DRIVER=local: Hy-MT3, o'z serverimizda
 ```
 
@@ -193,7 +196,8 @@ max_tokens, timeout, target_languages, cache_ttl, style, glossary, retry, batch)
 **Xarajat:** har bir maqola barcha faol tillarga (hozir 5 ta til, manba
 chiqarilganda 4 ta tarjima) o'girilganda Claude API'ga **haqiqiy pul** ketadi.
 Dispatcher har 10 daqiqada ishlaydi, asosiy cheklovchi —
-`TRANSLATION_DISPATCH_LIMIT`. Modelni almashtirish narxni sezilarli
+`TRANSLATION_DAILY_LIMIT` (kuniga 30). Sukut model Haiku — Opus ~50 barobar qimmat,
+daromad qoplamaydi. OpenRouter: `docs/TRANSLATION.md`, 8-bo'lim. Modelni almashtirish narxni sezilarli
 o'zgartiradi (va prompt keshini bekor qiladi). To'xtatish tugmasi:
 `TRANSLATION_ENABLED=false`.
 

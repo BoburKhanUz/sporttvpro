@@ -57,7 +57,7 @@
 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 mb-6" data-widget="ai-translation">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h3 class="font-semibold flex items-center gap-2"><i class="fa-solid fa-language text-purple-400"></i> {{ __('AI translation') }}
-            <span class="text-xs font-normal text-slate-500">{{ $translation['driver'] }}</span></h3>
+            <span class="text-xs font-normal text-slate-500 break-all">{{ $translation['driver'] }}</span></h3>
         @php [$aiColor, $aiLabel] = match($translation['state']) {
             'on' => ['bg-emerald-500/20 text-emerald-400', __('Enabled')],
             'off' => ['bg-slate-700 text-slate-300', __('Disabled')],
@@ -65,7 +65,11 @@
         }; @endphp
         <span class="px-2 py-1 rounded text-xs {{ $aiColor }}">{{ $aiLabel }}</span>
     </div>
-    <dl class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+    <dl class="grid grid-cols-2 sm:grid-cols-5 gap-4 text-sm">
+        <div>
+            <dt class="text-slate-500 text-xs">{{ __('Today') }}</dt>
+            <dd class="text-xl font-bold tabular-nums">{{ $translation['today'] }}</dd>
+        </div>
         @foreach(['pending' => __('Waiting'), 'processing' => __('In progress'), 'completed' => __('Translated'), 'failed' => __('Failed')] as $status => $label)
         <div>
             <dt class="text-slate-500 text-xs">{{ $label }}</dt>

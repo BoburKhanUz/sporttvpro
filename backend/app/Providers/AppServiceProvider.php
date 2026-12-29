@@ -13,6 +13,7 @@ use App\Observers\SitemapCacheObserver;
 use App\Services\Translation\ClaudeTranslator;
 use App\Services\Translation\Contracts\Translator;
 use App\Services\Translation\LocalTranslator;
+use App\Services\Translation\OpenRouterTranslator;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -38,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
                 client: $this->app->make(AnthropicClient::class),
                 config: (array) config('translation', []),
             ),
+            'openrouter' => new OpenRouterTranslator((array) config('translation', []), (string) config('services.openrouter.key')),
             'local' => new LocalTranslator((array) config('translation.local', [])),
             // Xato yozilgan nom jimgina Claude'ga tushib, pul ketkazmasin.
             default => throw new InvalidArgumentException('TRANSLATION_DRIVER noma\'lum: '.config('translation.driver')),

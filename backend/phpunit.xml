@@ -20,6 +20,10 @@
     <php>
         <!-- Soxta: haqiqiy kalit bor kompyuterda ham testlar pul sarflamasin -->
         <env name="ANTHROPIC_API_KEY" value="soxta-kalit" force="true"/>
+        <env name="OPENROUTER_API_KEY" value="soxta-kalit" force="true"/>
+        <env name="TRANSLATION_DRIVER" value="claude" force="true"/>
+        <!-- Chegara soatga bog'liq: uni faqat o'z testi yoqadi -->
+        <env name="TRANSLATION_DAILY_LIMIT" value="0" force="true"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
