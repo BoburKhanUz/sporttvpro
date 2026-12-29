@@ -549,11 +549,12 @@ kelsa — keyingisiga o'tiladi. Kalit rad etilsa (401) darhol to'xtaydi.
   404 beradi va pulligi ishlaydi.
 - Batch API yo'q (`--batch` rad etiladi).
 
-**Sifatni solishtirish** — bazaga yozmaydi, har model uchun vaqt va narxni chiqaradi:
+**Sifatni solishtirish** — `.env` da kaliti bor hamma model (o'z Claude kalitingiz ham),
+hamma faol til. Bazaga yozmaydi, matnlar `storage/app/translation-compare.md` ga tushadi:
 
 ```bash
-php artisan translation:compare                 # eng yangi maqola, o'zbekchaga
-php artisan translation:compare --import=12 --lang=ar --models=z-ai/glm-5.3:free,deepseek/deepseek-v4.1-flash
+php artisan translation:compare
+php artisan translation:compare --import=12 --lang=uz,ar --models=claude:claude-haiku-5-5,z-ai/glm-5.3:free
 ```
 
 **Vaqt:** `total_timeout` (285) < `job_timeout` (300) < navbat `retry_after` (360) —

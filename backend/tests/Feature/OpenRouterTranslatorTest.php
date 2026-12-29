@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Anthropic\Client as AnthropicClient;
 use App\Jobs\TranslateNewsImportJob;
 use App\Models\Language;
 use App\Models\NewsImport;
@@ -10,11 +11,16 @@ use App\Services\Translation\Contracts\Translator;
 use App\Services\Translation\DTO\TranslatedArticle;
 use App\Services\Translation\DTO\TranslationRequest;
 use App\Services\Translation\Exceptions\TranslationException;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
 use Tests\TestCase;
 
 /** Avval bepul model, ishlamasa arzoni — va kunlik chegaradan ortiq pul ketmasin. */
@@ -221,16 +227,50 @@ class OpenRouterTranslatorTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_solishtirish_buyrugi_bazaga_yozmaydi(): void
+    public function test_solishtirish_buyrugi_hamma_kalitni_sinaydi_va_bazaga_yozmaydi(): void
     {
         $import = $this->import('bir');
-        Http::fakeSequence('openrouter.ai/*')->push(['error' => ['message' => 'band']], 429)->push(self::answer(['uz']));
+        File::shouldReceive('put')->once()->withArgs(fn ($path, $text) => str_contains($text, 'Matn ru') && str_contains($text, 'XATO'));
+        Http::fakeSequence('openrouter.ai/*')->push(['error' => ['message' => 'band']], 429)->push(self::answer());
+        // Claude SDK Http::fake dan o'tmaydi: kalitsiz qoldirib, faqat tanlanishini tekshiramiz.
+        config(['services.anthropic.key' => '']);
 
-        $this->artisan('translation:compare')
-            ->expectsOutputToContain('bepul:free')->expectsOutputToContain('Matn uz')->expectsOutputToContain('$0.00210')
+        $this->artisan('translation:compare --lang=uz,ru')
+            ->expectsOutputToContain('bepul:free')->expectsOutputToContain('$0.00210')
             ->assertSuccessful();
 
         $this->assertSame('pending', $import->fresh()->status);
         $this->assertSame(0, NewsTranslation::count());
+    }
+
+    /** O'z kalitidagi Haiku OpenRouter'siz solishtiriladi. */
+    public function test_solishtirishda_togridan_togri_claude_ham_bor(): void
+    {
+        $this->import('bir');
+        File::shouldReceive('put')->once();
+        config(['services.openrouter.key' => '']);
+        $sent = [];
+        $transport = new class($sent, self::answer()['choices'][0]['message']['content']) implements ClientInterface
+        {
+            public function __construct(private array &$sent, private string $text) {}
+
+            public function sendRequest(RequestInterface $request): ResponseInterface
+            {
+                $this->sent[] = json_decode((string) $request->getBody(), true)['model'];
+
+                return new Response(200, ['content-type' => 'application/json'], (string) json_encode([
+                    'id' => 'msg_1', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-haiku-5-5',
+                    'content' => [['type' => 'text', 'text' => $this->text]], 'stop_reason' => 'end_turn', 'stop_sequence' => null,
+                    'usage' => ['input_tokens' => 7, 'output_tokens' => 9, 'cache_creation_input_tokens' => 5000, 'cache_read_input_tokens' => 0],
+                ]));
+            }
+        };
+        config(['translation.timeout' => null]);
+        $this->app->bind(AnthropicClient::class, fn () => new AnthropicClient(apiKey: 'soxta', requestOptions: ['transporter' => $transport]));
+
+        $this->artisan('translation:compare --lang=uz,ru')->expectsOutputToContain('kirish 5007 / chiqish 9 token')->assertSuccessful();
+
+        $this->assertSame(['claude-haiku-5-5'], $sent);
+        Http::assertNothingSent();
     }
 }
