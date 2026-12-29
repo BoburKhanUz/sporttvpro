@@ -17,6 +17,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
@@ -240,6 +241,45 @@ class OpenRouterTranslatorTest extends TestCase
             ->assertSuccessful();
 
         $this->assertSame('pending', $import->fresh()->status);
+        $this->assertSame(0, NewsTranslation::count());
+    }
+
+    /** Bepul limit tugasa sinov to'xtaydi, ertasi kuni esa tayyorlariga qayta pul ketmaydi. */
+    public function test_kop_maqolali_sinov_toxtab_davom_etadi(): void
+    {
+        Storage::fake();
+        config(['services.anthropic.key' => '']);
+        $ids = [];
+        foreach (range(1, 6) as $n) {
+            $ids[] = $this->import("maqola{$n}")->id;
+        }
+        NewsImport::query()->update(['source_content' => 'Arsenal won 2-1.']);
+        $good = self::answer();
+        $good['choices'][0]['message']['content'] = str_replace('Matn ru', 'Арсенал победил 2:1', json_encode(
+            json_decode($good['choices'][0]['message']['content']), JSON_UNESCAPED_UNICODE));
+        $busy = ['error' => ['message' => 'free-models-per-day']];
+        $report = '';
+        File::shouldReceive('put')->twice()->andReturnUsing(function ($path, $text) use (&$report) {
+            $report = $text;
+
+            return true;
+        });
+        Http::fakeSequence('openrouter.ai/*')->push($good)->push($good)
+            ->push($busy, 429)->push($busy, 429)->push($busy, 429)
+            ->push($good)->push($good)->push($good)->push($good);
+        $command = 'translation:compare --count=6 --lang=uz,ru --models=bepul:free';
+
+        $this->artisan($command)->expectsOutputToContain('qayta bering')->assertSuccessful();
+        Http::assertSentCount(5);
+        $this->assertStringContainsString('| 2/6 | rate_limited: 3 (to\'xtatildi) |', $report);
+
+        $this->import('keyin-kelgan');
+        $this->artisan($command)->assertSuccessful();
+
+        Http::assertSentCount(9);
+        // Uzbekcha matnda 2-1 yo'q (6 ta), ruschada 2:1 bor; sarlavhasi lotincha bo'lsa ham matni kirill.
+        $this->assertStringContainsString('| 6/6 | 0 | 0 s | $0.0126 | 6/12 | 0/12 |', $report);
+        $this->assertSame(5, substr_count($report, '# Maqola #'));
         $this->assertSame(0, NewsTranslation::count());
     }
 

@@ -557,5 +557,15 @@ php artisan translation:compare
 php artisan translation:compare --import=12 --lang=uz,ar --models=claude:claude-haiku-5-5,z-ai/glm-5.3:free
 ```
 
+Ko'p maqolada — yakuniy jadval (muvaffaqiyat, vaqt, narx, tushib qolgan hisoblar) va
+5 ta namuna. Bepul limit tugab to'xtasa, ertasi kuni o'sha buyruq davom ettiradi;
+tayyor natijalar `storage/app/private/translation-bench/` da, boshidan boshlash — shu
+papkani o'chirish:
+
+```bash
+php artisan translation:compare --count=100 --models=claude:claude-haiku-5-5
+php artisan translation:compare --count=100 --models=z-ai/glm-5.3:free
+```
+
 **Vaqt:** `total_timeout` (285) < `job_timeout` (300) < navbat `retry_after` (360) —
 buzilsa bitta maqolaga ikki marta pul ketadi.
