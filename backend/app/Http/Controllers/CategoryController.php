@@ -63,6 +63,7 @@ class CategoryController extends Controller
         $seo = $this->seoService->meta(
             __(':category — Live TV, Matches & News', ['category' => $category->name]),
             __('Watch live :category TV channels, follow match scores, and read the latest :category news on SPORTTV.PRO', ['category' => $category->name]),
+            noindex: $totalChannels + $totalMatches + $totalNews === 0,
         );
         $hreflangs = $this->seoService->hreflangsForRoute('category.show', ['category' => $category->slug]);
 

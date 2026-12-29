@@ -427,10 +427,16 @@ render qiladi. Sitemaplar tur bo'yicha bo'lingan: `sitemap-pages.xml`,
 `sitemap-channels.xml`, `sitemap-matches.xml`, `sitemap-news.xml`,
 `sitemap-standings.xml`.
 
+Batafsil: `docs/seo/SEO_IMPLEMENTATION.md`. Uchta qoida:
+- `page`/`date` kabi sahifani ajratadigan parametr `meta(query: …)` ga, bo'sh sahifa
+  `meta(noindex: …)` ga beriladi.
+- JSON-LD'da faqat bazada bor narsa; Blade'da `'@@context'` yozing (`@context` — Laravel buyrug'i).
+- Jamoa logosi `<x-logo :src :size>` orqali: ESPN rasmi 500px, jadvalda esa 20px kerak.
+
 ### Frontend stack
 Vite + Tailwind CSS v4 + Alpine.js. React/Vue YO'Q. Blade komponentlari
 `resources/views/components/` da: header, footer, ad, player, channel-card,
-news-card, language-switcher, **standings-table**. Layoutlar:
+news-card, language-switcher, **standings-table**, breadcrumbs, logo, analytics. Layoutlar:
 `layouts/app.blade.php` (ommaviy), `layouts/admin.blade.php` (admin).
 
 ### Lazy loading siyosati

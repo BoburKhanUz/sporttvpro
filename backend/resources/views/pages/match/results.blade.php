@@ -46,7 +46,7 @@
     <section class="rounded-xl bg-white/[0.02] border border-white/[0.04] overflow-hidden">
         <h2 class="flex items-center gap-2 px-4 py-2.5 bg-white/[0.02] border-b border-white/[0.04] text-xs font-bold text-slate-300">
             @if($leagueLogo)
-            <img src="{{ $leagueLogo }}" class="w-5 h-5 object-contain" alt="" loading="lazy">
+            <x-logo :src="$leagueLogo" size="20" class="w-5 h-5 object-contain" />
             @endif
             {{ $leagueName ?: __('Other') }}
         </h2>
@@ -63,14 +63,14 @@
                 <span class="flex-1 flex items-center gap-2 justify-end min-w-0">
                     <span class="text-sm truncate {{ $homeWon ? 'font-bold text-white' : 'text-slate-400' }}">{{ $match->displayHomeTeam() }}</span>
                     @if($match->home_team_logo_url)
-                    <img src="{{ $match->home_team_logo_url }}" class="w-5 h-5 object-contain flex-shrink-0" alt="" loading="lazy">
+                    <x-logo :src="$match->home_team_logo_url" size="20" class="w-5 h-5 object-contain flex-shrink-0" />
                     @endif
                 </span>
                 {{-- Hisob kelmagan tugagan o'yin ham bor (`matches:finish`) --}}
                 <span class="flex-shrink-0 min-w-14 text-center px-2 py-0.5 rounded bg-slate-800 text-sm font-bold text-white tabular-nums">{{ $match->score_display ?: '—' }}</span>
                 <span class="flex-1 flex items-center gap-2 min-w-0">
                     @if($match->away_team_logo_url)
-                    <img src="{{ $match->away_team_logo_url }}" class="w-5 h-5 object-contain flex-shrink-0" alt="" loading="lazy">
+                    <x-logo :src="$match->away_team_logo_url" size="20" class="w-5 h-5 object-contain flex-shrink-0" />
                     @endif
                     <span class="text-sm truncate {{ $awayWon ? 'font-bold text-white' : 'text-slate-400' }}">{{ $match->displayAwayTeam() }}</span>
                 </span>

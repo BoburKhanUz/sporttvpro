@@ -1,30 +1,20 @@
 @extends('layouts.app')
 
 @push('head')
-<script type="application/ld+json">
-{
-    "@@context": "https://schema.org",
-    "@@graph": [
-        {
-            "@@type": "WebSite",
-            "@@id": "{{ url('/') }}/#website",
-            "url": "{{ url('/') }}",
-            "name": "SPORTTV.PRO",
-            "description": "Live Sports Streaming & Sports News"
-        },
-        {
-            "@@type": "Organization",
-            "@@id": "{{ url('/') }}/#organization",
-            "name": "SPORTTV.PRO",
-            "url": "{{ url('/') }}",
-            "logo": {
-                "@@type": "ImageObject",
-                "url": "{{ asset('images/og-default.jpg') }}"
-            }
-        }
-    ]
-}
-</script>
+<script type="application/ld+json">{!! Js::encode([
+    '@@context' => 'https://schema.org',
+    '@graph' => [
+        [
+            '@type' => 'WebSite',
+            '@id' => url('/').'/#website',
+            'url' => url('/'),
+            'name' => 'SPORTTV.PRO',
+            'inLanguage' => app()->getLocale(),
+            'publisher' => ['@id' => url('/').'/#organization'],
+        ],
+        \App\Services\SeoService::organization(),
+    ],
+]) !!}</script>
 @endpush
 
 @section('content')
@@ -93,13 +83,13 @@
                         <div class="text-center flex-1">
                             <div class="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center mx-auto mb-3 overflow-hidden">
                                 @if($heroMatch->home_team_logo_url)
-                                <img src="{{ $heroMatch->home_team_logo_url }}" alt="{{ $heroMatch->displayHomeTeam() }}" class="w-12 h-12 md:w-14 md:h-14 object-contain">
+                                <x-logo :src="$heroMatch->home_team_logo_url" size="56" eager class="w-12 h-12 md:w-14 md:h-14 object-contain" />
                                 @else
                                 <i class="fa-solid fa-shield-halved text-2xl md:text-3xl text-blue-400/80"></i>
                                 @endif
                             </div>
-                            <h3 class="font-bold text-white text-sm md:text-base">{{ $heroMatch->displayHomeTeam() }}</h3>
-                            <span class="text-[10px] text-slate-600 uppercase tracking-wider">{{ __('match.home') }}</span>
+                            <p class="font-bold text-white text-sm md:text-base">{{ $heroMatch->displayHomeTeam() }}</p>
+                            <span class="text-[10px] text-slate-500 uppercase tracking-wider">{{ __('match.home') }}</span>
                         </div>
 
                         <div class="flex-shrink-0 text-center">
@@ -110,26 +100,26 @@
                             @endphp
                             @if($heroMatch->status === 'live' && $heroMatch->score_display)
                             <div class="text-3xl md:text-4xl font-black text-white tracking-wider">
-                                {{ $homeScore ?? 0 }} <span class="text-slate-600 mx-1">:</span> {{ $awayScore ?? 0 }}
+                                {{ $homeScore ?? 0 }} <span class="text-slate-500 mx-1">:</span> {{ $awayScore ?? 0 }}
                             </div>
                             @else
-                            <div class="text-2xl md:text-3xl font-extrabold text-slate-600">VS</div>
+                            <div class="text-2xl md:text-3xl font-extrabold text-slate-500">VS</div>
                             @endif
                             @if($heroMatch->kickoff_at && $heroMatch->status !== 'live')
-                            <div class="text-[10px] text-slate-600 mt-1"><x-local-time :at="$heroMatch->kickoff_at" variant="time" /></div>
+                            <div class="text-[10px] text-slate-500 mt-1"><x-local-time :at="$heroMatch->kickoff_at" variant="time" /></div>
                             @endif
                         </div>
 
                         <div class="text-center flex-1">
                             <div class="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center mx-auto mb-3 overflow-hidden">
                                 @if($heroMatch->away_team_logo_url)
-                                <img src="{{ $heroMatch->away_team_logo_url }}" alt="{{ $heroMatch->displayAwayTeam() }}" class="w-12 h-12 md:w-14 md:h-14 object-contain">
+                                <x-logo :src="$heroMatch->away_team_logo_url" size="56" eager class="w-12 h-12 md:w-14 md:h-14 object-contain" />
                                 @else
                                 <i class="fa-solid fa-shield-halved text-2xl md:text-3xl text-emerald-400/80"></i>
                                 @endif
                             </div>
-                            <h3 class="font-bold text-white text-sm md:text-base">{{ $heroMatch->displayAwayTeam() }}</h3>
-                            <span class="text-[10px] text-slate-600 uppercase tracking-wider">{{ __('match.away') }}</span>
+                            <p class="font-bold text-white text-sm md:text-base">{{ $heroMatch->displayAwayTeam() }}</p>
+                            <span class="text-[10px] text-slate-500 uppercase tracking-wider">{{ __('match.away') }}</span>
                         </div>
                     </div>
 

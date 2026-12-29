@@ -59,8 +59,7 @@
             <div>
                 <div class="flex items-center gap-2 mb-3">
                     @if($teamLogo)
-                        <img src="{{ $teamLogo }}" alt="{{ $teamName }}"
-                             class="w-6 h-6 object-contain" loading="lazy" width="24" height="24">
+                        <x-logo :src="$teamLogo" size="24" class="w-6 h-6 object-contain" />
                     @endif
                     <span class="font-semibold text-sm truncate">{{ $teamName }}</span>
 

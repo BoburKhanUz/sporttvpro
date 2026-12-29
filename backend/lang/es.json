@@ -424,7 +424,6 @@
     "Status": "Estado",
     "Still need help?": "¿Sigue necesitando ayuda?",
     "Still need help? Our support team is ready to assist.": "¿Aún necesitas ayuda? Nuestro equipo de soporte está listo para ayudarte.",
-    "Stream :channel live online for free on SPORTTV.PRO. HD quality sports streaming.": "Mira :channel en vivo gratis en HD en SPORTTV.PRO.",
     "Stream Health Overview": "Resumen del estado de los streams",
     "Stream URL": "URL del stream",
     "Stream errors": "Errores de transmisión",
@@ -488,7 +487,6 @@
     "W": "G",
     "Watch": "Ver",
     "Watch :channel Live Stream Free": "Ver :channel en vivo gratis",
-    "Watch :home vs :away live stream on SPORTTV.PRO": "Mira :home vs :away en vivo en SPORTTV.PRO",
     "Watch Live TV": "Ver TV en vivo",
     "Watch live :category TV channels, follow match scores, and read the latest :category news on SPORTTV.PRO": "Mira canales de :category en vivo, sigue los resultados y lee las últimas noticias de :category en SPORTTV.PRO",
     "Watch live :sport channels on SPORTTV.PRO": "Mira canales de :sport en vivo en SPORTTV.PRO",
@@ -603,5 +601,16 @@
     "Argentina": "Argentina",
     "Menu": "Menú",
     "The match should have started. Waiting for an update.": "El partido ya debería haber empezado. Esperando actualización.",
-    "Official league broadcast on YouTube. It may be showing a different match.": "Emisión oficial de la liga en YouTube. Puede que muestre otro partido."
+    "Official league broadcast on YouTube. It may be showing a different match.": "Emisión oficial de la liga en YouTube. Puede que muestre otro partido.",
+    ":home :score :away — Final Score": ":home :score :away — Resultado final",
+    ":home vs :away — Match Result": ":home vs :away — Resultado del partido",
+    ":home vs :away, :league, :date: final score and match details.": ":home vs :away, :league, :date: resultado final y detalles del partido.",
+    "Watch :home vs :away live: :league, :date. Free stream, kickoff time and score.": "Mira :home vs :away en vivo: :league, :date. Transmisión gratuita, hora de inicio y marcador.",
+    ":home vs :away — Kickoff Time and Score": ":home vs :away — Hora y marcador",
+    ":home vs :away, :league, :date: kickoff time, live score and where to watch.": ":home vs :away, :league, :date: hora de inicio, marcador en vivo y dónde verlo.",
+    "Final scores of finished :sport matches, day by day, on SPORTTV.PRO": "Resultados finales de :sport, día a día, en SPORTTV.PRO",
+    "Stream :channel live online for free on SPORTTV.PRO. No sign-up needed.": "Mira :channel en vivo y gratis en SPORTTV.PRO. Sin registro.",
+    "Skip to content": "Saltar al contenido",
+    "Breadcrumb": "Ruta de navegación",
+    "Main menu": "Menú principal"
 }

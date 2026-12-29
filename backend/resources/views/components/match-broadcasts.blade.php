@@ -83,7 +83,7 @@
                     @endforeach
                 </ul>
 
-                <p class="text-[11px] text-slate-600 mt-2">
+                <p class="text-[11px] text-slate-500 mt-2">
                     {{ __('Availability depends on your region.') }}
                 </p>
             </div>

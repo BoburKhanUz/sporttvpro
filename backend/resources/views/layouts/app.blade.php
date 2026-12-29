@@ -6,7 +6,20 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>{{ $seo['metaTitle'] ?? 'SPORTTV.PRO — Live Sports & News' }}</title>
-    <meta name="description" content="{{ $seo['metaDescription'] ?? 'Watch live sports and read AI-generated sports news' }}">
+    <meta name="description" content="{{ $seo['metaDescription'] ?? __('Watch live sports TV channels on SPORTTV.PRO') }}">
+
+    @if(!empty($seo['noindex']))
+    <meta name="robots" content="noindex, follow">
+    @else
+    <meta name="robots" content="max-image-preview:large">
+    @endif
+    <meta name="theme-color" content="#060918">
+    @if($googleCode = config('services.search_console.google'))
+    <meta name="google-site-verification" content="{{ $googleCode }}">
+    @endif
+    @if($bingCode = config('services.search_console.bing'))
+    <meta name="msvalidate.01" content="{{ $bingCode }}">
+    @endif
 
     {{-- Open Graph --}}
     <meta property="og:site_name" content="SPORTTV.PRO">
@@ -14,14 +27,19 @@
     <meta property="og:description" content="{{ $seo['metaDescription'] ?? '' }}">
     <meta property="og:type" content="{{ $seo['ogType'] ?? 'website' }}">
     <meta property="og:url" content="{{ $seo['ogUrl'] ?? url()->current() }}">
-    <meta property="og:locale" content="{{ $seo['ogLocale'] ?? app()->getLocale() }}">
+    <meta property="og:locale" content="{{ $seo['ogLocale'] ?? \App\Services\SeoService::ogLocale(app()->getLocale()) }}">
+    @foreach(array_diff(array_keys($hreflangs ?? []), [app()->getLocale()]) as $code)
+    <meta property="og:locale:alternate" content="{{ \App\Services\SeoService::ogLocale($code) }}">
+    @endforeach
     @if(!empty($seo['metaImage']))
+    {{-- O'lcham yozilmaydi: logo va tashqi rasmlarniki noma'lum, yolg'on raqam rasmni qirqtiradi --}}
     <meta property="og:image" content="{{ $seo['metaImage'] }}">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
     @else
     <meta property="og:image" content="{{ asset('images/og-default.jpg') }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
     @endif
+    <meta property="og:image:alt" content="{{ $seo['metaTitle'] ?? 'SPORTTV.PRO' }}">
 
     {{-- Article-specific OG (news pages) --}}
     @if(($seo['ogType'] ?? '') === 'article')
@@ -45,15 +63,13 @@
     @endif
 
     {{-- Twitter Card --}}
-    <meta name="twitter:card" content="{{ !empty($seo['metaImage']) ? 'summary_large_image' : 'summary' }}">
+    <meta name="twitter:card" content="{{ empty($seo['metaImage']) || ($seo['ogType'] ?? '') === 'article' ? 'summary_large_image' : 'summary' }}">
     <meta name="twitter:title" content="{{ $seo['metaTitle'] ?? 'SPORTTV.PRO' }}">
     <meta name="twitter:description" content="{{ $seo['metaDescription'] ?? '' }}">
-    @if(!empty($seo['metaImage']))
-    <meta name="twitter:image" content="{{ $seo['metaImage'] }}">
-    @endif
+    <meta name="twitter:image" content="{{ $seo['metaImage'] ?? asset('images/og-default.jpg') }}">
 
     {{-- Canonical --}}
-    <link rel="canonical" href="{{ $canonicalUrl ?? url()->current() }}">
+    <link rel="canonical" href="{{ $seo['canonical'] ?? url()->current() }}">
 
     {{-- Hreflang tags --}}
     @if(!empty($hreflangs))
@@ -66,17 +82,17 @@
     @stack('head')
 
     {{-- Favicon --}}
-    <link rel="icon" href="{{ asset('favicon.ico') }}" type="image/x-icon">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
+    <link rel="icon" href="{{ asset('images/icon.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
 
-    {{-- Fonts --}}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <x-analytics />
 </head>
 <body class="bg-[#060918] text-slate-100 font-sans min-h-screen antialiased">
+
+    <a href="#content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-red-600 focus:text-white focus:font-semibold">{{ __('Skip to content') }}</a>
 
     {{-- Header --}}
     @include('components.header')
@@ -113,7 +129,7 @@
     @endif
 
     {{-- Main content --}}
-    <main>
+    <main id="content" tabindex="-1" class="focus:outline-none">
         @yield('content')
     </main>
 

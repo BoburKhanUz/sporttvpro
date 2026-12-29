@@ -25,7 +25,7 @@
                         <i class="fa-solid fa-bug text-red-400 text-lg"></i>
                     </div>
                     <div>
-                        <h3 class="text-white font-semibold mb-1 group-hover:text-red-400 transition-colors">{{ __('Report Issue') }}</h3>
+                        <h2 class="text-white font-semibold mb-1 group-hover:text-red-400 transition-colors">{{ __('Report Issue') }}</h2>
                         <p class="text-slate-500 text-sm leading-relaxed">{{ __('Broken streams, site bugs, technical problems') }}</p>
                     </div>
                 </div>
@@ -34,7 +34,7 @@
                         <i class="fa-solid fa-shield text-red-400 text-lg"></i>
                     </div>
                     <div>
-                        <h3 class="text-white font-semibold mb-1 group-hover:text-red-400 transition-colors">DMCA / Copyright</h3>
+                        <h2 class="text-white font-semibold mb-1 group-hover:text-red-400 transition-colors">DMCA / Copyright</h2>
                         <p class="text-slate-500 text-sm leading-relaxed">{{ __('Copyright takedown requests — include "DMCA" in message') }}</p>
                     </div>
                 </div>
@@ -44,7 +44,7 @@
             <div class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 px-5 py-4 rounded-2xl mb-8 flex items-start gap-3 shadow-lg shadow-emerald-500/5 animate-fade-in">
                 <i class="fa-solid fa-circle-check mt-0.5 text-lg"></i>
                 <div>
-                    <h4 class="font-semibold text-emerald-300">{{ __('Success!') }}</h4>
+                    <h2 class="font-semibold text-emerald-300">{{ __('Success!') }}</h2>
                     <p class="text-sm text-emerald-400/80 mt-1">{{ __("Your message has been sent! We'll reply within 48 hours.") }}</p>
                 </div>
             </div>

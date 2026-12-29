@@ -1,52 +1,15 @@
 @extends('layouts.app')
 
-@push('head')
-<script type="application/ld+json">
-{
-    "@@context": "https://schema.org",
-    "@@type": "BroadcastEvent",
-    "name": {!! Js::encode($channel->name . ' Live Stream') !!},
-    "description": {!! Js::encode($seo['metaDescription'] ?? '') !!},
-    "isLiveBroadcast": true,
-    "videoFormat": "HD",
-    @if($channel->logo_url)
-    "image": "{{ $channel->logo_url }}",
-    @endif
-    "broadcastOfEvent": {
-        "@@type": "Event",
-        "name": {!! Js::encode($channel->name . ' Live') !!},
-        "eventStatus": "https://schema.org/EventScheduled",
-        "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
-        "location": {
-            "@@type": "VirtualLocation",
-            "url": "{{ url()->current() }}"
-        }
-    },
-    "publishedOn": {
-        "@@type": "BroadcastService",
-        "name": "SPORTTV.PRO",
-        "url": "{{ config('app.url') }}"
-    }
-}
-</script>
-@endpush
-
 @section('content')
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
     {{-- Breadcrumb --}}
-    <nav class="flex items-center gap-2 text-sm text-slate-500 mb-4">
-        <a href="{{ route('home', ['locale' => app()->getLocale()]) }}" class="hover:text-red-400 transition-colors"><i class="fa-solid fa-house"></i></a>
-        <i class="fa-solid fa-chevron-right text-[10px] text-slate-600"></i>
-        <a href="{{ route('live.index', ['locale' => app()->getLocale()]) }}" class="hover:text-red-400 transition-colors">{{ __('Live TV') }}</a>
-        <i class="fa-solid fa-chevron-right text-[10px] text-slate-600"></i>
-        <span class="text-slate-300">{{ $channel->name }}</span>
-    </nav>
+    <x-breadcrumbs :items="[[__('Live TV'), route('live.index', ['locale' => app()->getLocale()])], [$channel->name, null]]" class="mb-4" />
 
     {{-- Channel header --}}
     <div class="flex items-center gap-4 mb-6">
         @if($channel->logo_path)
-        <img src="{{ $channel->logo_url }}" alt="{{ $channel->name }}" class="w-16 h-16 p-1.5 rounded-xl object-contain bg-slate-900 border border-slate-800" loading="eager">
+        <img src="{{ $channel->logo_url }}" alt="" width="64" height="64" class="w-16 h-16 p-1.5 rounded-xl object-contain bg-slate-900 border border-slate-800" loading="eager">
         @endif
         <div>
             <h1 class="text-2xl md:text-3xl font-extrabold flex items-center gap-3">
@@ -82,9 +45,9 @@
             {{-- Channel Description --}}
             @if($channel->description)
             <div class="p-6 bg-slate-900/60 border border-slate-800 rounded-2xl">
-                <h3 class="font-semibold mb-2 flex items-center gap-2">
+                <h2 class="font-semibold mb-2 flex items-center gap-2">
                     <i class="fa-solid fa-circle-info text-red-400"></i> {{ __('About :name', ['name' => $channel->name]) }}
-                </h3>
+                </h2>
                 <p class="text-slate-400 leading-relaxed">{{ $channel->description }}</p>
             </div>
             @endif
@@ -92,9 +55,9 @@
             {{-- Live Matches on this Channel --}}
             @if($liveMatches->count())
             <div class="p-6 bg-slate-900/60 border border-slate-800 rounded-2xl">
-                <h3 class="font-semibold mb-4 flex items-center gap-2">
+                <h2 class="font-semibold mb-4 flex items-center gap-2">
                     <i class="fa-solid fa-futbol text-amber-400"></i> {{ __('Live on :name', ['name' => $channel->name]) }}
-                </h3>
+                </h2>
                 <div class="space-y-3">
                     @foreach($liveMatches as $match)
                     <a href="{{ route('matches.show', ['locale' => app()->getLocale(), 'match' => $match->slug]) }}"
@@ -114,9 +77,9 @@
             {{-- Related News --}}
             @if($relatedNews->count())
             <div>
-                <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">
+                <h2 class="font-semibold text-lg mb-4 flex items-center gap-2">
                     <i class="fa-solid fa-newspaper text-red-400"></i> {{ __('Related News') }}
-                </h3>
+                </h2>
                 <div class="grid sm:grid-cols-2 gap-4">
                     @foreach($relatedNews as $newsItem)
                         @php $tr = $newsItem->translations->first(); @endphp
@@ -129,7 +92,7 @@
                             </div>
                             @endif
                             <div class="min-w-0 flex-1">
-                                <h4 class="text-sm font-semibold leading-snug line-clamp-2 group-hover:text-red-400 transition-colors">{{ $tr->title }}</h4>
+                                <h3 class="text-sm font-semibold leading-snug line-clamp-2 group-hover:text-red-400 transition-colors">{{ $tr->title }}</h3>
                                 @if($newsItem->published_at)
                                 <p class="text-xs text-slate-500 mt-1">{{ $newsItem->published_at->diffForHumans() }}</p>
                                 @endif
@@ -149,9 +112,9 @@
 
             {{-- Channel Info Card --}}
             <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 sticky top-20">
-                <h3 class="font-bold text-sm uppercase tracking-wide text-slate-400 mb-4">
+                <h2 class="font-bold text-sm uppercase tracking-wide text-slate-400 mb-4">
                     <i class="fa-solid fa-tv mr-1.5"></i> {{ __('Channel Info') }}
-                </h3>
+                </h2>
                 <div class="space-y-3 text-sm">
                     @if($channel->sport)
                     <div class="flex justify-between">
@@ -192,15 +155,15 @@
             {{-- Related Channels --}}
             @if($relatedChannels->count())
             <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
-                <h3 class="font-bold text-sm uppercase tracking-wide text-slate-400 mb-4">
+                <h2 class="font-bold text-sm uppercase tracking-wide text-slate-400 mb-4">
                     <i class="fa-solid fa-tower-broadcast mr-1.5"></i> {{ __('Related Channels') }}
-                </h3>
+                </h2>
                 <div class="space-y-2">
                     @foreach($relatedChannels as $related)
                     <a href="{{ route('channel.show', ['locale' => app()->getLocale(), 'channel' => $related->slug]) }}"
                        class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-800 transition-colors">
                         @if($related->logo_url)
-                        <img src="{{ $related->logo_url }}" alt="{{ $related->name }}" class="w-8 h-8 p-0.5 rounded-lg object-contain bg-slate-800" loading="lazy">
+                        <img src="{{ $related->logo_url }}" alt="" width="32" height="32" class="w-8 h-8 p-0.5 rounded-lg object-contain bg-slate-800" loading="lazy">
                         @else
                         <div class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
                             <i class="fa-solid fa-tv text-slate-600 text-xs"></i>

@@ -27,21 +27,14 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
 
     {{-- Breadcrumb --}}
-    <nav class="flex items-center gap-2 text-sm text-slate-500 mb-6">
-        <a href="{{ route('home', ['locale' => $locale]) }}" class="hover:text-red-400 transition-colors">
-            <i class="fa-solid fa-house"></i>
-            <span class="sr-only">{{ __('Home') }}</span>
-        </a>
-        <i class="fa-solid fa-chevron-right text-[10px] text-slate-700" aria-hidden="true"></i>
-        <span class="text-slate-400">{{ __('Standings') }}</span>
-    </nav>
+    <x-breadcrumbs :items="[[__('Standings'), null]]" class="mb-6" />
 
     @forelse($leaguesBySport as $sportName => $leagues)
     <section class="mb-8 last:mb-0">
         <div class="flex items-center gap-3 mb-4">
             <i class="fa-solid fa-medal text-slate-500 text-sm" aria-hidden="true"></i>
             <h2 class="text-lg md:text-xl font-bold text-white">{{ $sportName }}</h2>
-            <span class="text-xs text-slate-600 font-medium">({{ $leagues->count() }})</span>
+            <span class="text-xs text-slate-500 font-medium">({{ $leagues->count() }})</span>
         </div>
 
         <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -60,10 +53,7 @@
                 {{-- Liga logosi --}}
                 <div class="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center overflow-hidden flex-shrink-0">
                     @if($league->logo_url)
-                    <img src="{{ $league->logo_url }}"
-                         alt="{{ $league->name }}"
-                         loading="lazy"
-                         class="w-full h-full object-contain p-1">
+                    <x-logo :src="$league->logo_url" size="40" class="w-full h-full object-contain p-1" />
                     @else
                     <i class="fa-solid fa-trophy text-slate-600 text-sm" aria-hidden="true"></i>
                     @endif
@@ -98,7 +88,7 @@
         <div class="w-14 h-14 rounded-2xl bg-slate-800/50 flex items-center justify-center mx-auto mb-4">
             <i class="fa-solid fa-ranking-star text-2xl text-slate-600" aria-hidden="true"></i>
         </div>
-        <h3 class="text-base font-bold text-slate-400 mb-1">{{ __('No leagues available yet') }}</h3>
+        <h2 class="text-base font-bold text-slate-400 mb-1">{{ __('No leagues available yet') }}</h2>
         <p class="text-slate-500 text-sm">{{ __('Standings will appear here once the data is synced.') }}</p>
         <a href="{{ route('home', ['locale' => $locale]) }}"
            class="inline-flex items-center gap-2 mt-5 px-4 py-2 text-sm font-medium text-red-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.06] rounded-lg transition-colors">

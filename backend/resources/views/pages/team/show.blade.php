@@ -21,23 +21,18 @@
 <div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
 
     {{-- Breadcrumb --}}
-    <nav class="text-xs text-slate-500 flex items-center gap-2" aria-label="breadcrumb">
-        <a href="{{ route('home', ['locale' => app()->getLocale()]) }}" class="hover:text-slate-300">{{ __('Home') }}</a>
-        <span>/</span>
-        {{-- O'chirilgan sport ro'yxati 404 beradi — unga havola qo'ymaymiz --}}
-        @if($team->sport?->is_active)
-            <a href="{{ route('matches.index', ['locale' => app()->getLocale(), 'sport' => $team->sport->slug]) }}"
-               class="hover:text-slate-300">{{ __($team->sport->name) }}</a>
-            <span>/</span>
-        @endif
-        <span class="text-slate-300">{{ $team->name }}</span>
-    </nav>
+    @php
+        // O'chirilgan sport ro'yxati 404 beradi — unga havola qo'ymaymiz
+        $crumbs = $team->sport?->is_active
+            ? [[__($team->sport->name), route('matches.index', ['locale' => app()->getLocale(), 'sport' => $team->sport->slug])]]
+            : [];
+    @endphp
+    <x-breadcrumbs :items="[...$crumbs, [$team->name, null]]" />
 
     {{-- Sarlavha --}}
     <header class="flex items-center gap-4 p-5 bg-slate-900/60 border border-slate-800 rounded-2xl">
         @if($team->logo_url)
-            <img src="{{ $team->logo_url }}" alt="{{ $team->name }}"
-                 class="w-16 h-16 object-contain shrink-0" width="64" height="64">
+            <x-logo :src="$team->logo_url" size="64" eager class="w-16 h-16 object-contain shrink-0" />
         @else
             <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center shrink-0">
                 <i class="fa-solid fa-shield-halved text-2xl text-slate-600"></i>

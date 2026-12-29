@@ -35,7 +35,7 @@
                 </a>
 
                 {{-- Center Navigation --}}
-                <nav class="hidden lg:flex items-center bg-slate-800/40 rounded-xl p-1 border border-slate-700/30">
+                <nav aria-label="{{ __('Main menu') }}" class="hidden lg:flex items-center bg-slate-800/40 rounded-xl p-1 border border-slate-700/30">
                     @foreach($navItems as [$navRoute, $navPattern, $navIcon, $navLabel])
                     <a href="{{ route($navRoute, ['locale' => app()->getLocale()]) }}"
                        @if(request()->routeIs($navPattern)) aria-current="page" @endif
@@ -81,7 +81,7 @@
          x-transition:leave-start="opacity-100 translate-y-0"
          x-transition:leave-end="opacity-0 -translate-y-2"
          class="lg:hidden glass-strong border-t border-white/5">
-        <nav class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-1">
+        <nav aria-label="{{ __('Main menu') }}" class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-1">
             @foreach($navItems as [$navRoute, $navPattern, $navIcon, $navLabel])
             <a href="{{ route($navRoute, ['locale' => app()->getLocale()]) }}"
                @if(request()->routeIs($navPattern)) aria-current="page" @endif

@@ -424,7 +424,6 @@
     "Status": "Holat",
     "Still need help?": "Yana yordam kerakmi?",
     "Still need help? Our support team is ready to assist.": "Hali ham yordam kerakmi? Qo'llab-quvvatlash guruhimiz yordam berishga tayyor.",
-    "Stream :channel live online for free on SPORTTV.PRO. HD quality sports streaming.": ":channel ni SPORTTV.PRO da bepul HD sifatda jonli tomosha qiling.",
     "Stream Health Overview": "Oqimlar salomatligi",
     "Stream URL": "Oqim URL",
     "Stream errors": "Oqim xatolari",
@@ -488,7 +487,6 @@
     "W": "G",
     "Watch": "Ko'rish",
     "Watch :channel Live Stream Free": ":channel jonli translyatsiyasini bepul tomosha qiling",
-    "Watch :home vs :away live stream on SPORTTV.PRO": ":home - :away jonli translyatsiyasini SPORTTV.PRO da tomosha qiling",
     "Watch Live TV": "Jonli efirni ko'rish",
     "Watch live :category TV channels, follow match scores, and read the latest :category news on SPORTTV.PRO": "SPORTTV.PRO da jonli :category kanallarini tomosha qiling, o'yin natijalarini kuzating va so'nggi :category yangiliklarini o'qing",
     "Watch live :sport channels on SPORTTV.PRO": "SPORTTV.PRO da jonli :sport kanallarini tomosha qiling",
@@ -603,5 +601,16 @@
     "Argentina": "Argentina",
     "Menu": "Menyu",
     "The match should have started. Waiting for an update.": "O'yin boshlangan bo'lishi kerak. Yangilanish kutilmoqda.",
-    "Official league broadcast on YouTube. It may be showing a different match.": "Liganing YouTube'dagi rasmiy efiri. Boshqa o'yin ko'rsatilayotgan bo'lishi mumkin."
+    "Official league broadcast on YouTube. It may be showing a different match.": "Liganing YouTube'dagi rasmiy efiri. Boshqa o'yin ko'rsatilayotgan bo'lishi mumkin.",
+    ":home :score :away — Final Score": ":home :score :away — yakuniy hisob",
+    ":home vs :away — Match Result": ":home - :away — o'yin natijasi",
+    ":home vs :away, :league, :date: final score and match details.": ":home - :away, :league, :date: yakuniy hisob va o'yin tafsilotlari.",
+    "Watch :home vs :away live: :league, :date. Free stream, kickoff time and score.": ":home - :away o'yinini jonli tomosha qiling: :league, :date. Bepul efir, boshlanish vaqti va hisob.",
+    ":home vs :away — Kickoff Time and Score": ":home - :away — boshlanish vaqti va hisob",
+    ":home vs :away, :league, :date: kickoff time, live score and where to watch.": ":home - :away, :league, :date: boshlanish vaqti, jonli hisob va qayerda ko'rish mumkinligi.",
+    "Final scores of finished :sport matches, day by day, on SPORTTV.PRO": "SPORTTV.PRO da tugagan o'yinlar hisobi, kunma-kun: :sport",
+    "Stream :channel live online for free on SPORTTV.PRO. No sign-up needed.": ":channel ni SPORTTV.PRO da bepul jonli tomosha qiling. Ro'yxatdan o'tish shart emas.",
+    "Skip to content": "Kontentga o'tish",
+    "Breadcrumb": "Sahifa yo'li",
+    "Main menu": "Asosiy menyu"
 }

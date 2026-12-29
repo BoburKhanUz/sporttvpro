@@ -1,40 +1,22 @@
 @extends('layouts.app')
 
 @push('head')
-<script type="application/ld+json">
-{
-    "@@context": "https://schema.org",
-    "@@type": "NewsArticle",
-    "headline": {!! Js::encode($tr->title) !!},
-    "description": {!! Js::encode($tr->excerpt ?? '') !!},
-    "url": "{{ url()->current() }}",
-    @if($news->image_url)
-    "image": {
-        "@@type": "ImageObject",
-        "url": "{{ $news->image_url }}",
-        "width": 1200,
-        "height": 630
-    },
-    @endif
-    "datePublished": "{{ $news->published_at?->toIso8601String() }}",
-    "dateModified": "{{ $news->updated_at->toIso8601String() }}",
-    "author": {
-        "@@type": "Organization",
-        "name": "SPORTTV.PRO"
-    },
-    "publisher": {
-        "@@type": "Organization",
-        "name": "SPORTTV.PRO",
-        "logo": {
-            "@@type": "ImageObject",
-            "url": "{{ asset('images/og-default.jpg') }}"
-        }
-    }
-    @if($news->category)
-    ,"articleSection": {!! Js::encode($news->category->name) !!}
-    @endif
-}
-</script>
+<script type="application/ld+json">{!! Js::encode(array_filter([
+    '@@context' => 'https://schema.org',
+    '@type' => 'NewsArticle',
+    'headline' => $tr->title,
+    'description' => $tr->excerpt,
+    'inLanguage' => app()->getLocale(),
+    'url' => $seo['canonical'],
+    'mainEntityOfPage' => $seo['canonical'],
+    // O'lchamsiz: rasm tashqi manbadan, 1200x630 deb yozish yolg'on edi
+    'image' => $news->image_url,
+    'datePublished' => $news->published_at?->toIso8601String(),
+    'dateModified' => $news->updated_at?->toIso8601String(),
+    'author' => ['@id' => url('/').'/#organization'],
+    'publisher' => \App\Services\SeoService::organization(),
+    'articleSection' => $news->category?->name,
+])) !!}</script>
 @endpush
 
 @section('content')
@@ -55,15 +37,7 @@
 {{-- Sarlavha va rasm --}}
 <header class="border-b border-white/[0.06] bg-gradient-to-b from-[#0d1326] to-transparent">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8 lg:pb-12">
-        <nav class="flex items-center gap-2 text-sm text-slate-500 mb-6 lg:mb-8">
-            <a href="{{ route('home', ['locale' => $locale]) }}" class="hover:text-red-400 transition-colors" aria-label="{{ __('Home') }}"><i class="fa-solid fa-house"></i></a>
-            <i class="fa-solid fa-chevron-right rtl:rotate-180 text-[10px] text-slate-700"></i>
-            <a href="{{ route('news.index', ['locale' => $locale]) }}" class="hover:text-red-400 transition-colors">{{ __('News') }}</a>
-            @if($news->category)
-                <i class="fa-solid fa-chevron-right rtl:rotate-180 text-[10px] text-slate-700"></i>
-                <span class="text-slate-400">{{ $news->category->name }}</span>
-            @endif
-        </nav>
+        <x-breadcrumbs :items="[[__('News'), route('news.index', ['locale' => app()->getLocale()])], [$tr->title, null]]" class="mb-6 lg:mb-8" />
 
         <div class="grid lg:grid-cols-12 gap-6 lg:gap-12 items-center">
             <div class="lg:col-span-7 min-w-0">

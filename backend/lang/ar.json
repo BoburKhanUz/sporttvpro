@@ -424,7 +424,6 @@
     "Status": "الحالة",
     "Still need help?": "ألا تزال بحاجة إلى مساعدة؟",
     "Still need help? Our support team is ready to assist.": "لا تزال بحاجة إلى مساعدة؟ فريق الدعم لدينا جاهز للمساعدة.",
-    "Stream :channel live online for free on SPORTTV.PRO. HD quality sports streaming.": "شاهد :channel مباشرة مجاناً بجودة عالية على SPORTTV.PRO.",
     "Stream Health Overview": "نظرة عامة على حالة البثوث",
     "Stream URL": "رابط البث",
     "Stream errors": "أخطاء البث",
@@ -488,7 +487,6 @@
     "W": "ف",
     "Watch": "شاهد",
     "Watch :channel Live Stream Free": "شاهد :channel بث مباشر مجاناً",
-    "Watch :home vs :away live stream on SPORTTV.PRO": "شاهد :home ضد :away بث مباشر على SPORTTV.PRO",
     "Watch Live TV": "شاهد البث المباشر",
     "Watch live :category TV channels, follow match scores, and read the latest :category news on SPORTTV.PRO": "شاهد قنوات :category المباشرة وتابع نتائج المباريات واقرأ آخر أخبار :category على SPORTTV.PRO",
     "Watch live :sport channels on SPORTTV.PRO": "شاهد قنوات :sport المباشرة على SPORTTV.PRO",
@@ -603,5 +601,16 @@
     "Argentina": "الأرجنتين",
     "Menu": "القائمة",
     "The match should have started. Waiting for an update.": "من المفترض أن المباراة قد بدأت. في انتظار التحديث.",
-    "Official league broadcast on YouTube. It may be showing a different match.": "البث الرسمي للدوري على يوتيوب. قد يعرض مباراة أخرى."
+    "Official league broadcast on YouTube. It may be showing a different match.": "البث الرسمي للدوري على يوتيوب. قد يعرض مباراة أخرى.",
+    ":home :score :away — Final Score": ":home :score :away — النتيجة النهائية",
+    ":home vs :away — Match Result": ":home ضد :away — نتيجة المباراة",
+    ":home vs :away, :league, :date: final score and match details.": ":home ضد :away، :league، :date: النتيجة النهائية وتفاصيل المباراة.",
+    "Watch :home vs :away live: :league, :date. Free stream, kickoff time and score.": "شاهد :home ضد :away مباشرة: :league، :date. بث مجاني وموعد البداية والنتيجة.",
+    ":home vs :away — Kickoff Time and Score": ":home ضد :away — الموعد والنتيجة",
+    ":home vs :away, :league, :date: kickoff time, live score and where to watch.": ":home ضد :away، :league، :date: موعد البداية والنتيجة المباشرة وأين تشاهدها.",
+    "Final scores of finished :sport matches, day by day, on SPORTTV.PRO": "النتائج النهائية لمباريات :sport يوماً بيوم على SPORTTV.PRO",
+    "Stream :channel live online for free on SPORTTV.PRO. No sign-up needed.": "شاهد :channel مباشرة ومجاناً على SPORTTV.PRO دون تسجيل.",
+    "Skip to content": "انتقل إلى المحتوى",
+    "Breadcrumb": "مسار التنقل",
+    "Main menu": "القائمة الرئيسية"
 }

@@ -6,7 +6,7 @@
             @foreach([[$match->home_team_logo_url, $match->displayHomeTeam()], [$match->away_team_logo_url, $match->displayAwayTeam()]] as [$teamLogo, $teamName])
             <span class="flex items-center gap-2 text-sm text-slate-200">
                 @if($teamLogo)
-                <img src="{{ $teamLogo }}" class="w-4 h-4 object-contain shrink-0" alt="" loading="lazy">
+                <x-logo :src="$teamLogo" size="16" class="w-4 h-4 object-contain shrink-0" />
                 @else
                 <i class="fa-solid fa-shield-halved w-4 text-center text-[10px] text-slate-600 shrink-0"></i>
                 @endif

@@ -504,5 +504,16 @@
     "Argentina": "Argentina",
     "Menu": "Menu",
     "The match should have started. Waiting for an update.": "The match should have started. Waiting for an update.",
-    "Official league broadcast on YouTube. It may be showing a different match.": "Official league broadcast on YouTube. It may be showing a different match."
+    "Official league broadcast on YouTube. It may be showing a different match.": "Official league broadcast on YouTube. It may be showing a different match.",
+    ":home :score :away — Final Score": ":home :score :away — Final Score",
+    ":home vs :away — Match Result": ":home vs :away — Match Result",
+    ":home vs :away, :league, :date: final score and match details.": ":home vs :away, :league, :date: final score and match details.",
+    "Watch :home vs :away live: :league, :date. Free stream, kickoff time and score.": "Watch :home vs :away live: :league, :date. Free stream, kickoff time and score.",
+    ":home vs :away — Kickoff Time and Score": ":home vs :away — Kickoff Time and Score",
+    ":home vs :away, :league, :date: kickoff time, live score and where to watch.": ":home vs :away, :league, :date: kickoff time, live score and where to watch.",
+    "Final scores of finished :sport matches, day by day, on SPORTTV.PRO": "Final scores of finished :sport matches, day by day, on SPORTTV.PRO",
+    "Stream :channel live online for free on SPORTTV.PRO. No sign-up needed.": "Stream :channel live online for free on SPORTTV.PRO. No sign-up needed.",
+    "Skip to content": "Skip to content",
+    "Breadcrumb": "Breadcrumb",
+    "Main menu": "Main menu"
 }

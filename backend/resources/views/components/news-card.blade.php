@@ -38,7 +38,7 @@
 
             <div class="flex items-center justify-between text-xs mt-auto">
                 @if($news->published_at)
-                <time datetime="{{ $news->published_at->toISOString() }}" class="text-slate-600 flex items-center gap-1.5">
+                <time datetime="{{ $news->published_at->toISOString() }}" class="text-slate-500 flex items-center gap-1.5">
                     <i class="fa-regular fa-clock text-[10px]"></i>
                     {{ $news->published_at->diffForHumans() }}
                 </time>

@@ -7,6 +7,7 @@ use App\Models\League;
 use App\Models\SportsCategory;
 use App\Models\Standing;
 use App\Models\Team;
+use App\Support\LogoUrl;
 use Database\Seeders\LeaguesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -81,7 +82,7 @@ class LogoAndTeamIdentityTest extends TestCase
         }
 
         $league = League::where('slug', 'premier-league')->firstOrFail();
-        $this->get('/en/standings')->assertOk()->assertSee($league->logo_url, false);
+        $this->get('/en/standings')->assertOk()->assertSee(LogoUrl::at($league->logo_url, 40));
 
         // Bazadagi logo ustun
         $league->logo = 'https://x/oz.png';

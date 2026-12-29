@@ -28,6 +28,24 @@ return [
         'key' => env('ANTHROPIC_API_KEY'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Tashrif hisoboti va qidiruv tizimlari kabineti
+    |--------------------------------------------------------------------------
+    | Bo'sh bo'lsa sahifaga HECH NARSA qo'shilmaydi. Qayerdan olish:
+    | docs/seo/SEO_IMPLEMENTATION.md. GTM ishlatilsa GA4 ni GTM ichida sozlang,
+    | ikkalasini birga yozsangiz har bir tashrif ikki marta sanaladi.
+    */
+    'analytics' => [
+        'ga4_id' => env('GA4_MEASUREMENT_ID'),
+        'gtm_id' => env('GTM_CONTAINER_ID'),
+    ],
+
+    'search_console' => [
+        'google' => env('GOOGLE_SITE_VERIFICATION'),
+        'bing' => env('BING_SITE_VERIFICATION'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

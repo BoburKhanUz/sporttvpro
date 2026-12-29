@@ -63,3 +63,32 @@ Postgres 16, Redis, Docker + nginx, Cloudflare orqasida. Barcha ommaviy sahifa
 ## Reja
 
 1. **High:** 1–6. 2. **Medium:** 7–16. 3. **Low:** 17–18. 4. Qayta o'lchash va hujjat.
+
+## Natija: oldin va keyin
+
+Bir xil baza va bir xil vositalar bilan ikki nusxa yonma-yon o'lchangan. 1–18 bandlar
+tuzatildi, 19-band ataylab qoldirildi.
+
+| Ko'rsatkich | Oldin | Keyin |
+|---|---|---|
+| Crawler tekshirgan sahifalar | 2237 | 3312 (jadvaldagi jamoalar qo'shildi) |
+| Siniq ichki havola | 0 | 0 |
+| Sitemap'dagi xato yoki yetim sahifa | 75\* | 0 |
+| Boshqa sahifaga qaragan canonical | 3 | 0 |
+| Sarlavha tartibi sakraydigan sahifa | 1172 | 0 |
+| 65 belgidan uzun title | 637 | 66 (uzun nomlar; sayt nomi allaqachon tushirilgan) |
+| `@context` buzilgan jadval sahifasi | 90 | 0 |
+| axe: buzilgan qoidalar | 6 | 0 |
+| PHP paketlaridagi ma'lum zaifliklar | bor | yo'q |
+
+\* Audit paytidagi bazada o'chirilgan kanallar keshdagi sitemap'da qolgan edi; birinchi
+o'tishda bunday sahifa yo'q edi. Ya'ni bu kod xatosi emas, sinov muhitining izi.
+
+**Birinchi auditda o'tkazib yuborilgan, ish davomida topilgan:**
+
+- 20\. *High* — jadval sahifalarida JSON-LD `@context` kaliti PHP kodga aylanib qolgan
+  (Blade buyrug'i bilan nomdosh). Tuzatildi, endi hamma turda tekshiriladi.
+- 21\. *Medium* — bosh sahifadagi jonli hisoblar faqat JavaScript bilan chizilardi. Endi HTML'da bor.
+
+axe avtomatik tekshiruvi WCAG talablarining bir qismini qamraydi. Ekran o'quvchi bilan
+qo'lda sinov o'tkazilmagan, shuning uchun "WCAG 2.2 AA ga to'liq mos" deb aytib bo'lmaydi.

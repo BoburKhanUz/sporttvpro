@@ -64,7 +64,7 @@
                                 {{ implode(', ', $event['players']) }}
                             @endif
                             @if($event['team'] && $event['players'] !== [])
-                                <span class="text-slate-600"> · </span>
+                                <span class="text-slate-500"> · </span>
                             @endif
                             @if($event['team'])
                                 {{ $event['team'] }}
