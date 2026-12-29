@@ -40,7 +40,7 @@
     </form>
 </div>
 
-<div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+<div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
     <table class="w-full text-sm">
         <thead class="bg-slate-800/50">
             <tr>
@@ -140,7 +140,7 @@
                             </form>
                             @else
                             <form method="POST" action="{{ route('admin.users.ban', $user) }}"
-                                  onsubmit="return confirm('{{ __('Ban this user?') }}')">
+                                  onsubmit="return confirm({{ Js::from(__('Ban this user?')) }})">
                                 @csrf
                                 <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600/10 hover:bg-amber-600 text-amber-400 hover:text-white text-xs font-medium rounded-lg transition-all">
                                     <i class="fa-solid fa-ban"></i> {{ __('Ban') }}
@@ -149,7 +149,7 @@
                             @endif
 
                             <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
-                                  onsubmit="return confirm('{{ __('Are you sure you want to delete this user?') }}')">
+                                  onsubmit="return confirm({{ Js::from(__('Are you sure you want to delete this user?')) }})">
                                 @csrf @method('DELETE')
                                 <button type="submit"
                                         class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-600/10 hover:bg-red-600 text-red-400 hover:text-white text-xs font-medium rounded-lg transition-all">

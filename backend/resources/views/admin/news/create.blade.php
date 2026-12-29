@@ -3,12 +3,12 @@
 
 @section('content')
 <form action="{{ route('admin.news.store') }}" method="POST" enctype="multipart/form-data"
-      x-data="newsForm()" @submit.prevent="submitForm($el)">
+      x-data="newsForm()">
     @csrf
 
     <div class="grid lg:grid-cols-3 gap-6">
         {{-- Left Column: Main Content --}}
-        <div class="lg:col-span-2 space-y-6">
+        <div class="min-w-0 lg:col-span-2 space-y-6">
 
             {{-- Translation Tabs --}}
             <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
@@ -37,7 +37,7 @@
                             <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Title') }} *</label>
                             <input type="text" :name="'translations[' + i + '][title]'"
                                    x-model="tr.title"
-                                   required placeholder="{{ __('Enter article title...') }}"
+                                   placeholder="{{ __('Enter article title...') }}"
                                    class="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl focus:border-red-500 focus:ring-1 focus:ring-red-500 transition-colors text-lg font-semibold">
                             <p class="text-xs text-slate-500 mt-1" x-show="tr.title">
                                 <span x-text="tr.title.length"></span>/255 {{ __('characters') }}
@@ -225,53 +225,5 @@
     </div>
 </form>
 
-@push('scripts')
-<script>
-const ALL_LANGUAGES = [
-    @foreach($languages as $lang)
-    { id: '{{ $lang->id }}', name: '{{ $lang->name }} ({{ strtoupper($lang->code) }})' },
-    @endforeach
-];
-
-function newsForm() {
-    return {
-        activeTab: 0,
-        translations: ALL_LANGUAGES.map(lang => ({
-            language_id: lang.id, lang_name: lang.name,
-            title: '', excerpt: '', content: '', meta_title: '', meta_description: ''
-        })),
-
-        submitForm(el) {
-            el.submit();
-        }
-    }
-}
-
-function tagInput() {
-    return {
-        tags: [],
-        addTag() {
-            const val = this.$refs.tagField.value.trim().replace(/,$/,'').trim();
-            if (val && !this.tags.includes(val)) this.tags.push(val);
-            this.$refs.tagField.value = '';
-        }
-    }
-}
-
-function initEditor(el, tr, prefix, index) {
-    const div = document.createElement('div');
-    div.innerHTML = tr.content || '';
-    el.appendChild(div);
-    ClassicEditor.create(div, {
-        toolbar: ['heading', '|', 'bold', 'italic', '|', 'link', 'blockQuote', 'insertTable', '|', 'bulletedList', 'numberedList', '|', 'mediaEmbed', '|', 'undo', 'redo'],
-        simpleUpload: {
-            uploadUrl: '/admin/upload-image',
-            headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }
-        }
-    }).then(editor => {
-        editor.model.document.on('change:data', () => { tr.content = editor.getData(); });
-    }).catch(err => console.error(err));
-}
-</script>
-@endpush
+@include('admin.news._script', ['initial' => [], 'initialTags' => []])
 @endsection

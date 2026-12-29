@@ -199,7 +199,7 @@
                            class="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:border-red-500 outline-none">
                 </div>
                 <button type="submit" form="ban-form" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap"
-                        onclick="return confirm('{{ __('Are you sure you want to ban this user?') }}')">
+                        onclick="return confirm({{ Js::from(__('Are you sure you want to ban this user?')) }})">
                     <i class="fa-solid fa-ban mr-1"></i> {{ __('Ban Now') }}
                 </button>
             </div>

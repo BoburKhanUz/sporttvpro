@@ -32,7 +32,8 @@ class NewsCategory extends Model
     {
         static::creating(function (self $model) {
             if (empty($model->slug)) {
-                $slug = Str::slug($model->name);
+                // Xom nom: accessor joriy tilga tarjima qiladi, manzil panel tiliga bog'lanib qolardi
+                $slug = Str::slug($model->getAttributes()['name']);
                 $orig = $slug;
                 $i = 1;
                 while (static::where('slug', $slug)->exists()) {

@@ -7,7 +7,7 @@
     @csrf
 
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid sm:grid-cols-2 gap-4">
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Language Code') }} *</label>
                 <input type="text" name="code" value="{{ old('code') }}" required maxlength="2"
@@ -24,7 +24,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid sm:grid-cols-2 gap-4">
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Name') }} *</label>
                 <input type="text" name="name" value="{{ old('name') }}" required

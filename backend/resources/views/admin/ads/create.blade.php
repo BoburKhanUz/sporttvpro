@@ -11,7 +11,7 @@
             <i class="fa-solid fa-plus text-red-400 mr-2"></i> Yangi reklama tarmog'i
         </h3>
 
-        <div class="grid grid-cols-2 gap-5">
+        <div class="grid sm:grid-cols-2 gap-5">
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">Nomi <span class="text-red-400">*</span></label>
                 <input type="text" name="name" value="{{ old('name') }}" required
@@ -20,7 +20,7 @@
                 @error('name') <p class="text-xs text-red-400 mt-1">{{ $message }}</p> @enderror
             </div>
 
-            <div x-data="{ addNew: false }">
+            <div x-data="{ addNew: {{ Js::from($networkTypes->isEmpty() || (old('network_name') && ! $networkTypes->contains(old('network_name')))) }} }">
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">Tarmoq turi <span class="text-red-400">*</span></label>
                 <div x-show="!addNew">
                     <select name="network_name" x-bind:disabled="addNew"
@@ -36,7 +36,7 @@
                     </select>
                 </div>
                 <div x-show="addNew" x-cloak>
-                    <input type="text" name="network_name" x-bind:disabled="!addNew"
+                    <input type="text" name="network_name" value="{{ old('network_name') }}" x-bind:disabled="!addNew"
                            class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent"
                            placeholder="Yangi tur nomini kiriting">
                 </div>
@@ -54,14 +54,7 @@
                 <i class="fa-solid fa-earth-americas text-blue-400"></i> Geo-targeting (davlatlar)
             </h4>
 
-            <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1.5">Davlat kodlari</label>
-                <input type="text" name="country_codes" value="{{ old('country_codes') }}"
-                       class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                       placeholder="UZ, RU, KZ (vergul bilan ajrating, yoki bo'sh qoldiring = barcha davlatlar)">
-                <p class="text-xs text-slate-500 mt-1">ISO 3166-1 alpha-2 kodlar. Bo'sh = barcha davlatlarda ko'rinadi.</p>
-                @error('country_codes') <p class="text-xs text-red-400 mt-1">{{ $message }}</p> @enderror
-            </div>
+            @include('admin.ads._countries', ['value' => old('country_codes')])
 
             <label class="relative inline-flex items-center gap-3 cursor-pointer">
                 <input type="hidden" name="is_fallback" value="0">
@@ -75,7 +68,7 @@
         </div>
 
         {{-- Settings --}}
-        <div class="grid grid-cols-3 gap-5">
+        <div class="grid sm:grid-cols-3 gap-5">
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">Prioritet</label>
                 <input type="number" name="priority" value="{{ old('priority', 0) }}" min="0"
@@ -83,18 +76,18 @@
                 <p class="text-xs text-slate-500 mt-1">Kattaroq = ustunroq</p>
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1.5">Boshlanish</label>
+                <label class="block text-sm font-medium text-slate-300 mb-1.5">Boshlanish (UTC)</label>
                 <input type="datetime-local" name="starts_at" value="{{ old('starts_at') }}"
                        class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent">
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1.5">Tugash</label>
+                <label class="block text-sm font-medium text-slate-300 mb-1.5">Tugash (UTC)</label>
                 <input type="datetime-local" name="ends_at" value="{{ old('ends_at') }}"
                        class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent">
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-5">
+        <div class="grid sm:grid-cols-2 gap-5">
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">RPM ($)</label>
                 <input type="number" name="rpm_estimate" value="{{ old('rpm_estimate') }}" min="0" step="0.01"

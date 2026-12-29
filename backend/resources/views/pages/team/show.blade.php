@@ -49,7 +49,7 @@
         </div>
     </header>
 
-    <x-ad slot="header_below" class="flex justify-center" />
+    <x-ad slot="in_article" class="flex justify-center" />
 
     <div class="grid lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">

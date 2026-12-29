@@ -620,5 +620,13 @@
     "Penalty missed": "Penalti fallado",
     "Substitution": "Sustitución",
     "Half-time": "Descanso",
-    "Second half": "Segunda parte"
+    "Second half": "Segunda parte",
+    "AI translation": "Traducción con IA",
+    "Enabled": "Activado",
+    "Not configured: key or address is missing": "Sin configurar: falta la clave o la dirección",
+    "Waiting": "En espera",
+    "In progress": "En curso",
+    "Translated": "Traducido",
+    "Failed": "Con error",
+    "Last translation": "Última traducción"
 }

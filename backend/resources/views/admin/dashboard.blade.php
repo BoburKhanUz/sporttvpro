@@ -53,6 +53,34 @@
     </div>
 </div>
 
+{{-- AI tarjima holati --}}
+<div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 mb-6" data-widget="ai-translation">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h3 class="font-semibold flex items-center gap-2"><i class="fa-solid fa-language text-purple-400"></i> {{ __('AI translation') }}
+            <span class="text-xs font-normal text-slate-500">{{ $translation['driver'] }}</span></h3>
+        @php [$aiColor, $aiLabel] = match($translation['state']) {
+            'on' => ['bg-emerald-500/20 text-emerald-400', __('Enabled')],
+            'off' => ['bg-slate-700 text-slate-300', __('Disabled')],
+            default => ['bg-red-500/20 text-red-400', __('Not configured: key or address is missing')],
+        }; @endphp
+        <span class="px-2 py-1 rounded text-xs {{ $aiColor }}">{{ $aiLabel }}</span>
+    </div>
+    <dl class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+        @foreach(['pending' => __('Waiting'), 'processing' => __('In progress'), 'completed' => __('Translated'), 'failed' => __('Failed')] as $status => $label)
+        <div>
+            <dt class="text-slate-500 text-xs">{{ $label }}</dt>
+            <dd class="text-xl font-bold tabular-nums {{ $status === 'failed' && ($translation['counts'][$status] ?? 0) ? 'text-red-400' : '' }}">{{ $translation['counts'][$status] ?? 0 }}</dd>
+        </div>
+        @endforeach
+    </dl>
+    @if($translation['last'])
+    <p class="text-xs text-slate-500 mt-3">{{ __('Last translation') }}: {{ $translation['last']->format('Y-m-d H:i') }} UTC</p>
+    @endif
+    @foreach($translation['errors'] as $import)
+    <p class="text-xs text-red-300 mt-2 break-words">#{{ $import->id }} {{ Str::limit($import->source_title, 60) }} — {{ Str::limit($import->error_message, 160) }}</p>
+    @endforeach
+</div>
+
 {{-- Ko'rish statistikasi --}}
 <div class="grid lg:grid-cols-2 gap-6 mb-6">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6" data-widget="viewing-stats">

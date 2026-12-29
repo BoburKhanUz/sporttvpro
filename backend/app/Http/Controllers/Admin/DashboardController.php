@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Channel;
 use App\Models\Language;
 use App\Models\News;
+use App\Models\NewsImport;
 use App\Models\SportMatch;
 use App\Models\SportsCategory;
 use App\Models\Stream;
@@ -47,7 +48,32 @@ class DashboardController extends Controller
         return view('admin.dashboard', compact('stats', 'streamHealth', 'failedStreams') + [
             'viewing' => ['day' => $this->siteTotals(24), 'week' => $this->siteTotals(24 * 7)],
             'topChannels' => $this->topChannels(24 * 7),
+            'translation' => $this->translationStatus(),
         ]);
+    }
+
+    /**
+     * AI tarjima holati. Panelda ko'rinmasa, to'xtab qolgan tarjima faqat
+     * "nega yangilik chiqmayapti" degan savoldan keyin bilinardi.
+     *
+     * @return array<string, mixed>
+     */
+    private function translationStatus(): array
+    {
+        $driver = config('translation.driver');
+        $ready = $driver === 'local' ? filled(config('translation.local.base_url')) : filled(config('services.anthropic.key'));
+
+        return [
+            'state' => match (true) {
+                ! config('translation.enabled') => 'off',
+                ! $ready => 'unconfigured',
+                default => 'on',
+            },
+            'driver' => $driver === 'local' ? 'Hy-MT3' : 'Claude',
+            'counts' => NewsImport::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'last' => NewsImport::where('status', 'completed')->latest('updated_at')->value('updated_at'),
+            'errors' => NewsImport::where('status', 'failed')->latest('updated_at')->limit(3)->get(['id', 'source_title', 'error_message']),
+        ];
     }
 
     /**

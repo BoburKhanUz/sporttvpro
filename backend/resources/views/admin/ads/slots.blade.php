@@ -17,7 +17,7 @@
     <p class="text-sm text-blue-300">
         <i class="fa-solid fa-circle-info mr-1"></i>
         Slotlar — saytdagi reklama o'rinlari. Har bir tarmoq ichida shu slotlarga reklama kodlari bog'lanadi.
-        Standart slotlar oldindan yaratilgan, yangilarini qo'shishingiz mumkin.
+        Standart slotlar saytda tayyor turibdi. Yangi slot sahifada o'zidan-o'zi chiqmaydi: dasturchi shablonga uning kalitini qo'yishi kerak.
     </p>
 </div>
 
@@ -27,7 +27,7 @@
 </div>
 @endif
 
-<div class="grid md:grid-cols-3 gap-6">
+<div class="grid grid-cols-[minmax(0,1fr)] md:grid-cols-3 gap-6">
     {{-- Existing Slots --}}
     <div class="md:col-span-2">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
@@ -40,7 +40,7 @@
             <div class="divide-y divide-slate-800">
                 @foreach($slots as $slot)
                 <div class="px-6 py-4 flex items-center justify-between hover:bg-slate-800/30 transition-colors">
-                    <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-4 min-w-0">
                         <div class="w-10 h-10 flex items-center justify-center rounded-lg
                             {{ $slot->is_active ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-700 text-slate-500' }}">
                             @switch($slot->key)

@@ -8,7 +8,7 @@
 @endsection
 
 @section('content')
-<div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+<div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
     <table class="w-full text-sm">
         <thead class="bg-slate-800/50">
             <tr>
@@ -58,7 +58,7 @@
                     <a href="{{ route('admin.news.edit', $item) }}" class="text-slate-400 hover:text-white">{{ __('Edit') }}</a>
                     <form action="{{ route('admin.news.destroy', $item) }}" method="POST" class="inline ml-3">
                         @csrf @method('DELETE')
-                        <button type="submit" class="text-red-400 hover:text-red-300" onclick="return confirm('{{ __('Delete') }} &quot;{{ $title }}&quot;?')">{{ __('Delete') }}</button>
+                        <button type="submit" class="text-red-400 hover:text-red-300" onclick="return confirm({{ Js::from(__('Delete').' "'.$title.'"?') }})">{{ __('Delete') }}</button>
                     </form>
                 </td>
             </tr>

@@ -5,7 +5,7 @@
 <form action="{{ route('admin.news-categories.store') }}" method="POST" class="max-w-2xl" x-data="{ catName: '{{ old('name', '') }}' }">
     @csrf
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid sm:grid-cols-2 gap-4">
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">{{ __('Name') }} *</label>
                 <input type="text" name="name" value="{{ old('name') }}" required x-model="catName" class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-red-500">

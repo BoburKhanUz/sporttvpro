@@ -9,7 +9,7 @@
 
 @section('content')
 
-<div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+<div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
     <table class="w-full text-sm">
         <thead class="bg-slate-800/50">
             <tr>
@@ -49,7 +49,7 @@
                     <form action="{{ route('admin.languages.destroy', $language) }}" method="POST" class="inline ml-3">
                         @csrf @method('DELETE')
                         <button type="submit" class="text-red-400 hover:text-red-300 transition-colors"
-                                onclick="return confirm('{{ __('Are you sure?') }}')">{{ __('Delete') }}</button>
+                                onclick="return confirm({{ Js::from(__('Are you sure?')) }})">{{ __('Delete') }}</button>
                     </form>
                     @endunless
                 </td>

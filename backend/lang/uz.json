@@ -620,5 +620,13 @@
     "Penalty missed": "Penalti urilmadi",
     "Substitution": "Almashtirish",
     "Half-time": "Tanaffus",
-    "Second half": "Ikkinchi bo'lim"
+    "Second half": "Ikkinchi bo'lim",
+    "AI translation": "AI tarjima",
+    "Enabled": "Yoqilgan",
+    "Not configured: key or address is missing": "Sozlanmagan: kalit yoki manzil yo'q",
+    "Waiting": "Kutmoqda",
+    "In progress": "Bajarilmoqda",
+    "Translated": "Tarjima qilingan",
+    "Failed": "Xato",
+    "Last translation": "Oxirgi tarjima"
 }

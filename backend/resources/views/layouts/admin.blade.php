@@ -19,10 +19,11 @@
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans min-h-screen antialiased">
 
-<div class="flex min-h-screen" x-data="{ sidebarOpen: true }">
+<div class="flex min-h-screen" x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false">
     {{-- Sidebar --}}
-    <aside class="w-64 bg-slate-900 border-r border-slate-800 flex-shrink-0 hidden lg:block"
-           :class="{ 'lg:block': sidebarOpen }">
+    <div class="fixed inset-0 z-40 bg-black/60 lg:hidden" x-show="sidebarOpen" x-cloak @click="sidebarOpen = false"></div>
+    <aside id="admin-menu" class="w-64 bg-slate-900 border-r border-slate-800 flex-shrink-0 max-lg:hidden max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:overflow-y-auto"
+           :class="{ 'max-lg:hidden': !sidebarOpen }">
         <div class="p-6">
             <a href="{{ route('admin.dashboard') }}" class="text-xl font-bold">
                 SPORTTV<span class="text-red-500">.PRO</span>
@@ -130,11 +131,15 @@
     </aside>
 
     {{-- Main content --}}
-    <div class="flex-1 flex flex-col">
+    <div class="flex-1 min-w-0 flex flex-col">
         {{-- Top bar --}}
-        <header class="bg-slate-900/50 border-b border-slate-800 px-6 py-4 flex items-center justify-between">
-            <h1 class="text-lg font-semibold">@yield('title', __('Dashboard'))</h1>
-            <div class="flex items-center gap-4">
+        <header class="bg-slate-900/50 border-b border-slate-800 px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <button type="button" class="lg:hidden w-10 h-10 flex-shrink-0 rounded-lg bg-slate-800 text-slate-300" aria-controls="admin-menu"
+                        aria-label="{{ __('Menu') }}" :aria-expanded="sidebarOpen" @click="sidebarOpen = true"><i class="fa-solid fa-bars"></i></button>
+                <h1 class="text-lg font-semibold break-words min-w-0">@yield('title', __('Dashboard'))</h1>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 sm:gap-4">
                 {{-- Language Switcher --}}
                 <div class="relative" x-data="{ open: false }">
                     <button @click="open = !open" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-sm text-slate-300 transition-colors">
@@ -185,7 +190,7 @@
         @endif
 
         {{-- Page content --}}
-        <main class="flex-1 p-6">
+        <main class="flex-1 p-4 sm:p-6">
             @yield('content')
         </main>
     </div>

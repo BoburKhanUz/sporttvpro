@@ -11,7 +11,7 @@
             <i class="fa-solid fa-pen-to-square text-blue-400 mr-2"></i> Tarmoqni tahrirlash
         </h3>
 
-        <div class="grid grid-cols-2 gap-5">
+        <div class="grid sm:grid-cols-2 gap-5">
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">Nomi <span class="text-red-400">*</span></label>
                 <input type="text" name="name" value="{{ old('name', $adNetwork->name) }}" required
@@ -47,14 +47,7 @@
                 <i class="fa-solid fa-earth-americas text-blue-400"></i> Geo-targeting
             </h4>
 
-            <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1.5">Davlat kodlari</label>
-                <input type="text" name="country_codes"
-                       value="{{ old('country_codes', $adNetwork->country_codes ? implode(', ', $adNetwork->country_codes) : '') }}"
-                       class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                       placeholder="UZ, RU, KZ">
-                <p class="text-xs text-slate-500 mt-1">Bo'sh = barcha davlatlar</p>
-            </div>
+            @include('admin.ads._countries', ['value' => old('country_codes', implode(', ', $adNetwork->country_codes ?? []))])
 
             <label class="relative inline-flex items-center gap-3 cursor-pointer">
                 <input type="hidden" name="is_fallback" value="0">
@@ -67,25 +60,25 @@
             </label>
         </div>
 
-        <div class="grid grid-cols-3 gap-5">
+        <div class="grid sm:grid-cols-3 gap-5">
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">Prioritet</label>
                 <input type="number" name="priority" value="{{ old('priority', $adNetwork->priority) }}" min="0"
                        class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent">
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1.5">Boshlanish</label>
+                <label class="block text-sm font-medium text-slate-300 mb-1.5">Boshlanish (UTC)</label>
                 <input type="datetime-local" name="starts_at" value="{{ old('starts_at', $adNetwork->starts_at?->format('Y-m-d\TH:i')) }}"
                        class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent">
             </div>
             <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1.5">Tugash</label>
+                <label class="block text-sm font-medium text-slate-300 mb-1.5">Tugash (UTC)</label>
                 <input type="datetime-local" name="ends_at" value="{{ old('ends_at', $adNetwork->ends_at?->format('Y-m-d\TH:i')) }}"
                        class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent">
             </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-5">
+        <div class="grid sm:grid-cols-2 gap-5">
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1.5">RPM ($)</label>
                 <input type="number" name="rpm_estimate" value="{{ old('rpm_estimate', $adNetwork->rpm_estimate) }}" min="0" step="0.01"

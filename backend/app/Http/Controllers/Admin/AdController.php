@@ -7,7 +7,10 @@ use App\Models\AdNetwork;
 use App\Models\AdPlacement;
 use App\Models\AdSlot;
 use App\Services\AdService;
+use App\Support\CountryCodes;
+use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AdController extends Controller
 {
@@ -25,7 +28,10 @@ class AdController extends Controller
             ->orderByDesc('priority')
             ->paginate(20);
 
-        return view('admin.ads.index', compact('networks'));
+        return view('admin.ads.index', compact('networks') + $this->adService->coverage() + [
+            // Admin ham saytga CDN orqali kiradi: sarlavha bo'lmasa tashrifchilarda ham yo'q.
+            'geoHeader' => $this->adService->countryFromHeaders(),
+        ]);
     }
 
     public function create()
@@ -37,27 +43,7 @@ class AdController extends Controller
 
     public function store(Request $request)
     {
-        $request->merge([
-            'is_fallback' => $request->boolean('is_fallback'),
-            'is_active' => $request->boolean('is_active'),
-        ]);
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'network_name' => 'required|string|max:100',
-            'country_codes' => 'nullable|string|max:500',
-            'is_fallback' => 'boolean',
-            'is_active' => 'boolean',
-            'priority' => 'integer|min:0',
-            'starts_at' => 'nullable|date',
-            'ends_at' => 'nullable|date|after_or_equal:starts_at',
-            'rpm_estimate' => 'nullable|numeric|min:0',
-            'notes' => 'nullable|string',
-        ]);
-
-        $validated['country_codes'] = $this->parseCountryCodes($validated['country_codes'] ?? null);
-
-        AdNetwork::create($validated);
+        AdNetwork::create($this->validatedNetwork($request));
         $this->adService->clearCache();
 
         return redirect()->route('admin.ads.index')
@@ -84,27 +70,7 @@ class AdController extends Controller
 
     public function update(Request $request, AdNetwork $adNetwork)
     {
-        $request->merge([
-            'is_fallback' => $request->boolean('is_fallback'),
-            'is_active' => $request->boolean('is_active'),
-        ]);
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'network_name' => 'required|string|max:100',
-            'country_codes' => 'nullable|string|max:500',
-            'is_fallback' => 'boolean',
-            'is_active' => 'boolean',
-            'priority' => 'integer|min:0',
-            'starts_at' => 'nullable|date',
-            'ends_at' => 'nullable|date|after_or_equal:starts_at',
-            'rpm_estimate' => 'nullable|numeric|min:0',
-            'notes' => 'nullable|string',
-        ]);
-
-        $validated['country_codes'] = $this->parseCountryCodes($validated['country_codes'] ?? null);
-
-        $adNetwork->update($validated);
+        $adNetwork->update($this->validatedNetwork($request));
         $this->adService->clearCache();
 
         return redirect()->route('admin.ads.show', $adNetwork)
@@ -148,7 +114,8 @@ class AdController extends Controller
     public function storePlacement(Request $request, AdNetwork $adNetwork)
     {
         $validated = $request->validate([
-            'ad_slot_id' => 'required|exists:ad_slots,id',
+            // Bir tarmoqda bir slotga bitta kod: bazadagi unique cheklov 500 berardi.
+            'ad_slot_id' => ['required', 'exists:ad_slots,id', Rule::unique('ad_placements')->where('ad_network_id', $adNetwork->id)],
             'ad_code' => 'required|string',
             'is_active' => 'boolean',
         ]);
@@ -209,6 +176,8 @@ class AdController extends Controller
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'type' => 'required|in:banner,native,video,popup,interstitial',
+            'max_width' => 'nullable|integer|min:1|max:10000',
+            'max_height' => 'nullable|integer|min:1|max:10000',
         ]);
 
         AdSlot::create($validated);
@@ -263,19 +232,35 @@ class AdController extends Controller
 
     /* ── Helpers ── */
 
-    protected function parseCountryCodes(?string $input): ?array
+    /** @return array<string, mixed> */
+    private function validatedNetwork(Request $request): array
     {
-        if (empty($input)) {
-            return null;
-        }
+        $request->merge([
+            'is_fallback' => $request->boolean('is_fallback'),
+            'is_active' => $request->boolean('is_active'),
+        ]);
 
-        $codes = array_map(
-            fn ($c) => strtoupper(trim($c)),
-            explode(',', $input)
-        );
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'network_name' => 'required|string|max:100',
+            // Tushunilmagan kod XATO bo'ladi: ilgari u jimgina tashlanardi va ro'yxat bo'sh
+            // qolib, bir davlat uchun mo'ljallangan reklama hamma davlatga chiqardi.
+            'country_codes' => ['nullable', 'string', 'max:2000', function (string $attribute, mixed $value, Closure $fail) {
+                if ($unknown = CountryCodes::parse($value)[1]) {
+                    $fail('Bunday davlat kodi yo\'q: '.implode(', ', $unknown).'. Ikki harfli kod yozing, masalan UZ, RU, KZ.');
+                }
+            }],
+            'is_fallback' => 'boolean',
+            'is_active' => 'boolean',
+            'priority' => 'integer|min:0',
+            'starts_at' => 'nullable|date',
+            'ends_at' => 'nullable|date|after_or_equal:starts_at',
+            'rpm_estimate' => 'nullable|numeric|min:0|max:9999',
+            'notes' => 'nullable|string',
+        ]);
 
-        $codes = array_filter($codes, fn ($c) => strlen($c) === 2);
+        $validated['country_codes'] = CountryCodes::parse($validated['country_codes'] ?? null)[0] ?: null;
 
-        return ! empty($codes) ? array_values($codes) : null;
+        return $validated;
     }
 }

@@ -620,5 +620,13 @@
     "Penalty missed": "Незабитый пенальти",
     "Substitution": "Замена",
     "Half-time": "Перерыв",
-    "Second half": "Второй тайм"
+    "Second half": "Второй тайм",
+    "AI translation": "AI-перевод",
+    "Enabled": "Включено",
+    "Not configured: key or address is missing": "Не настроено: нет ключа или адреса",
+    "Waiting": "Ожидает",
+    "In progress": "Выполняется",
+    "Translated": "Переведено",
+    "Failed": "Ошибка",
+    "Last translation": "Последний перевод"
 }

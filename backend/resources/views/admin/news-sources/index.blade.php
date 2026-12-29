@@ -141,7 +141,7 @@
 
                                     <form method="POST"
                                           action="{{ route('admin.news-sources.destroy', $source) }}"
-                                          onsubmit="return confirm('{{ $source->name }} — o\'chirilsinmi?')">
+                                          onsubmit="return confirm({{ Js::from($source->name." — o'chirilsinmi?") }})">
                                         @csrf @method('DELETE')
                                         <button type="submit"
                                                 class="text-slate-500 hover:text-red-400 transition-colors" title="O'chirish">

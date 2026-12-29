@@ -276,7 +276,8 @@ topildi: ikkitasida oxirgi maqola **12 yil** oldin.
 3. **Zaxira** — `is_fallback = true`
 
 GeoIP tartibi: CF-IPCountry header → MaxMind lokal DB → ip-api.com.
-Natija IP uchun 24 soat, slot HTML'i slot+mamlakat bo'yicha 5 daqiqa keshlanadi.
+CDN sarlavhasi har so'rovda o'qiladi, faqat ip-api.com javobi IP uchun 24 soat (xato bo'lsa
+5 daqiqa) keshlanadi. Davlat aniqlanmasa faqat global va zaxira reklama chiqadi. Slot HTML'i slot+mamlakat bo'yicha 5 daqiqa keshlanadi.
 Bo'sh natija ham keshlanadi; muddat eng yaqin `starts_at`/`ends_at` dan oshmaydi.
 O'zgartirgandan keyin `AdService::clearCache()` — u barcha mamlakatlarni birdaniga
 eskirtiradi (versiya kesh qiymati ichida).
