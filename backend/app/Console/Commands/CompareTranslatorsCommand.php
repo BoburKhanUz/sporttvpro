@@ -10,6 +10,8 @@ use App\Services\Translation\Contracts\Translator;
 use App\Services\Translation\DTO\TranslationRequest;
 use App\Services\Translation\Exceptions\TranslationException;
 use App\Services\Translation\OpenRouterTranslator;
+use App\Services\Translation\TranslationBenchmark;
+use App\Services\Translation\TranslationSetup;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
@@ -21,6 +23,7 @@ class CompareTranslatorsCommand extends Command
 
     protected $signature = 'translation:compare
                             {--import= : news_imports.id (sukut: eng yangisi)}
+                            {--count=1 : Nechta maqola; 1 dan ko\'p bo\'lsa yakuniy jadval, to\'xtasa davom etadi}
                             {--lang= : Tillar, vergul bilan (sukut: hamma faol til)}
                             {--models= : Vergul bilan; to\'g\'ridan-to\'g\'ri Claude — claude:claude-haiku-5-5 (sukut: kaliti borlarining hammasi)}';
 
@@ -28,6 +31,10 @@ class CompareTranslatorsCommand extends Command
 
     public function handle(LanguageService $languages): int
     {
+        if ((int) $this->option('count') > 1) {
+            return $this->benchmark(new TranslationBenchmark, $languages);
+        }
+
         $import = NewsImport::with('sport')
             ->when($this->option('import'), fn ($q, $id) => $q->whereKey((int) $id))
             ->latest('id')
@@ -42,7 +49,7 @@ class CompareTranslatorsCommand extends Command
         $models = $this->listOption('models') ?: $this->availableModels();
 
         if ($models === []) {
-            $this->error('Kalit yo\'q: .env ga ANTHROPIC_API_KEY yoki OPENROUTER_API_KEY qo\'ying.');
+            $this->error('Kalit yo\'q: .env ga ANTHROPIC_API_KEY, OPENROUTER_API_KEY yoki GEMINI_API_KEY qo\'ying.');
 
             return self::FAILURE;
         }
@@ -90,13 +97,89 @@ class CompareTranslatorsCommand extends Command
         return $ok > 0 ? self::SUCCESS : self::FAILURE;
     }
 
+    private function benchmark(TranslationBenchmark $benchmark, LanguageService $languages): int
+    {
+        $models = $this->listOption('models') ?: $this->availableModels();
+        $codes = $this->listOption('lang') ?: $languages->getEnabledCodes();
+        $ids = $benchmark->importIds((int) $this->option('count'));
+
+        if ($models === [] || $ids === []) {
+            $this->error($ids === [] ? 'Import topilmadi. Avval: php artisan news:parse' : 'Kalit yo\'q: ANTHROPIC_API_KEY, OPENROUTER_API_KEY yoki GEMINI_API_KEY.');
+
+            return self::FAILURE;
+        }
+
+        if (count($ids) < (int) $this->option('count')) {
+            $this->warn('Bazada faqat '.count($ids).' ta maqola bor. Ko\'paytirish: php artisan news:parse');
+        }
+
+        $headers = ['Model', 'Tayyor', 'Xato', 'O\'rtacha vaqt', 'Jami narx', 'Hisob tushib qolgan', 'Alifbo noto\'g\'ri'];
+        $rows = [];
+        $stopped = false;
+
+        foreach ($models as $model) {
+            $this->info($model);
+            $stats = $benchmark->run($model, $this->translator($model), $ids, $codes, fn (string $line) => $this->line($line));
+            $stopped = $stopped || $stats['stopped'];
+            $texts = $stats['done'] * count($codes);
+            $errors = implode(', ', array_map(fn ($reason, $n) => "{$reason}: {$n}", array_keys($stats['errors']), $stats['errors']));
+            $rows[] = [
+                $model,
+                $stats['done'].'/'.count($ids),
+                ($errors ?: '0').($stats['stopped'] ? ' (to\'xtatildi)' : ''),
+                $stats['done'] > 0 ? sprintf('%.0f s', $stats['seconds'] / $stats['done']) : '—',
+                sprintf('$%.4f', $stats['cost']),
+                "{$stats['lost_scores']}/{$texts}",
+                "{$stats['wrong_script']}/{$texts}",
+            ];
+        }
+
+        $this->table($headers, $rows);
+
+        $report = '| '.implode(' | ', $headers)." |\n|".str_repeat('---|', count($headers))."\n";
+        $report .= implode('', array_map(fn (array $row) => '| '.implode(' | ', $row)." |\n", $rows));
+        $samples = 0;
+
+        // Namuna faqat hamma model tarjima qilgan maqoladan: aks holda taqqoslab bo'lmaydi.
+        foreach ($ids as $id) {
+            $results = array_filter(array_map(fn (string $model) => $benchmark->load($model, $id, $codes), $models));
+
+            if (count($results) < count($models)) {
+                continue;
+            }
+
+            $report .= "\n---\n\n# Maqola #{$id}\n\n{$results[0]['source']}\n";
+
+            foreach ($codes as $code) {
+                foreach ($models as $i => $model) {
+                    $text = $results[$i]['translations'][$code];
+                    $report .= "\n## [{$code}] {$model}\n\n**{$text['title']}**\n\n{$text['body']}\n";
+                }
+            }
+
+            if (++$samples === 5) {
+                break;
+            }
+        }
+
+        $path = storage_path('app/translation-compare.md');
+        File::put($path, $report);
+        $this->line("Jadval va {$samples} ta namuna: {$path}");
+
+        if ($stopped) {
+            $this->warn('Ba\'zi model to\'xtatildi (limit yoki kalit). Keyinroq shu buyruqni qayta bering — tayyorlari qayta so\'ralmaydi.');
+        }
+
+        return array_sum(array_map(fn (array $row) => (int) $row[1], $rows)) > 0 ? self::SUCCESS : self::FAILURE;
+    }
+
     /** @return list<string> */
     private function availableModels(): array
     {
-        return [
-            ...(filled(config('services.anthropic.key')) ? [self::DIRECT.config('translation.model')] : []),
-            ...(filled(config('services.openrouter.key')) ? (array) config('translation.openrouter.models') : []),
-        ];
+        return array_values(array_unique(TranslationSetup::usable([
+            self::DIRECT.config('translation.model'),
+            ...(array) config('translation.openrouter.models'),
+        ])));
     }
 
     private function translator(string $model): Translator
@@ -111,7 +194,7 @@ class CompareTranslatorsCommand extends Command
 
         $config['openrouter']['models'] = [$model];
 
-        return new OpenRouterTranslator($config, (string) config('services.openrouter.key'));
+        return new OpenRouterTranslator($config);
     }
 
     /** @return list<string> */

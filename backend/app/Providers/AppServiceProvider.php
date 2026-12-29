@@ -39,7 +39,7 @@ class AppServiceProvider extends ServiceProvider
                 client: $this->app->make(AnthropicClient::class),
                 config: (array) config('translation', []),
             ),
-            'openrouter' => new OpenRouterTranslator((array) config('translation', []), (string) config('services.openrouter.key')),
+            'openrouter' => new OpenRouterTranslator((array) config('translation', [])),
             'local' => new LocalTranslator((array) config('translation.local', [])),
             // Xato yozilgan nom jimgina Claude'ga tushib, pul ketkazmasin.
             default => throw new InvalidArgumentException('TRANSLATION_DRIVER noma\'lum: '.config('translation.driver')),

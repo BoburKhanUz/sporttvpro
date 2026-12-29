@@ -535,15 +535,20 @@ TRANSLATION_DRIVER=openrouter
 OPENROUTER_API_KEY=...        # https://openrouter.ai/keys
 ```
 
-Bitta kalit bilan modellar **tartib bilan** sinaladi (`TRANSLATION_OPENROUTER_MODELS`,
-vergul bilan). Sukut: `z-ai/glm-5.3:free` → `deepseek/deepseek-v4.1-flash` →
-`anthropic/claude-haiku-5.5`. Limit tugasa, model yo'qolsa, JSON buzuq yoki til chala
-kelsa — keyingisiga o'tiladi. Kalit rad etilsa (401) darhol to'xtaydi.
+Modellar **tartib bilan** sinaladi (`TRANSLATION_OPENROUTER_MODELS`, vergul bilan).
+Prefikssiz nom OpenRouter'dan, `gemini:` Google AI Studio'dan (`GEMINI_API_KEY`), `claude:`
+o'z Anthropic kalitimizdan ishlaydi; kaliti qo'yilmagani o'tkazib yuboriladi. Sukut:
+`z-ai/glm-5.3:free` → `gemini:gemini-4-hydrogen` → `deepseek/deepseek-v4.1-flash` →
+`claude:claude-haiku-5-5`. Limit tugasa, model yo'qolsa, JSON buzuq yoki til chala
+kelsa — keyingisiga o'tiladi. Kalit rad etilsa shu xizmatning qolgan modellari so'ralmaydi.
 
 - **Bepul limit:** kuniga 50 so'rov; hisobga kamida 10 kredit olingan bo'lsa 1000.
 - **Pullik zaxira** faqat hisobda mablag' bo'lsa ishlaydi. Faqat bepulini xohlasangiz
   ro'yxatda `:free` modellarni qoldiring.
-- **Narx to'sig'i** `max_price` (config): bundan qimmat model umuman chaqirilmaydi.
+- **Narx to'sig'i** `max_price` (config): bundan qimmat OpenRouter modeli umuman chaqirilmaydi.
+- **Gemini'da narx to'sig'i YO'Q.** Google loyihasida to'lov (billing) yoqilsa bepul tarif
+  tugaydi va $1.50/$7.50 (1M token) olinadi — Haiku'dan 15 barobar qimmat. Yoqmang.
+  Bepul tarifda matn Google mahsulotlarini yaxshilashga ishlatiladi.
 - Bepul modellar matnni o'qitish uchun saqlashi mumkin. Ochiq yangilik uchun zarari
   yo'q, lekin OpenRouter hisobidagi maxfiylik sozlamasi buni taqiqlasa bepul model
   404 beradi va pulligi ishlaydi.
@@ -555,6 +560,16 @@ hamma faol til. Bazaga yozmaydi, matnlar `storage/app/translation-compare.md` ga
 ```bash
 php artisan translation:compare
 php artisan translation:compare --import=12 --lang=uz,ar --models=claude:claude-haiku-5-5,z-ai/glm-5.3:free
+```
+
+Ko'p maqolada — yakuniy jadval (muvaffaqiyat, vaqt, narx, tushib qolgan hisoblar) va
+5 ta namuna. Bepul limit tugab to'xtasa, ertasi kuni o'sha buyruq davom ettiradi;
+tayyor natijalar `storage/app/private/translation-bench/` da, boshidan boshlash — shu
+papkani o'chirish:
+
+```bash
+php artisan translation:compare --count=100 --models=claude:claude-haiku-5-5
+php artisan translation:compare --count=100 --models=z-ai/glm-5.3:free
 ```
 
 **Vaqt:** `total_timeout` (285) < `job_timeout` (300) < navbat `retry_after` (360) —

@@ -2,6 +2,7 @@
 
 namespace App\Services\Translation;
 
+use Anthropic\Client as AnthropicClient;
 use App\Services\Translation\DTO\TranslatedArticle;
 use App\Services\Translation\DTO\TranslationRequest;
 use App\Services\Translation\Exceptions\TranslationException;
@@ -12,7 +13,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
- * OpenRouter: modellar navbat bilan sinaladi — avval bepul, keyin arzon pullik.
+ * Modellar navbat bilan sinaladi — avval bepul, keyin arzon pullik. Prefikssiz nom —
+ * OpenRouter, `gemini:` — Google AI Studio, `claude:` — o'z Anthropic kalitimiz.
  *
  * OpenRouter'ning o'z `models` zaxirasi ISHLATILMAYDI: u faqat HTTP xatoda keyingi
  * modelga o'tadi. Bepul modellarda esa ko'proq uchraydigan nosozlik — 200 bilan kelgan
@@ -23,6 +25,9 @@ use Illuminate\Support\Str;
  */
 class OpenRouterTranslator extends ClaudeTranslator
 {
+    /** Oxirgi modelga ajratiladi: oldingilari osilib qolsa ham zaxira ishlashga ulgursin. */
+    private const RESERVE_SECONDS = 90;
+
     /** Bundan kam vaqt qolsa yangi model boshlanmaydi: javob ulgurmaydi, puli esa ketadi. */
     private const MIN_SECONDS = 30;
 
@@ -31,7 +36,7 @@ class OpenRouterTranslator extends ClaudeTranslator
      *
      * @param  array<string, mixed>  $config  config('translation')
      */
-    public function __construct(array $config, private readonly string $key)
+    public function __construct(array $config)
     {
         $this->config = $config;
     }
@@ -43,14 +48,16 @@ class OpenRouterTranslator extends ClaudeTranslator
 
     public function translate(TranslationRequest $request): TranslatedArticle
     {
-        $models = array_values((array) $this->option('models', []));
+        // Kaliti qo'yilmagan xizmat xato emas: ro'yxatda turaveradi, kalit qo'yilgach ishlaydi.
+        $models = TranslationSetup::usable((array) $this->option('models', []));
 
-        if ($request->isEmpty() || $models === [] || $this->key === '') {
-            throw TranslationException::misconfigured(match (true) {
-                $request->isEmpty() => 'manba maqolasi bo\'sh',
-                $models === [] => 'TRANSLATION_OPENROUTER_MODELS bo\'sh',
-                default => 'OPENROUTER_API_KEY berilmagan',
-            }, $request->logContext());
+        if ($request->isEmpty() || $models === []) {
+            throw TranslationException::misconfigured(
+                $request->isEmpty()
+                    ? 'manba maqolasi bo\'sh'
+                    : 'TRANSLATION_OPENROUTER_MODELS dagi birorta modelning kaliti yo\'q (masalan OPENROUTER_API_KEY)',
+                $request->logContext(),
+            );
         }
 
         $languages = $this->resolveLanguages($request);
@@ -59,29 +66,78 @@ class OpenRouterTranslator extends ClaudeTranslator
         $startedAt = microtime(true);
         $deadline = $startedAt + (int) $this->option('total_timeout', 285);
         $failure = null;
+        $rejected = [];
 
-        foreach ($models as $model) {
-            $left = (int) ($deadline - microtime(true));
+        foreach ($models as $i => $model) {
+            [$service] = TranslationSetup::split($model);
+            $left = (int) ($deadline - microtime(true)) - ($i < count($models) - 1 ? self::RESERVE_SECONDS : 0);
 
-            if ($failure !== null && $left < self::MIN_SECONDS) {
-                break;
+            // Kalit noto'g'ri bo'lsa shu xizmatning qolgan modellari ham aynan shuni qaytaradi.
+            if (isset($rejected[$service]) || ($failure !== null && $left < self::MIN_SECONDS)) {
+                continue;
             }
 
+            $timeout = min($left, (int) $this->option('timeout', 140));
+
             try {
-                return $this->attempt($request, $languages, $model, min($left, (int) $this->option('timeout', 140)), $startedAt);
+                return $service === 'claude'
+                    ? $this->viaClaude($request, $model, $timeout)
+                    : $this->attempt($request, $languages, $model, $timeout, $startedAt);
             } catch (TranslationException $e) {
                 $failure = $e->withContext($request->logContext());
 
-                // Kalit noto'g'ri bo'lsa qolgan modellar ham aynan shuni qaytaradi.
                 if (($e->context()['reason'] ?? null) === 'authentication') {
-                    break;
+                    $rejected[$service] = true;
                 }
 
-                Log::warning('OpenRouter: model ishlamadi — '.$e->getMessage(), $e->context());
+                Log::warning('Tarjima: model ishlamadi — '.$e->getMessage(), $e->context());
             }
         }
 
         throw $failure;
+    }
+
+    private function viaClaude(TranslationRequest $request, string $model, int $timeout): TranslatedArticle
+    {
+        $config = $this->config;
+        $config['model'] = TranslationSetup::split($model)[1];
+        // null — test transporti: SDK unga timeout berishni taqiqlaydi.
+        $config['timeout'] = ($config['timeout'] ?? null) === null ? null : $timeout;
+
+        return (new ClaudeTranslator(app(AnthropicClient::class), $config))->translate($request);
+    }
+
+    /**
+     * Gemini ham OpenAI formatini qabul qiladi, faqat o'ylash darajasi boshqa nomda va
+     * OpenRouter'ning `provider` bo'limi yo'q.
+     *
+     * @return array{url: string, key: string, extra: array<string, mixed>}
+     */
+    private function endpoint(string $service): array
+    {
+        if ($service === 'gemini') {
+            return [
+                'url' => (string) $this->option('gemini_url', ''),
+                'key' => (string) config('services.gemini.key'),
+                'extra' => ['reasoning_effort' => 'low'],
+            ];
+        }
+
+        return [
+            'url' => (string) $this->option('base_url', ''),
+            'key' => (string) config('services.openrouter.key'),
+            'extra' => [
+                // Tarjimaga chuqur o'ylash shart emas; sukutda ba'zi modellar javob
+                // tokenlarining ko'pini o'ylashga sarflaydi va matn kesilib qoladi.
+                'reasoning' => ['effort' => 'low'],
+                'provider' => [
+                    // Aks holda sxemani tushunmaydigan provayder uni jimgina e'tiborsiz qoldiradi.
+                    'require_parameters' => true,
+                    // Bir modelni turli provayder turli narxda sotadi.
+                    'max_price' => (array) $this->option('max_price', []),
+                ],
+            ],
+        ];
     }
 
     /**
@@ -91,37 +147,33 @@ class OpenRouterTranslator extends ClaudeTranslator
      */
     private function attempt(TranslationRequest $request, array $languages, string $model, int $timeout, float $startedAt): TranslatedArticle
     {
+        [$service, $id] = TranslationSetup::split($model);
+        $endpoint = $this->endpoint($service);
+
         try {
-            $response = Http::baseUrl(rtrim((string) $this->option('base_url', ''), '/'))
-                ->withToken($this->key)
+            $response = Http::baseUrl(rtrim($endpoint['url'], '/'))
+                ->withToken($endpoint['key'])
                 ->connectTimeout(10)
                 ->timeout($timeout)
                 ->post('/chat/completions', [
-                    'model' => $model,
+                    'model' => $id,
                     'messages' => [
                         ['role' => 'system', 'content' => implode("\n\n", [$this->roleSection(), $this->glossarySection(), $this->styleSection()])],
                         ['role' => 'user', 'content' => $this->buildUserPrompt($request, $languages)],
                     ],
                     'max_tokens' => (int) $this->option('max_tokens', 24000),
-                    // Tarjimaga chuqur o'ylash shart emas; sukutda ba'zi modellar javob
-                    // tokenlarining ko'pini o'ylashga sarflaydi va matn kesilib qoladi.
-                    'reasoning' => ['effort' => 'low'],
                     'response_format' => ['type' => 'json_schema', 'json_schema' => [
                         'name' => 'translations', 'strict' => true, 'schema' => $this->buildSchema($languages),
                     ]],
-                    'provider' => [
-                        // Aks holda sxemani tushunmaydigan provayder uni jimgina e'tiborsiz qoldiradi.
-                        'require_parameters' => true,
-                        // Bir modelni turli provayder turli narxda sotadi.
-                        'max_price' => (array) $this->option('max_price', []),
-                    ],
+                    ...$endpoint['extra'],
                 ]);
         } catch (ConnectionException $e) {
             throw TranslationException::openRouter($model, 'ulanib bo\'lmadi yoki vaqt tugadi — '.$e->getMessage(), 'connection', true, $e);
         }
 
         // Provayder yarmida yiqilsa OpenRouter 200 qaytarib, xatoni tanaga yozadi.
-        $error = $response->json('error') ?? $response->json('choices.0.error');
+        // Gemini esa xatoni ro'yxat ichida beradi: [{"error": …}].
+        $error = $response->json('error') ?? $response->json('0.error') ?? $response->json('choices.0.error');
 
         if ($response->failed() || $error !== null) {
             throw $this->failure($response, $model, (array) $error);
@@ -142,7 +194,7 @@ class OpenRouterTranslator extends ClaudeTranslator
         $translations = $this->validateTranslations($payload, $languages, $request, $model);
 
         $meta = [
-            'driver' => $this->name(),
+            'driver' => $service,
             'model' => (string) ($response->json('model') ?: $model),
             'source_language' => $request->sourceLanguage,
             'translated_at' => now()->toIso8601String(),
@@ -164,7 +216,8 @@ class OpenRouterTranslator extends ClaudeTranslator
         $detail = Str::limit(Str::squish((string) ($error['message'] ?? $response->body())), 200);
 
         [$reason, $retryable] = match (true) {
-            $status === 401 => ['authentication', false],
+            // Gemini noto'g'ri kalitga 401 emas, 400 qaytaradi.
+            $status === 401, $status === 400 && str_contains($detail, 'API key') => ['authentication', false],
             $status === 402 => ['no_credits', false],
             $status === 429 => ['rate_limited', true],
             $status === 408, $status >= 500 => ['server_error', true],
@@ -172,8 +225,8 @@ class OpenRouterTranslator extends ClaudeTranslator
         };
 
         $hint = match ($reason) {
-            'authentication' => ' (OPENROUTER_API_KEY ni tekshiring)',
-            'no_credits' => ' (OpenRouter hisobida mablag\' yo\'q)',
+            'authentication' => ' ('.TranslationSetup::KEYS[TranslationSetup::split($model)[0]].' ni tekshiring)',
+            'no_credits' => ' (hisobda mablag\' yo\'q)',
             default => '',
         };
 
