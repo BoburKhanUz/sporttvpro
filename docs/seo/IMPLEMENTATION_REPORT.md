@@ -1,6 +1,6 @@
 # Bajarilgan ishlar — 2026-12-29
 
-Audit: [WEBSITE_AUDIT.md](WEBSITE_AUDIT.md) · SEO: [SEO_IMPLEMENTATION.md](SEO_IMPLEMENTATION.md) ·
+Umumiy hisobot: [HISOBOT.md](HISOBOT.md) · Audit: [WEBSITE_AUDIT.md](WEBSITE_AUDIT.md) · SEO: [SEO_IMPLEMENTATION.md](SEO_IMPLEMENTATION.md) ·
 AI qidiruv: [AI_SEARCH_OPTIMIZATION.md](AI_SEARCH_OPTIMIZATION.md) · Tezlik: [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md)
 
 Migratsiya yo'q. Kirish, ruxsatlar va biznes mantiqi o'zgarmagan. Serverga hech narsa joylanmagan.
@@ -32,6 +32,7 @@ Ular tashqi serverlardan yuklanadigan fayllarning o'rnini bosdi.
 | Mutatsiya: tuzatish olib tashlanganda test qulaydimi | 31 tadan 31 tasida quladi |
 | `npm run build`, Pint, `composer audit` | toza |
 | Crawler, 3312 sahifa | siniq havola 0 |
+| Rasmlar: 666 sahifadagi 1225 ta noyob rasm | hammasi ochiladi |
 | Lighthouse, 6 sahifa × 3 | hisobotda |
 | axe, 15 sahifa × 3 ko'rinish | 0 buzilish |
 
@@ -55,5 +56,81 @@ Console, INP (hammasiga ommaviy domen kerak); ekran o'quvchi bilan qo'lda sinov;
 ## Ataylab qilinmagan
 
 - **npm'dagi 2 ta o'rtacha zaiflik:** faqat yig'ish vositasida, brauzerga bormaydi; `--force` dizayn vositasini buzishi mumkin.
-- **CSP bloklash rejimi:** hozir faqat kuzatadi, reklama kodlari aniqlanmasdan yoqilsa ular ishlamaydi.
+- **CSP:** kodda tayyor, lekin sukutda o'chiq (`CSP_ENABLED`), ya'ni sarlavha yuborilmaydi. Avval kuzatish rejimida yoqib, reklama va pleyer domenlarini yig'ish kerak; tartibi `config/security.php` da.
 - llms.txt, FAQPage, Local SEO, 301 xaritasi: sabablari audit va AI hujjatlarida.
+
+## Hamma o'zgargan fayllar
+
+```
+       CLAUDE.md
+       backend/.env.example
+       backend/.env.production.example
+       backend/app/Http/Controllers/CategoryController.php
+       backend/app/Http/Controllers/ChannelController.php
+       backend/app/Http/Controllers/LiveController.php
+       backend/app/Http/Controllers/MatchController.php
+       backend/app/Http/Controllers/NewsController.php
+       backend/app/Http/Controllers/SitemapController.php
+       backend/app/Services/Live/LiveScoreboard.php
+       backend/app/Services/SeoService.php
+yangi  backend/app/Support/LogoUrl.php
+       backend/composer.lock
+       backend/config/services.php
+       backend/lang/ar.json
+       backend/lang/en.json
+       backend/lang/es.json
+       backend/lang/ru.json
+       backend/lang/uz.json
+       backend/package-lock.json
+       backend/package.json
+       backend/public/favicon.ico
+yangi  backend/public/images/apple-touch-icon.png
+yangi  backend/public/images/icon.svg
+yangi  backend/public/images/logo-512.png
+       backend/resources/css/app.css
+       backend/resources/js/live-scoreboard.js
+yangi  backend/resources/views/components/analytics.blade.php
+yangi  backend/resources/views/components/breadcrumbs.blade.php
+       backend/resources/views/components/footer.blade.php
+       backend/resources/views/components/header.blade.php
+       backend/resources/views/components/language-switcher.blade.php
+       backend/resources/views/components/live-scoreboard.blade.php
+yangi  backend/resources/views/components/logo.blade.php
+       backend/resources/views/components/match-broadcasts.blade.php
+       backend/resources/views/components/match-events.blade.php
+       backend/resources/views/components/match-form.blade.php
+       backend/resources/views/components/match-lineups.blade.php
+       backend/resources/views/components/news-card.blade.php
+       backend/resources/views/components/standings-table.blade.php
+       backend/resources/views/components/team-match-row.blade.php
+       backend/resources/views/layouts/admin.blade.php
+       backend/resources/views/layouts/app.blade.php
+       backend/resources/views/pages/category/show.blade.php
+       backend/resources/views/pages/channel/show.blade.php
+       backend/resources/views/pages/home.blade.php
+       backend/resources/views/pages/home/_match-row.blade.php
+       backend/resources/views/pages/live/index.blade.php
+       backend/resources/views/pages/match/_card.blade.php
+       backend/resources/views/pages/match/_tabs.blade.php
+       backend/resources/views/pages/match/index.blade.php
+       backend/resources/views/pages/match/results.blade.php
+       backend/resources/views/pages/match/show.blade.php
+       backend/resources/views/pages/news/index.blade.php
+       backend/resources/views/pages/news/show.blade.php
+       backend/resources/views/pages/standings/index.blade.php
+       backend/resources/views/pages/standings/show.blade.php
+       backend/resources/views/pages/static/contact.blade.php
+       backend/resources/views/pages/static/help.blade.php
+       backend/resources/views/pages/team/show.blade.php
+       backend/resources/views/vendor/pagination/tailwind.blade.php
+       backend/tests/Feature/HomePageLayoutTest.php
+       backend/tests/Feature/LogoAndTeamIdentityTest.php
+yangi  backend/tests/Feature/SeoAuditFixesTest.php
+       docker/nginx/default.conf
+yangi  docs/seo/AI_SEARCH_OPTIMIZATION.md
+yangi  docs/seo/IMPLEMENTATION_REPORT.md
+yangi  docs/seo/PERFORMANCE_REPORT.md
+yangi  docs/seo/SEO_IMPLEMENTATION.md
+yangi  docs/seo/WEBSITE_AUDIT.md
+yangi  docs/seo/HISOBOT.md
+```
