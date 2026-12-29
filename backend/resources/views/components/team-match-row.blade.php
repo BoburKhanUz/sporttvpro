@@ -42,9 +42,9 @@
 
         @if($opponentSlug)
             <a href="{{ route('team.show', ['locale' => app()->getLocale(), 'team' => $opponentSlug]) }}"
-               class="truncate text-sm hover:text-red-400 transition-colors">{{ $opponentName }}</a>
+               dir="auto" class="truncate text-sm hover:text-red-400 transition-colors">{{ $opponentName }}</a>
         @else
-            <span class="truncate text-sm">{{ $opponentName ?: '—' }}</span>
+            <span dir="auto" class="truncate text-sm">{{ $opponentName ?: '—' }}</span>
         @endif
     </div>
 
@@ -72,6 +72,6 @@
     <a href="{{ route('matches.show', ['locale' => app()->getLocale(), 'match' => $match->slug]) }}"
        class="text-slate-600 hover:text-red-400 transition-colors shrink-0"
        aria-label="{{ __('Match details') }}">
-        <i class="fa-solid fa-chevron-right text-xs"></i>
+        <i class="fa-solid fa-chevron-right rtl:rotate-180 text-xs"></i>
     </a>
 </div>

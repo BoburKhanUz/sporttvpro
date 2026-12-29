@@ -82,9 +82,12 @@
                     <span class="text-sm font-bold text-slate-300 tabular-nums"><x-local-time :at="$match->kickoff_at" variant="time" /></span>
                 </div>
 
+                {{-- Telefonda jamoalar ustma-ust: yonma-yon turganda nomga 52px qolib, "Hull…" bo'lib kesilardi --}}
+                <div class="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+
                 {{-- Home --}}
-                <div class="flex-1 flex items-center gap-2 justify-end min-w-0">
-                    <span class="text-sm font-medium text-white truncate text-right">{{ $match->displayHomeTeam() }}</span>
+                <div class="sm:flex-1 flex flex-row-reverse sm:flex-row items-center gap-2 justify-end min-w-0">
+                    <span dir="auto" class="text-sm font-medium text-white truncate">{{ $match->displayHomeTeam() }}</span>
                     @if($match->home_team_logo_url)
                     <x-logo :src="$match->home_team_logo_url" size="20" class="w-5 h-5 object-contain flex-shrink-0" />
                     @else
@@ -95,7 +98,7 @@
                 </div>
 
                 {{-- Score / VS --}}
-                <div class="flex-shrink-0 w-10 text-center">
+                <div class="flex-shrink-0 w-10 text-center {{ $match->score_display ? '' : 'hidden sm:block' }}">
                     @if($match->score_display)
                     <span class="text-sm font-black text-red-400 font-mono tabular-nums">{{ $match->score_display }}</span>
                     @else
@@ -104,7 +107,7 @@
                 </div>
 
                 {{-- Away --}}
-                <div class="flex-1 flex items-center gap-2 min-w-0">
+                <div class="sm:flex-1 flex items-center gap-2 min-w-0">
                     @if($match->away_team_logo_url)
                     <x-logo :src="$match->away_team_logo_url" size="20" class="w-5 h-5 object-contain flex-shrink-0" />
                     @else
@@ -112,7 +115,8 @@
                         <i class="fa-solid fa-shield text-slate-700 text-[8px]"></i>
                     </div>
                     @endif
-                    <span class="text-sm font-medium text-white truncate">{{ $match->displayAwayTeam() }}</span>
+                    <span dir="auto" class="text-sm font-medium text-white truncate">{{ $match->displayAwayTeam() }}</span>
+                </div>
                 </div>
 
                 {{-- League + Channel + Arrow --}}
@@ -124,12 +128,12 @@
                     @endif
                     @if($match->primaryChannel)
                     <span class="text-[10px] text-slate-500 truncate max-w-[80px]">
-                        <i class="fa-solid fa-tv text-[9px] mr-1"></i>{{ $match->primaryChannel->name }}
+                        <i class="fa-solid fa-tv text-[9px] me-1"></i>{{ $match->primaryChannel->name }}
                     </span>
                     @endif
                 </div>
 
-                <i class="fa-solid fa-chevron-right text-[9px] text-slate-700 group-hover:text-slate-400 transition-colors flex-shrink-0"></i>
+                <i class="fa-solid fa-chevron-right rtl:rotate-180 text-[9px] text-slate-700 group-hover:text-slate-400 transition-colors flex-shrink-0"></i>
 
             </a>
             @endforeach
@@ -156,7 +160,7 @@
         @if($activeSport ?? false)
         <a href="{{ route('matches.index', ['locale' => app()->getLocale()]) }}"
            class="inline-flex items-center gap-2 mt-5 px-4 py-2 text-sm font-medium text-red-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.06] rounded-lg transition-colors">
-            <i class="fa-solid fa-arrow-left text-xs"></i> {{ __('View all matches') }}
+            <i class="fa-solid fa-arrow-left rtl:rotate-180 text-xs"></i> {{ __('View all matches') }}
         </a>
         @endif
     </div>

@@ -22,7 +22,7 @@
         </span>
     </div>
     <div class="p-3 sm:p-4">
-        <h3 class="font-semibold text-white text-sm sm:text-[15px] truncate group-hover:text-red-400 transition-colors">{{ $channel->name }}</h3>
+        <h3 dir="auto" class="font-semibold text-white text-sm sm:text-[15px] truncate group-hover:text-red-400 transition-colors">{{ $channel->name }}</h3>
         <p class="mt-1 flex items-center gap-1.5 text-xs text-slate-400 min-w-0">
             <i class="fa-solid {{ $channel->sport?->icon ?? 'fa-medal' }} text-[10px] text-red-500/70" aria-hidden="true"></i>
             <span class="truncate">{{ collect([$channel->sport?->name, $channel->broadcast_language ? __($channel->broadcast_language) : null])->filter()->implode(' · ') }}</span>

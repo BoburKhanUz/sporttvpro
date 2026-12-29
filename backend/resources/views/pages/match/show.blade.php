@@ -51,22 +51,22 @@
     {{-- Match Header --}}
     {{-- Jamoa nomlari ikki ustunda, shuning uchun sahifaning yagona sarlavhasi alohida --}}
     <h1 class="sr-only">{{ $match->displayHomeTeam() }} vs {{ $match->displayAwayTeam() }}</h1>
-    <div class="bg-gradient-to-r from-slate-900 via-slate-900/80 to-slate-900 border border-slate-800 rounded-2xl p-6 mb-6">
+    <div class="bg-gradient-to-r from-slate-900 via-slate-900/80 to-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 mb-6">
         <div class="flex items-center gap-3 mb-4">
             @if($match->sport)
-            <span class="text-sm text-red-400 font-medium"><i class="fa-solid {{ $match->sport->icon ?? 'fa-medal' }} mr-1"></i> {{ $match->sport->name }}</span>
+            <span class="text-sm text-red-400 font-medium"><i class="fa-solid {{ $match->sport->icon ?? 'fa-medal' }} me-1"></i> {{ $match->sport->name }}</span>
             @endif
             @if($match->displayLeague())
             <span class="text-sm text-slate-500">• {{ $match->displayLeague() }}</span>
             @endif
             @if($match->venue)
-            <span class="text-sm text-slate-500 hidden sm:inline">• <i class="fa-solid fa-location-dot mr-0.5"></i> {{ $match->venue }}</span>
+            <span class="text-sm text-slate-500 hidden sm:inline">• <i class="fa-solid fa-location-dot me-0.5"></i> {{ $match->venue }}</span>
             @endif
 
             @php $badge = $match->status_badge; @endphp
-            <span class="ml-auto px-3 py-1 text-xs font-bold uppercase rounded-full {{ $badge['class'] }}">
+            <span class="ms-auto px-3 py-1 text-xs font-bold uppercase rounded-full {{ $badge['class'] }}">
                 @if($match->status === 'live')
-                <span class="w-1.5 h-1.5 bg-white rounded-full animate-pulse inline-block mr-1"></span>
+                <span class="w-1.5 h-1.5 bg-white rounded-full animate-pulse inline-block me-1"></span>
                 @endif
                 {{ $badge['label'] }}
             </span>
@@ -74,8 +74,8 @@
 
         {{-- Teams Row --}}
         {{-- dir="ltr": arabchada mezbon o'ngga o'tib, hisob esa o'tmay, natija teskari o'qilardi --}}
-        <div dir="ltr" class="flex items-center justify-center gap-6 sm:gap-10">
-            <div class="flex-1 text-center">
+        <div dir="ltr" class="flex items-center justify-center gap-2 sm:gap-10">
+            <div class="flex-1 min-w-0 text-center">
                 @if($match->home_team_logo_url)
                 <x-logo :src="$match->home_team_logo_url" size="80" eager class="w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain mb-3" />
                 @else
@@ -85,19 +85,19 @@
                 @endif
                 {{-- Jamoasi hali noma'lum (TBD) o'yinda havola qo'yadigan sahifa yo'q. --}}
                 @if($match->homeTeam)
-                <h2 class="text-lg sm:text-xl font-bold">
+                <h2 class="text-[13px] sm:text-xl font-bold break-words">
                     <a href="{{ route('team.show', ['locale' => app()->getLocale(), 'team' => $match->homeTeam->slug]) }}"
                        class="hover:text-red-400 transition-colors">{{ $match->homeTeam->name }}</a>
                 </h2>
                 @else
-                <h2 class="text-lg sm:text-xl font-bold">{{ $match->displayHomeTeam() }}</h2>
+                <h2 class="text-[13px] sm:text-xl font-bold break-words">{{ $match->displayHomeTeam() }}</h2>
                 @endif
                 <p class="text-xs text-slate-500 mt-0.5">{{ __('match.home') }}</p>
             </div>
 
             <div class="flex flex-col items-center gap-1 flex-shrink-0">
                 @if($match->score_display)
-                <span class="text-3xl sm:text-4xl font-black text-red-400">{{ $match->score_display }}</span>
+                <span class="text-2xl sm:text-4xl font-black text-red-400">{{ $match->score_display }}</span>
                 @else
                 <span class="text-xl font-extrabold text-slate-500">VS</span>
                 @endif
@@ -109,7 +109,7 @@
                 </span>
             </div>
 
-            <div class="flex-1 text-center">
+            <div class="flex-1 min-w-0 text-center">
                 @if($match->away_team_logo_url)
                 <x-logo :src="$match->away_team_logo_url" size="80" eager class="w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain mb-3" />
                 @else
@@ -118,12 +118,12 @@
                 </div>
                 @endif
                 @if($match->awayTeam)
-                <h2 class="text-lg sm:text-xl font-bold">
+                <h2 class="text-[13px] sm:text-xl font-bold break-words">
                     <a href="{{ route('team.show', ['locale' => app()->getLocale(), 'team' => $match->awayTeam->slug]) }}"
                        class="hover:text-red-400 transition-colors">{{ $match->awayTeam->name }}</a>
                 </h2>
                 @else
-                <h2 class="text-lg sm:text-xl font-bold">{{ $match->displayAwayTeam() }}</h2>
+                <h2 class="text-[13px] sm:text-xl font-bold break-words">{{ $match->displayAwayTeam() }}</h2>
                 @endif
                 <p class="text-xs text-slate-500 mt-0.5">{{ __('match.away') }}</p>
             </div>
@@ -201,7 +201,7 @@
                     </h2>
                     <a href="{{ route('standings.show', ['locale' => app()->getLocale(), 'league' => $standingsLeague->slug]) }}"
                        class="text-xs font-medium text-red-400 hover:text-red-300 transition-colors whitespace-nowrap">
-                        {{ __('Full table') }} <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        {{ __('Full table') }} <i class="fa-solid fa-arrow-right rtl:rotate-180 text-[10px]"></i>
                     </a>
                 </div>
 
@@ -255,7 +255,7 @@
             {{-- Match Details Card --}}
             <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
                 <h2 class="font-bold text-sm uppercase tracking-wide text-slate-400 mb-4">
-                    <i class="fa-solid fa-info-circle mr-1.5"></i> {{ __('Match Details') }}
+                    <i class="fa-solid fa-info-circle me-1.5"></i> {{ __('Match Details') }}
                 </h2>
                 <dl class="space-y-3 text-sm">
                     @if($match->sport)
@@ -301,7 +301,7 @@
             @if($relatedMatches->count())
             <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
                 <h2 class="font-bold text-sm uppercase tracking-wide text-slate-400 mb-4">
-                    <i class="fa-solid fa-futbol mr-1.5"></i> {{ __('Related Matches') }}
+                    <i class="fa-solid fa-futbol me-1.5"></i> {{ __('Related Matches') }}
                 </h2>
                 <div class="space-y-2">
                     @foreach($relatedMatches as $related)
@@ -310,7 +310,7 @@
                         @php $relBadge = $related->status_badge; @endphp
                         <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded {{ $relBadge['class'] }} flex-shrink-0">{{ $relBadge['label'] }}</span>
                         <div class="flex-1 min-w-0">
-                            <p class="text-xs font-medium truncate">{{ $related->displayHomeTeam() }} vs {{ $related->displayAwayTeam() }}</p>
+                            <p dir="auto" class="text-xs font-medium truncate">{{ $related->displayHomeTeam() }} vs {{ $related->displayAwayTeam() }}</p>
                             <p class="text-[10px] text-slate-500"><x-local-time :at="$related->kickoff_at" variant="datetime-short" /></p>
                         </div>
                     </a>
@@ -322,7 +322,7 @@
             {{-- Back to Matches --}}
             <a href="{{ route('matches.index', ['locale' => app()->getLocale()]) }}"
                class="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-red-600/10 border border-red-500/20 text-red-400 text-sm font-medium rounded-xl hover:bg-red-600 hover:text-white hover:border-red-600 transition-all">
-                <i class="fa-solid fa-arrow-left text-xs"></i> {{ __('All Matches') }}
+                <i class="fa-solid fa-arrow-left rtl:rotate-180 text-xs"></i> {{ __('All Matches') }}
             </a>
         </aside>
     </div>

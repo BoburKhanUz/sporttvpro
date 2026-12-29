@@ -7,6 +7,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -23,6 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SecurityHeaders::class,
         ]);
+
+        // Til model qidirilishidan OLDIN o'rnatilsin: aks holda yo'q kanal yoki
+        // o'yinning 404 sahifasi har doim inglizcha chiqardi.
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: SetLocale::class);
 
         $middleware->alias([
             'locale' => SetLocale::class,

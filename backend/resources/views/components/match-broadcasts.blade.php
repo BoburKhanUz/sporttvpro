@@ -36,7 +36,8 @@
     <header class="px-5 py-4 border-b border-slate-700/30 flex items-center gap-2">
         <i class="fa-solid fa-tv text-red-400 text-sm" aria-hidden="true"></i>
         <h2 class="text-sm font-semibold text-white uppercase tracking-wider">
-            {{ __('Where to Watch') }}
+            {{-- Tepada "Qayerda ko'rish" bloki bor: faqat xorijiy ro'yxat bo'lsa nomi takrorlanmasin --}}
+            {{ $channels->isNotEmpty() ? __('Where to Watch') : __('Official Broadcasters') }}
         </h2>
     </header>
 
@@ -63,9 +64,11 @@
 
         @if($broadcasts !== [])
             <div>
+                @if($channels->isNotEmpty())
                 <p class="text-xs text-slate-500 uppercase tracking-wider mb-2">
                     {{ __('Official Broadcasters') }}
                 </p>
+                @endif
 
                 <ul class="flex flex-wrap gap-2">
                     @foreach($broadcasts as $broadcast)

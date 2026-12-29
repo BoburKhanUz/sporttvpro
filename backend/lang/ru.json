@@ -612,5 +612,13 @@
     "Stream :channel live online for free on SPORTTV.PRO. No sign-up needed.": "Смотрите :channel в прямом эфире бесплатно на SPORTTV.PRO. Без регистрации.",
     "Skip to content": "Перейти к содержанию",
     "Breadcrumb": "Навигационная цепочка",
-    "Main menu": "Главное меню"
+    "Main menu": "Главное меню",
+    "Goal": "Гол",
+    "Own goal": "Автогол",
+    "Red card": "Красная карточка",
+    "Yellow card": "Жёлтая карточка",
+    "Penalty missed": "Незабитый пенальти",
+    "Substitution": "Замена",
+    "Half-time": "Перерыв",
+    "Second half": "Второй тайм"
 }

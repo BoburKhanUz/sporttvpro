@@ -212,6 +212,8 @@ class MatchController extends Controller
                     ->orWhereDate('kickoff_at', $match->kickoff_at->toDateString());
             })
             ->with(['sport:id,name,icon', 'homeTeam:id,name,short_name,slug,logo', 'awayTeam:id,name,short_name,slug,logo', 'league:id,name,short_name,slug,logo'])
+            // Avval shu sport: aks holda futbol sahifasini o'sha kungi NFL o'yinlari to'ldirardi
+            ->orderByRaw('case when sports_category_id = ? then 0 else 1 end', [$match->sports_category_id])
             ->orderBy('kickoff_at')
             ->limit(6)
             ->get();

@@ -11,7 +11,7 @@
         <i class="fa-solid fa-chevron-right rtl:rotate-180 text-[10px] text-slate-700" aria-hidden="true"></i>
         @endif
         @if($i === $last || ! $url)
-        <span class="text-slate-300 truncate" @if($i === $last) aria-current="page" @endif>{{ $name }}</span>
+        <span dir="auto" class="text-slate-300 truncate" @if($i === $last) aria-current="page" @endif>{{ $name }}</span>
         @elseif($i === 0)
         <a href="{{ $url }}" class="hover:text-red-400 transition-colors" aria-label="{{ $name }}"><i class="fa-solid fa-house" aria-hidden="true"></i></a>
         @else

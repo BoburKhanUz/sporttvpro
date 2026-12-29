@@ -10,7 +10,7 @@
                 @else
                 <i class="fa-solid fa-shield-halved w-4 text-center text-[10px] text-slate-600 shrink-0"></i>
                 @endif
-                <span class="truncate">{{ $teamName }}</span>
+                <span dir="auto" class="truncate">{{ $teamName }}</span>
             </span>
             @endforeach
         </span>

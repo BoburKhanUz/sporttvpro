@@ -612,5 +612,13 @@
     "Stream :channel live online for free on SPORTTV.PRO. No sign-up needed.": "شاهد :channel مباشرة ومجاناً على SPORTTV.PRO دون تسجيل.",
     "Skip to content": "انتقل إلى المحتوى",
     "Breadcrumb": "مسار التنقل",
-    "Main menu": "القائمة الرئيسية"
+    "Main menu": "القائمة الرئيسية",
+    "Goal": "هدف",
+    "Own goal": "هدف في مرماه",
+    "Red card": "بطاقة حمراء",
+    "Yellow card": "بطاقة صفراء",
+    "Penalty missed": "ركلة جزاء ضائعة",
+    "Substitution": "تبديل",
+    "Half-time": "نهاية الشوط الأول",
+    "Second half": "الشوط الثاني"
 }

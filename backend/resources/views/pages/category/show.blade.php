@@ -60,7 +60,7 @@
             @if($totalChannels > $channels->count())
             <a href="{{ route('live.index', ['locale' => app()->getLocale(), 'sport' => $category->slug]) }}"
                class="text-xs font-medium text-slate-500 hover:text-red-400 transition-colors flex items-center gap-1.5 group">
-                {{ __('All channels') }} <i class="fa-solid fa-chevron-right text-[9px] group-hover:translate-x-0.5 transition-transform"></i>
+                {{ __('All channels') }} <i class="fa-solid fa-chevron-right rtl:rotate-180 text-[9px] group-hover:translate-x-0.5 transition-transform"></i>
             </a>
             @endif
         </div>
@@ -90,7 +90,7 @@
             @if($totalMatches > ($liveMatches->count() + $upcomingMatches->count()))
             <a href="{{ route('matches.index', ['locale' => app()->getLocale(), 'sport' => $category->slug]) }}"
                class="text-xs font-medium text-slate-500 hover:text-red-400 transition-colors flex items-center gap-1.5 group">
-                {{ __('View all matches') }} <i class="fa-solid fa-chevron-right text-[9px] group-hover:translate-x-0.5 transition-transform"></i>
+                {{ __('View all matches') }} <i class="fa-solid fa-chevron-right rtl:rotate-180 text-[9px] group-hover:translate-x-0.5 transition-transform"></i>
             </a>
             @endif
         </div>
@@ -107,47 +107,7 @@
             </div>
             <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 @foreach($liveMatches as $match)
-                <a href="{{ route('matches.show', ['locale' => app()->getLocale(), 'match' => $match->slug]) }}"
-                   class="group relative rounded-2xl bg-white/[0.02] border border-red-500/15 hover:border-red-500/30 p-5 transition-all duration-300">
-                    <div class="absolute top-4 right-4">
-                        <span class="badge-live text-[10px]">
-                            <span class="w-1.5 h-1.5 bg-white rounded-full animate-pulse"></span> LIVE
-                        </span>
-                    </div>
-
-                    @if($match->displayLeague())
-                    <div class="text-[11px] text-slate-500 mb-4">{{ $match->displayLeague() }}</div>
-                    @endif
-
-                    <div class="flex items-center justify-between gap-3">
-                        <div class="flex-1 text-center">
-                            <div class="w-11 h-11 mx-auto bg-white/[0.04] rounded-xl flex items-center justify-center mb-2 border border-white/[0.06]">
-                                <i class="fa-solid fa-shield text-slate-600 text-sm"></i>
-                            </div>
-                            <p class="text-sm font-bold truncate">{{ $match->displayHomeTeam() }}</p>
-                        </div>
-                        <div class="flex flex-col items-center gap-0.5 flex-shrink-0 px-2">
-                            @if($match->score_display)
-                            <span class="text-xl font-black text-red-400 tracking-wide">{{ $match->score_display }}</span>
-                            @else
-                            <span class="text-xs font-bold text-slate-500 bg-white/[0.04] px-3 py-1.5 rounded-lg">VS</span>
-                            @endif
-                        </div>
-                        <div class="flex-1 text-center">
-                            <div class="w-11 h-11 mx-auto bg-white/[0.04] rounded-xl flex items-center justify-center mb-2 border border-white/[0.06]">
-                                <i class="fa-solid fa-shield text-slate-600 text-sm"></i>
-                            </div>
-                            <p class="text-sm font-bold truncate">{{ $match->displayAwayTeam() }}</p>
-                        </div>
-                    </div>
-
-                    @if($match->primaryChannel)
-                    <div class="mt-4 pt-3 border-t border-white/[0.04] flex items-center justify-between">
-                        <span class="text-[11px] text-slate-500"><i class="fa-solid fa-tv mr-1 text-[10px]"></i> {{ $match->primaryChannel->name }}</span>
-                        <span class="text-[11px] text-red-400 font-semibold group-hover:text-red-300 transition-colors flex items-center gap-1">{{ __('Watch') }} <i class="fa-solid fa-play text-[8px]"></i></span>
-                    </div>
-                    @endif
-                </a>
+                @include('pages.match._card', ['match' => $match, 'isLive' => true])
                 @endforeach
             </div>
         </div>
@@ -169,15 +129,15 @@
                             <span class="text-sm font-bold text-white bg-white/[0.04] px-2.5 py-1 rounded-lg"><x-local-time :at="$match->kickoff_at" variant="time" /></span>
                         </div>
                         <div class="flex-1 min-w-0">
-                            <p class="text-sm font-semibold truncate">{{ $match->displayHomeTeam() }} <span class="text-slate-500 mx-1">{{ __('vs') }}</span> {{ $match->displayAwayTeam() }}</p>
+                            <p class="text-sm font-semibold">{{ $match->displayHomeTeam() }} <span class="text-slate-500 mx-1">{{ __('vs') }}</span> {{ $match->displayAwayTeam() }}</p>
                             @if($match->displayLeague())
                             <span class="text-[11px] text-slate-500">{{ $match->displayLeague() }}</span>
                             @endif
                         </div>
                         @if($match->primaryChannel)
-                        <span class="text-[11px] text-slate-500 hidden sm:inline-block"><i class="fa-solid fa-tv mr-1 text-[10px]"></i> {{ $match->primaryChannel->name }}</span>
+                        <span class="text-[11px] text-slate-500 hidden sm:inline-block"><i class="fa-solid fa-tv me-1 text-[10px]"></i> {{ $match->primaryChannel->name }}</span>
                         @endif
-                        <i class="fa-solid fa-chevron-right text-[10px] text-slate-700 group-hover:text-slate-400 transition-colors"></i>
+                        <i class="fa-solid fa-chevron-right rtl:rotate-180 text-[10px] text-slate-700 group-hover:text-slate-400 transition-colors"></i>
                     </a>
                     @endforeach
                 </div>
@@ -204,7 +164,7 @@
             @if($totalNews > $news->count())
             <a href="{{ route('news.index', ['locale' => app()->getLocale(), 'sport' => $category->slug]) }}"
                class="text-xs font-medium text-slate-500 hover:text-red-400 transition-colors flex items-center gap-1.5 group">
-                {{ __('All news') }} <i class="fa-solid fa-chevron-right text-[9px] group-hover:translate-x-0.5 transition-transform"></i>
+                {{ __('All news') }} <i class="fa-solid fa-chevron-right rtl:rotate-180 text-[9px] group-hover:translate-x-0.5 transition-transform"></i>
             </a>
             @endif
         </div>
@@ -231,7 +191,7 @@
         <p class="text-slate-500 text-sm max-w-sm mx-auto">{{ __('Check back soon for live channels, matches and news.') }}</p>
         <a href="{{ route('home', ['locale' => app()->getLocale()]) }}"
            class="inline-flex items-center gap-2 mt-5 px-4 py-2 text-sm font-medium text-red-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.06] rounded-lg transition-colors">
-            <i class="fa-solid fa-arrow-left text-xs"></i> {{ __('Home') }}
+            <i class="fa-solid fa-arrow-left rtl:rotate-180 text-xs"></i> {{ __('Home') }}
         </a>
     </div>
 </section>

@@ -73,11 +73,11 @@
             <i class="fa-solid fa-tv text-[10px]"></i>
             {{ $match->primaryChannel->name }}
         </span>
-        <i class="fa-solid fa-chevron-right text-[10px] text-slate-700 group-hover:text-slate-400 transition-colors"></i>
+        <i class="fa-solid fa-chevron-right rtl:rotate-180 text-[10px] text-slate-700 group-hover:text-slate-400 transition-colors"></i>
     </div>
     @else
     <div class="border-t border-white/[0.04] px-4 py-2 flex justify-end">
-        <i class="fa-solid fa-chevron-right text-[10px] text-slate-700 group-hover:text-slate-400 transition-colors"></i>
+        <i class="fa-solid fa-chevron-right rtl:rotate-180 text-[10px] text-slate-700 group-hover:text-slate-400 transition-colors"></i>
     </div>
     @endif
 

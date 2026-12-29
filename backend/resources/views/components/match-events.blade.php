@@ -42,6 +42,20 @@
                     'substitution'       => 'text-sky-400',
                     default              => 'text-slate-500',
                 };
+
+                // ESPN matni faqat inglizcha va ba'zan yarmida uzilgan ("Substituti").
+                $label = match(true) {
+                    $event['type'] === 'goal' => __('Goal'),
+                    $event['type'] === 'own-goal' => __('Own goal'),
+                    $event['type'] === 'red-card' => __('Red card'),
+                    $event['type'] === 'yellow-card' => __('Yellow card'),
+                    $event['type'] === 'penalty-miss' => __('Penalty missed'),
+                    $event['type'] === 'substitution' => __('Substitution'),
+                    $event['type'] === 'kickoff' => __('Kickoff'),
+                    $event['type'] === 'halftime' => __('Half-time'),
+                    str_contains(mb_strtolower($event['title']), '2nd half') => __('Second half'),
+                    default => $event['title'],
+                };
             @endphp
 
             <li class="flex items-start gap-3 px-5 py-3 {{ $event['highlight'] ? 'bg-slate-800/30' : '' }}">
@@ -55,7 +69,7 @@
 
                 <div class="min-w-0 flex-1">
                     <p class="text-sm {{ $event['highlight'] ? 'text-white font-medium' : 'text-slate-300' }}">
-                        {{ $event['title'] }}
+                        {{ $label }}
                     </p>
 
                     @if($event['team'] || $event['players'] !== [])

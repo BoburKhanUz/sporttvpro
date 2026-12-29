@@ -40,13 +40,21 @@
     $stickyHeadBg = 'bg-[#0e1120]';
 
     // Sticky ofsetlar inline style bilan beriladi — '#' ustuni kengligi va jamoa
-    // ustunining left qiymati PIKSELGACHA mos kelishi shart, aks holda scroll
-    // paytida ustunlar orasida bo'shliq yoki ustma-ustlik paydo bo'ladi.
-    // border-box tufayli border-l-2 kenglik ICHIDA hisoblanadi.
+    // ustunining ofseti PIKSELGACHA mos kelishi shart, aks holda scroll
+    // paytida ustunlar orasida bo'shliq yoki ustma-ustlik paydo bo'ladi. `left` emas, inset-inline-start: arabchada jamoa ustuni
+    // o'ngda turadi va `left` uni qolgan hamma ustun ustiga surib qo'yardi.
+    // border-box tufayli border-s-2 kenglik ICHIDA hisoblanadi.
     $posWidth = '2.25rem';
 
     $winPercent = (bool) $league?->usesWinPercent();
     $overtime = (bool) $league?->hasOvertimeLosses();
+
+    // ESPN `form` bermaydi: birorta qatorda yo'q bo'lsa sarlavha ostida bo'sh ustun qolardi.
+    $hasForm = $groupList->contains(fn ($rows) => collect($rows)->contains(fn ($row) => count($row->form_array) > 0));
+
+    // Telefonda nom qisqaradi, aks holda raqamlar butunlay ekrandan tashqarida qolardi.
+    // Mini jadval tor joyda turadi: nom qolgan kenglikka siqiladi, aks holda ochko ustuni kesilardi.
+    $nameWidth = $compact ? '' : 'max-w-[7rem] sm:max-w-none';
 @endphp
 
 @if($groupList->isNotEmpty())
@@ -66,51 +74,51 @@
             {{-- relative: ichidagi sr-only (absolute) yozuvlar busiz sahifaga nisbatan
                  joylashib, telefonda butun sahifani kengaytirardi --}}
             <div class="relative overflow-x-auto" tabindex="0" role="region" aria-label="{{ trim(($league?->name ?? __('Standings')).' '.$groupName) }}">
-                <table class="w-full text-sm {{ $compact ? '' : 'min-w-[620px]' }}">
+                <table class="w-full text-sm {{ $compact ? '' : 'sm:min-w-[620px]' }}">
                     <thead>
                         <tr class="{{ $stickyHeadBg }} border-b border-white/[0.06]">
                             <th scope="col"
-                                style="width: {{ $posWidth }}; left: 0;"
-                                class="sticky z-20 {{ $stickyHeadBg }} px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500 border-l-2 border-l-transparent">
+                                style="width: {{ $posWidth }}; inset-inline-start: 0;"
+                                class="sticky z-20 {{ $stickyHeadBg }} px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500 border-s-2 border-s-transparent">
                                 <span aria-hidden="true">#</span>
                                 <span class="sr-only">{{ __('Position') }}</span>
                             </th>
                             <th scope="col"
-                                style="left: {{ $posWidth }};"
+                                style="inset-inline-start: {{ $posWidth }};"
                                 class="sticky z-20 {{ $stickyHeadBg }} px-3 py-2.5 text-start text-[10px] font-bold uppercase tracking-wider text-slate-500">
                                 {{ __('Team') }}
                             </th>
-                            <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Played') }}">
+                            <th scope="col" class="px-1.5 sm:px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Played') }}">
                                 <span aria-hidden="true">{{ $abbr('Played (abbr)', 'P') }}</span>
                                 <span class="sr-only">{{ __('Played') }}</span>
                             </th>
 
                             @unless($compact)
-                            <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Won') }}">
+                            <th scope="col" class="px-1.5 sm:px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Won') }}">
                                 <span aria-hidden="true">{{ $abbr('Won (abbr)', 'W') }}</span>
                                 <span class="sr-only">{{ __('Won') }}</span>
                             </th>
                             @unless($overtime)
-                            <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Drawn') }}">
+                            <th scope="col" class="px-1.5 sm:px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Drawn') }}">
                                 <span aria-hidden="true">{{ $abbr('Drawn (abbr)', 'D') }}</span>
                                 <span class="sr-only">{{ __('Drawn') }}</span>
                             </th>
                             @endunless
-                            <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Lost') }}">
+                            <th scope="col" class="px-1.5 sm:px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Lost') }}">
                                 <span aria-hidden="true">{{ $abbr('Lost (abbr)', 'L') }}</span>
                                 <span class="sr-only">{{ __('Lost') }}</span>
                             </th>
                             @if($overtime)
-                            <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Overtime losses') }}">
+                            <th scope="col" class="px-1.5 sm:px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Overtime losses') }}">
                                 <span aria-hidden="true">{{ $abbr('Overtime losses (abbr)', 'OTL') }}</span>
                                 <span class="sr-only">{{ __('Overtime losses') }}</span>
                             </th>
                             @endif
-                            <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500 hidden sm:table-cell" title="{{ __('Goals') }}">
+                            <th scope="col" class="px-1.5 sm:px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500 hidden sm:table-cell" title="{{ __('Goals') }}">
                                 <span aria-hidden="true">{{ $abbr('Goals (abbr)', 'G') }}</span>
                                 <span class="sr-only">{{ __('Goals') }}</span>
                             </th>
-                            <th scope="col" class="px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Goal Difference') }}">
+                            <th scope="col" class="px-1.5 sm:px-2 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500" title="{{ __('Goal Difference') }}">
                                 <span aria-hidden="true">{{ $abbr('Goal Difference (abbr)', 'GD') }}</span>
                                 <span class="sr-only">{{ __('Goal Difference') }}</span>
                             </th>
@@ -121,11 +129,11 @@
                                 <span class="sr-only">{{ $winPercent ? __('Win percentage') : __('Points') }}</span>
                             </th>
 
-                            @unless($compact)
+                            @if(! $compact && $hasForm)
                             <th scope="col" class="px-3 py-2.5 text-start text-[10px] font-bold uppercase tracking-wider text-slate-500 hidden md:table-cell">
                                 {{ __('Form') }}
                             </th>
-                            @endunless
+                            @endif
                         </tr>
                     </thead>
 
@@ -139,9 +147,9 @@
 
                             $zone = $standing->zone;
                             $zoneBorder = match ($zone) {
-                                'promotion' => 'border-l-emerald-500/70',
-                                'relegation' => 'border-l-red-500/70',
-                                default => 'border-l-transparent',
+                                'promotion' => 'border-s-emerald-500/70',
+                                'relegation' => 'border-s-red-500/70',
+                                default => 'border-s-transparent',
                             };
 
                             $gd = (int) $standing->goal_diff;
@@ -152,13 +160,13 @@
                         @endphp
                         <tr class="group hover:bg-white/[0.03] transition-colors">
                             {{-- # (position) — zona rangi shu yerda --}}
-                            <td style="width: {{ $posWidth }}; left: 0;"
-                                class="sticky z-10 {{ $stickyBg }} {{ $zoneBorder }} border-l-2 px-2 py-2.5 text-center transition-colors">
+                            <td style="width: {{ $posWidth }}; inset-inline-start: 0;"
+                                class="sticky z-10 {{ $stickyBg }} {{ $zoneBorder }} border-s-2 px-2 py-2.5 text-center transition-colors">
                                 <span class="text-xs font-bold text-slate-400 tabular-nums">{{ $standing->position }}</span>
                             </td>
 
                             {{-- Jamoa (logo + nom) --}}
-                            <td style="left: {{ $posWidth }};" class="sticky z-10 {{ $stickyBg }} px-3 py-2.5 transition-colors">
+                            <td style="inset-inline-start: {{ $posWidth }};" class="sticky z-10 {{ $stickyBg }} px-3 py-2.5 transition-colors {{ $compact ? 'w-full max-w-0' : '' }}">
                                 <div class="flex items-center gap-2.5 min-w-0">
                                     @if($teamLogo)
                                     <x-logo :src="$teamLogo" size="20" class="w-5 h-5 object-contain flex-shrink-0" />
@@ -169,30 +177,30 @@
                                     @endif
                                     @if($team?->slug)
                                     <a href="{{ route('team.show', ['locale' => app()->getLocale(), 'team' => $team->slug]) }}" class="min-w-0 text-white hover:text-red-400 transition-colors">
-                                        <span class="block text-sm font-medium truncate max-w-[9rem] sm:max-w-none">{{ $teamName }}</span>
+                                        <span dir="auto" class="block text-sm font-medium truncate {{ $nameWidth }}">{{ $teamName }}</span>
                                     </a>
                                     @else
-                                    <span class="text-sm font-medium text-white truncate max-w-[9rem] sm:max-w-none">{{ $teamName }}</span>
+                                    <span dir="auto" class="text-sm font-medium text-white truncate {{ $nameWidth }}">{{ $teamName }}</span>
                                     @endif
                                 </div>
                             </td>
 
                             {{-- Played --}}
-                            <td class="px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->played }}</td>
+                            <td class="px-1.5 sm:px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->played }}</td>
 
                             @unless($compact)
-                            <td class="px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->won }}</td>
+                            <td class="px-1.5 sm:px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->won }}</td>
                             @unless($overtime)
-                            <td class="px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->drawn }}</td>
+                            <td class="px-1.5 sm:px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->drawn }}</td>
                             @endunless
-                            <td class="px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->lost }}</td>
+                            <td class="px-1.5 sm:px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->lost }}</td>
                             @if($overtime)
-                            <td class="px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->ot_lost }}</td>
+                            <td class="px-1.5 sm:px-2 py-2.5 text-center text-xs text-slate-400 tabular-nums">{{ $standing->ot_lost }}</td>
                             @endif
-                            <td class="px-2 py-2.5 text-center text-xs text-slate-500 tabular-nums whitespace-nowrap hidden sm:table-cell">
+                            <td class="px-1.5 sm:px-2 py-2.5 text-center text-xs text-slate-500 tabular-nums whitespace-nowrap hidden sm:table-cell">
                                 {{ $standing->goals_for }}<span class="text-slate-700">:</span>{{ $standing->goals_against }}
                             </td>
-                            <td class="px-2 py-2.5 text-center text-xs font-medium tabular-nums {{ $gdColor }}">{{ $gdLabel }}</td>
+                            <td class="px-1.5 sm:px-2 py-2.5 text-center text-xs font-medium tabular-nums {{ $gdColor }}"><bdi dir="ltr">{{ $gdLabel }}</bdi></td>
                             @endunless
 
                             {{-- Ochko yoki g'alaba foizi --}}
@@ -200,8 +208,7 @@
                                 <span class="text-sm font-black text-white tabular-nums">{{ $winPercent ? $standing->win_percent : $standing->points }}</span>
                             </td>
 
-                            @unless($compact)
-                            {{-- Forma — ESPN form bermaydi, bo'sh bo'lishi NORMAL --}}
+                            @if(! $compact && $hasForm)
                             <td class="px-3 py-2.5 hidden md:table-cell">
                                 @if(count($formArray))
                                 <div class="flex items-center gap-1">
@@ -225,7 +232,7 @@
                                 </div>
                                 @endif
                             </td>
-                            @endunless
+                            @endif
                         </tr>
                         @endforeach
                     </tbody>
