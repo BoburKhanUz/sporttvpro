@@ -66,7 +66,7 @@ class ChannelController extends Controller
 
         $seo = $this->seoService->meta(
             __('Watch :channel Live Stream Free', ['channel' => $channel->name]),
-            __('Stream :channel live online for free on SPORTTV.PRO. HD quality sports streaming.', ['channel' => $channel->name]),
+            __('Stream :channel live online for free on SPORTTV.PRO. No sign-up needed.', ['channel' => $channel->name]),
             $channel->logo_url,
         );
         $hreflangs = $this->seoService->hreflangsForRoute('channel.show', ['channel' => $channel->slug]);

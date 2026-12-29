@@ -2,6 +2,8 @@
 <div x-data="{ open: false }" class="relative">
     <button x-on:click="open = !open"
             x-on:click.away="open = false"
+            x-on:keydown.escape.window="open = false"
+            type="button" :aria-expanded="open" aria-label="{{ __('Languages') }}: {{ strtoupper(app()->getLocale()) }}"
             class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition-colors">
         <i class="fa-solid fa-globe text-slate-400"></i>
         <span class="uppercase font-bold">{{ app()->getLocale() }}</span>
@@ -43,7 +45,7 @@
                           {{ app()->getLocale() === $lang->code
                               ? 'bg-red-600/20 text-red-400 font-semibold'
                               : 'text-slate-300 hover:bg-slate-700 hover:text-white' }}"
-                   dir="{{ $lang->direction }}">
+                   lang="{{ $lang->code }}" dir="{{ $lang->direction }}">
                     <span>{{ $lang->native_name ?? $lang->name }}</span>
                     <span class="text-xs uppercase text-slate-500">{{ $lang->code }}</span>
                 </a>

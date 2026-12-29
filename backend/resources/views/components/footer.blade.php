@@ -55,7 +55,7 @@
 
                 {{-- Quick Links --}}
                 <div class="lg:col-span-2">
-                    <h4 class="text-sm font-semibold text-white mb-4 uppercase tracking-wider">{{ __('Platform') }}</h4>
+                    <h2 class="text-sm font-semibold text-white mb-4 uppercase tracking-wider">{{ __('Platform') }}</h2>
                     <ul class="space-y-2.5">
                         <li><a href="{{ route('live.index', ['locale' => app()->getLocale()]) }}" class="text-sm text-slate-500 hover:text-red-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-tower-broadcast w-4 text-[10px]"></i> {{ __('Live TV') }}</a></li>
                         <li><a href="{{ route('matches.index', ['locale' => app()->getLocale()]) }}" class="text-sm text-slate-500 hover:text-red-400 transition-colors flex items-center gap-2"><i class="fa-solid fa-futbol w-4 text-[10px]"></i> {{ __('Matches') }}</a></li>
@@ -66,7 +66,7 @@
 
                 {{-- Support --}}
                 <div class="lg:col-span-2">
-                    <h4 class="text-sm font-semibold text-white mb-4 uppercase tracking-wider">{{ __('Support') }}</h4>
+                    <h2 class="text-sm font-semibold text-white mb-4 uppercase tracking-wider">{{ __('Support') }}</h2>
                     <ul class="space-y-2.5">
                         <li><a href="{{ route('help', ['locale' => app()->getLocale()]) }}" class="text-sm text-slate-500 hover:text-red-400 transition-colors">{{ __('Help Center') }}</a></li>
                         <li><a href="{{ route('contact', ['locale' => app()->getLocale()]) }}" class="text-sm text-slate-500 hover:text-red-400 transition-colors">{{ __('Contact Us') }}</a></li>
@@ -76,9 +76,9 @@
 
                 {{-- Languages --}}
                 <div class="lg:col-span-4">
-                    <h4 class="text-sm font-semibold text-white mb-4 uppercase tracking-wider flex items-center gap-2">
+                    <h2 class="text-sm font-semibold text-white mb-4 uppercase tracking-wider flex items-center gap-2">
                         <i class="fa-solid fa-globe text-[10px]"></i> {{ __('Languages') }}
-                    </h4>
+                    </h2>
                     <div class="flex flex-wrap gap-2">
                         @if(isset($enabledLanguages))
                             @foreach($enabledLanguages as $lang)
@@ -99,8 +99,8 @@
         {{-- Bottom bar --}}
         <div class="border-t border-white/[0.04]">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
-                <p class="text-xs text-slate-600">&copy; {{ date('Y') }} SPORTTV.PRO — {{ __('All rights reserved.') }}</p>
-                <div class="flex items-center gap-6 text-xs text-slate-600">
+                <p class="text-xs text-slate-500">&copy; {{ date('Y') }} SPORTTV.PRO — {{ __('All rights reserved.') }}</p>
+                <div class="flex items-center gap-6 text-xs text-slate-500">
                     <a href="{{ route('privacy', ['locale' => app()->getLocale()]) }}" class="hover:text-red-400 transition-colors">{{ __('Privacy Policy') }}</a>
                     <a href="{{ route('terms', ['locale' => app()->getLocale()]) }}" class="hover:text-red-400 transition-colors">{{ __('Terms of Service') }}</a>
                     <a href="{{ route('dmca', ['locale' => app()->getLocale()]) }}" class="hover:text-red-400 transition-colors">{{ __('DMCA') }}</a>

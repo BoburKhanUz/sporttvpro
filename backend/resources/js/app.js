@@ -1,5 +1,3 @@
-import './bootstrap';
-
 // O'yin vaqtlarini tashrifchining O'Z vaqt mintaqasiga o'giradi.
 // Alpine'dan OLDIN import qilinadi: Alpine sahifani qayta chizgunicha
 // vaqtlar allaqachon to'g'rilangan bo'lsin.
@@ -13,5 +11,6 @@ window.Alpine = Alpine;
 // SHART, aks holda `x-data="liveScoreboard(...)"` topilmay xato beradi.
 import './live-scoreboard';
 import './player';
+import './vitals';
 
 Alpine.start();

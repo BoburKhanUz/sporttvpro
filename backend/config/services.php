@@ -28,6 +28,26 @@ return [
         'key' => env('ANTHROPIC_API_KEY'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Tashrif hisoboti va qidiruv tizimlari kabineti
+    |--------------------------------------------------------------------------
+    | Bo'sh bo'lsa sahifaga HECH NARSA qo'shilmaydi. Qayerdan olish:
+    | docs/SPORTTV_PRO_AUDIT.md. GTM ishlatilsa GA4 ni GTM ichida sozlang,
+    | ikkalasini birga yozsangiz har bir tashrif ikki marta sanaladi.
+    */
+    'analytics' => [
+        'ga4_id' => env('GA4_MEASUREMENT_ID'),
+        'gtm_id' => env('GTM_CONTAINER_ID'),
+        // Haqiqiy tezlikni o'lchaydigan tashrif ulushi: 1 — hammasi, 0.1 — o'ntadan biri, 0 — o'chiq
+        'vitals_sample' => (float) env('VITALS_SAMPLE_RATE', 1),
+    ],
+
+    'search_console' => [
+        'google' => env('GOOGLE_SITE_VERIFICATION'),
+        'bing' => env('BING_SITE_VERIFICATION'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

@@ -1,6 +1,6 @@
 {{-- O'yinlar / Natijalar va sport filtri — ikkala sahifada bir xil. $routeName — joriy sahifa. --}}
 <div class="border-b border-white/[0.04] bg-[#0a0d1a]">
-    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-6">
+    <nav aria-label="{{ __('Matches') }}" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-6">
         @foreach(['matches.index' => __('Matches'), 'matches.results' => __('Results')] as $tabRoute => $tabLabel)
         <a href="{{ route($tabRoute, array_filter(['locale' => app()->getLocale(), 'sport' => $activeSport?->slug])) }}"
            @if($tabRoute === $routeName) aria-current="page" @endif

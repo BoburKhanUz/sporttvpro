@@ -32,7 +32,8 @@
         <div class="bg-slate-800/40 backdrop-blur-sm border border-slate-700/50 rounded-2xl overflow-hidden hover:border-red-500/30 transition-all duration-300"
              :class="open === {{ $i }} ? 'ring-1 ring-red-500/50 bg-slate-800/80 shadow-lg shadow-red-500/5' : ''">
             <button @click="open = open === {{ $i }} ? null : {{ $i }}"
-                    class="w-full flex items-center justify-between px-6 py-5 text-left group outline-none">
+                    type="button" :aria-expanded="open === {{ $i }}" aria-controls="faq-{{ $i }}"
+                    class="w-full flex items-center justify-between px-6 py-5 text-start group">
                 <span class="font-semibold text-white group-hover:text-red-400 transition-colors"
                       :class="open === {{ $i }} ? 'text-red-400' : ''">
                     {{ $faq['q'] }}
@@ -43,8 +44,7 @@
                        :class="open === {{ $i }} ? 'rotate-180' : ''"></i>
                 </div>
             </button>
-            <div x-show="open === {{ $i }}"
-                 x-collapse
+            <div x-show="open === {{ $i }}" id="faq-{{ $i }}"
                  class="px-6 pb-6 text-slate-400 text-sm md:text-base leading-relaxed">
                 {{ $faq['a'] }}
             </div>
@@ -59,7 +59,7 @@
         <div class="relative z-10 w-16 h-16 bg-red-600/20 rounded-2xl flex items-center justify-center mb-5 border border-red-500/30">
             <i class="fa-solid fa-headset text-2xl text-red-400"></i>
         </div>
-        <h3 class="relative z-10 text-xl font-bold text-white mb-2">{{ __('Still need help?') }}</h3>
+        <h2 class="relative z-10 text-xl font-bold text-white mb-2">{{ __('Still need help?') }}</h2>
         <p class="relative z-10 text-slate-400 mb-6 max-w-md">{{ __('Our support team is ready to assist you with any other questions you may have.') }}</p>
         
         <a href="{{ route('contact', ['locale' => app()->getLocale()]) }}"

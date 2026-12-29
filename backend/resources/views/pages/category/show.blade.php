@@ -55,7 +55,7 @@
                     <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
                 </span>
                 <h2 class="text-lg md:text-xl font-bold text-white">{{ __('Live TV') }}</h2>
-                <span class="text-xs text-slate-600 font-medium">({{ $channels->count() }}{{ $totalChannels > $channels->count() ? '+' : '' }})</span>
+                <span class="text-xs text-slate-500 font-medium">({{ $channels->count() }}{{ $totalChannels > $channels->count() ? '+' : '' }})</span>
             </div>
             @if($totalChannels > $channels->count())
             <a href="{{ route('live.index', ['locale' => app()->getLocale(), 'sport' => $category->slug]) }}"
@@ -85,7 +85,7 @@
             <div class="flex items-center gap-3">
                 <i class="fa-solid fa-futbol text-slate-500"></i>
                 <h2 class="text-lg md:text-xl font-bold text-white">{{ __('Matches') }}</h2>
-                <span class="text-xs text-slate-600 font-medium">({{ $liveMatches->count() + $upcomingMatches->count() }})</span>
+                <span class="text-xs text-slate-500 font-medium">({{ $liveMatches->count() + $upcomingMatches->count() }})</span>
             </div>
             @if($totalMatches > ($liveMatches->count() + $upcomingMatches->count()))
             <a href="{{ route('matches.index', ['locale' => app()->getLocale(), 'sport' => $category->slug]) }}"
@@ -116,7 +116,7 @@
                     </div>
 
                     @if($match->displayLeague())
-                    <div class="text-[11px] text-slate-600 mb-4">{{ $match->displayLeague() }}</div>
+                    <div class="text-[11px] text-slate-500 mb-4">{{ $match->displayLeague() }}</div>
                     @endif
 
                     <div class="flex items-center justify-between gap-3">
@@ -169,9 +169,9 @@
                             <span class="text-sm font-bold text-white bg-white/[0.04] px-2.5 py-1 rounded-lg"><x-local-time :at="$match->kickoff_at" variant="time" /></span>
                         </div>
                         <div class="flex-1 min-w-0">
-                            <p class="text-sm font-semibold truncate">{{ $match->displayHomeTeam() }} <span class="text-slate-600 mx-1">{{ __('vs') }}</span> {{ $match->displayAwayTeam() }}</p>
+                            <p class="text-sm font-semibold truncate">{{ $match->displayHomeTeam() }} <span class="text-slate-500 mx-1">{{ __('vs') }}</span> {{ $match->displayAwayTeam() }}</p>
                             @if($match->displayLeague())
-                            <span class="text-[11px] text-slate-600">{{ $match->displayLeague() }}</span>
+                            <span class="text-[11px] text-slate-500">{{ $match->displayLeague() }}</span>
                             @endif
                         </div>
                         @if($match->primaryChannel)
@@ -199,7 +199,7 @@
             <div class="flex items-center gap-3">
                 <i class="fa-solid fa-newspaper text-slate-500"></i>
                 <h2 class="text-lg md:text-xl font-bold text-white">{{ __('Latest News') }}</h2>
-                <span class="text-xs text-slate-600 font-medium">({{ $totalNews }})</span>
+                <span class="text-xs text-slate-500 font-medium">({{ $totalNews }})</span>
             </div>
             @if($totalNews > $news->count())
             <a href="{{ route('news.index', ['locale' => app()->getLocale(), 'sport' => $category->slug]) }}"
@@ -227,7 +227,7 @@
         <div class="w-16 h-16 rounded-2xl bg-slate-800/50 flex items-center justify-center mx-auto mb-4">
             <i class="fa-solid {{ $category->icon ?? 'fa-medal' }} text-2xl text-slate-600"></i>
         </div>
-        <h3 class="text-lg font-bold text-slate-400 mb-1">{{ __('No :sport content yet', ['sport' => $category->name]) }}</h3>
+        <h2 class="text-lg font-bold text-slate-400 mb-1">{{ __('No :sport content yet', ['sport' => $category->name]) }}</h2>
         <p class="text-slate-500 text-sm max-w-sm mx-auto">{{ __('Check back soon for live channels, matches and news.') }}</p>
         <a href="{{ route('home', ['locale' => app()->getLocale()]) }}"
            class="inline-flex items-center gap-2 mt-5 px-4 py-2 text-sm font-medium text-red-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.06] rounded-lg transition-colors">

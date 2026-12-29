@@ -26,6 +26,9 @@ Alpine.data('liveScoreboard', (initial = null, hide = null) => ({
     live: initial?.live ?? [],
     upcoming: initial?.upcoming ?? [],
     loading: false,
+    // Birinchi yangilanishgacha qatorlarni server chizgani turadi: ularni darhol
+    // almashtirsak, sahifaning asosiy matni qaytadan chiziladi va LCP kechikadi.
+    fresh: false,
     failures: 0,
     timer: null,
 
@@ -81,6 +84,7 @@ Alpine.data('liveScoreboard', (initial = null, hide = null) => ({
 
             this.live = data.live ?? [];
             this.upcoming = data.upcoming ?? [];
+            this.fresh = true;
             this.failures = 0;
         } catch {
             // ESKI MA'LUMOT SAQLANADI. Xato bo'lganda ro'yxatni

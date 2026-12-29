@@ -52,8 +52,7 @@
             <div>
                 <div class="flex items-center gap-2 mb-3">
                     @if($teamLogo)
-                        <img src="{{ $teamLogo }}" alt="{{ $teamName }}"
-                             class="w-6 h-6 object-contain" loading="lazy" width="24" height="24">
+                        <x-logo :src="$teamLogo" size="24" class="w-6 h-6 object-contain" />
                     @endif
                     <span class="font-semibold text-sm truncate">{{ $teamName }}</span>
                 </div>
@@ -84,7 +83,7 @@
                         <ul class="mt-2 space-y-1">
                             @foreach($bench as $player)
                                 <li class="flex items-center gap-2 text-xs text-slate-400">
-                                    <span class="w-6 text-center tabular-nums text-slate-600 shrink-0">
+                                    <span class="w-6 text-center tabular-nums text-slate-500 shrink-0">
                                         {{ data_get($player, 'jersey') ?: '–' }}
                                     </span>
                                     <span class="truncate">

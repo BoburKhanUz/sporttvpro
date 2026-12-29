@@ -27,6 +27,10 @@ class LiveController extends Controller
 
         $channels = $query->paginate(24)->withQueryString();
 
+        // Oxirgi sahifadan keyingisi bo'sh ro'yxatni 200 bilan qaytarardi — cheksiz sahifalar
+        abort_if($channels->currentPage() > $channels->lastPage(), 404);
+        $query = $channels->onFirstPage() ? [] : ['page' => $channels->currentPage()];
+
         $sportsCategories = SportsCategory::active()
             ->whereHas('channels', fn ($q) => $q->active()->whereHas('activeStreams'))
             ->withCount(['channels' => fn ($q) => $q->active()->whereHas('activeStreams')])
@@ -38,10 +42,12 @@ class LiveController extends Controller
             $activeSport
                 ? __('Watch live :sport channels on SPORTTV.PRO', ['sport' => $activeSport->name])
                 : __('Watch live sports TV channels on SPORTTV.PRO'),
+            query: $query,
+            noindex: $channels->isEmpty(),
         );
         $hreflangs = $this->seoService->hreflangsForRoute(
             'live.index',
-            $activeSport ? ['sport' => $activeSport->slug] : [],
+            ($activeSport ? ['sport' => $activeSport->slug] : []) + $query,
         );
 
         return view('pages.live.index', compact('channels', 'sportsCategories', 'activeSport', 'seo', 'hreflangs'));

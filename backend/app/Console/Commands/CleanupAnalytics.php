@@ -50,6 +50,9 @@ class CleanupAnalytics extends Command
             ->delete();
         $this->info("Deleted {$viewers} stale viewer rows.");
 
+        $vitals = DB::table('web_vitals')->where('created_at', '<', $cutoff)->delete();
+        $this->info("Deleted {$vitals} old speed measurements.");
+
         return self::SUCCESS;
     }
 }

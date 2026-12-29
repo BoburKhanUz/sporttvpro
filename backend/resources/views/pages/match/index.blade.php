@@ -42,7 +42,7 @@
                 <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
             </span>
             <h2 class="text-xs font-bold text-red-400 uppercase tracking-wider">{{ __('Live Now') }}</h2>
-            <span class="text-xs text-slate-600">({{ $liveMatches->count() }})</span>
+            <span class="text-xs text-slate-500">({{ $liveMatches->count() }})</span>
         </div>
         <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             @foreach($liveMatches as $match)
@@ -68,7 +68,7 @@
         {{-- Date header --}}
         <div class="flex items-center gap-3 px-4 py-2 bg-white/[0.02] border-b border-white/[0.04] {{ !$loop->first ? 'border-t border-t-white/[0.04]' : '' }}">
             <span class="text-[11px] font-bold uppercase tracking-wider {{ $isToday ? 'text-red-400' : 'text-slate-500' }}">{{ $dateLabel }}</span>
-            <span class="text-[11px] text-slate-600">{{ $date->translatedFormat('d M') }}</span>
+            <span class="text-[11px] text-slate-500">{{ $date->translatedFormat('d M') }}</span>
         </div>
 
         {{-- Match rows --}}
@@ -86,7 +86,7 @@
                 <div class="flex-1 flex items-center gap-2 justify-end min-w-0">
                     <span class="text-sm font-medium text-white truncate text-right">{{ $match->displayHomeTeam() }}</span>
                     @if($match->home_team_logo_url)
-                    <img src="{{ $match->home_team_logo_url }}" class="w-5 h-5 object-contain flex-shrink-0" alt="">
+                    <x-logo :src="$match->home_team_logo_url" size="20" class="w-5 h-5 object-contain flex-shrink-0" />
                     @else
                     <div class="w-5 h-5 rounded bg-white/[0.04] flex items-center justify-center flex-shrink-0">
                         <i class="fa-solid fa-shield text-slate-700 text-[8px]"></i>
@@ -99,14 +99,14 @@
                     @if($match->score_display)
                     <span class="text-sm font-black text-red-400 font-mono tabular-nums">{{ $match->score_display }}</span>
                     @else
-                    <span class="text-xs font-bold text-slate-600">VS</span>
+                    <span class="text-xs font-bold text-slate-500">VS</span>
                     @endif
                 </div>
 
                 {{-- Away --}}
                 <div class="flex-1 flex items-center gap-2 min-w-0">
                     @if($match->away_team_logo_url)
-                    <img src="{{ $match->away_team_logo_url }}" class="w-5 h-5 object-contain flex-shrink-0" alt="">
+                    <x-logo :src="$match->away_team_logo_url" size="20" class="w-5 h-5 object-contain flex-shrink-0" />
                     @else
                     <div class="w-5 h-5 rounded bg-white/[0.04] flex items-center justify-center flex-shrink-0">
                         <i class="fa-solid fa-shield text-slate-700 text-[8px]"></i>
@@ -118,12 +118,12 @@
                 {{-- League + Channel + Arrow --}}
                 <div class="flex-shrink-0 hidden md:flex items-center gap-2">
                     @if($match->displayLeague())
-                    <span class="text-[10px] text-slate-600 bg-white/[0.03] border border-white/[0.04] px-2 py-0.5 rounded truncate max-w-[110px]">
+                    <span class="text-[10px] text-slate-500 bg-white/[0.03] border border-white/[0.04] px-2 py-0.5 rounded truncate max-w-[110px]">
                         {{ $match->displayLeague() }}
                     </span>
                     @endif
                     @if($match->primaryChannel)
-                    <span class="text-[10px] text-slate-600 truncate max-w-[80px]">
+                    <span class="text-[10px] text-slate-500 truncate max-w-[80px]">
                         <i class="fa-solid fa-tv text-[9px] mr-1"></i>{{ $match->primaryChannel->name }}
                     </span>
                     @endif
@@ -145,13 +145,13 @@
         <div class="w-14 h-14 rounded-2xl bg-slate-800/50 flex items-center justify-center mx-auto mb-4">
             <i class="fa-solid fa-futbol text-2xl text-slate-600"></i>
         </div>
-        <h3 class="text-base font-bold text-slate-400 mb-1">
+        <h2 class="text-base font-bold text-slate-400 mb-1">
             @if($activeSport ?? false)
                 {{ __('No :sport Matches', ['sport' => $activeSport->name]) }}
             @else
                 {{ __('No Matches Scheduled') }}
             @endif
-        </h3>
+        </h2>
         <p class="text-slate-500 text-sm">{{ __('Check back soon for live sports events.') }}</p>
         @if($activeSport ?? false)
         <a href="{{ route('matches.index', ['locale' => app()->getLocale()]) }}"

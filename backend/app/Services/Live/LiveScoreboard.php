@@ -3,6 +3,7 @@
 namespace App\Services\Live;
 
 use App\Models\SportMatch;
+use App\Support\LogoUrl;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -118,8 +119,8 @@ class LiveScoreboard
             'slug' => $match->slug,
             'home' => $match->displayHomeTeam(),
             'away' => $match->displayAwayTeam(),
-            'home_logo' => $match->home_team_logo_url,
-            'away_logo' => $match->away_team_logo_url,
+            'home_logo' => LogoUrl::at($match->home_team_logo_url, 16),
+            'away_logo' => LogoUrl::at($match->away_team_logo_url, 16),
             'home_score' => $match->home_score,
             'away_score' => $match->away_score,
             'minute' => $isLive ? $match->minute : null,

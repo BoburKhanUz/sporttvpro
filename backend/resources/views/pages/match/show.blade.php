@@ -1,42 +1,30 @@
 @extends('layouts.app')
 
 @push('head')
-<script type="application/ld+json">
-{
-    "@@context": "https://schema.org",
-    "@@type": "SportsEvent",
-    "name": {!! Js::encode($match->displayHomeTeam() . ' vs ' . $match->displayAwayTeam()) !!},
-    "description": {!! Js::encode($seo['metaDescription'] ?? '') !!},
-    "startDate": "{{ $match->kickoff_at->toIso8601String() }}",
-    "eventStatus": "{{ $match->status === 'postponed' ? 'https://schema.org/EventPostponed' : 'https://schema.org/EventScheduled' }}",
-    "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
-    "location": {
-        "@@type": "VirtualLocation",
-        "url": "{{ url()->current() }}"
+{{-- Faqat bilganimiz: joyi — haqiqiy stadion (bizning sahifa emas), tashkilotchi — biz emas.
+     Tugagan o'yin uchun schema.org'da holat yo'q, shuning uchun eventStatus yozilmaydi. --}}
+<script type="application/ld+json">{!! Js::encode(array_filter([
+    '@@context' => 'https://schema.org',
+    '@type' => 'SportsEvent',
+    'name' => $match->displayHomeTeam().' vs '.$match->displayAwayTeam(),
+    'description' => $seo['metaDescription'],
+    'url' => $seo['canonical'],
+    'startDate' => $match->kickoff_at->toIso8601String(),
+    'eventStatus' => match ($match->status) {
+        'postponed' => 'https://schema.org/EventPostponed',
+        'finished' => null,
+        default => 'https://schema.org/EventScheduled',
     },
-    "competitor": [
-        {
-            "@@type": "SportsTeam",
-            "name": {!! Js::encode($match->displayHomeTeam()) !!}
-        },
-        {
-            "@@type": "SportsTeam",
-            "name": {!! Js::encode($match->displayAwayTeam()) !!}
-        }
-    ]
-    @if($match->displayLeague())
-    ,"superEvent": {
-        "@@type": "SportsEvent",
-        "name": {!! Js::encode($match->displayLeague()) !!}
-    }
-    @endif
-    ,"organizer": {
-        "@@type": "Organization",
-        "name": "SPORTTV.PRO",
-        "url": "{{ config('app.url') }}"
-    }
-}
-</script>
+    'sport' => $match->sport?->name,
+    'location' => $match->venue ? ['@type' => 'Place', 'name' => $match->venue, 'address' => $match->venue] : null,
+    'homeTeam' => $match->homeTeam ? \App\Services\SeoService::team($match->homeTeam) : ['@type' => 'SportsTeam', 'name' => $match->displayHomeTeam()],
+    'awayTeam' => $match->awayTeam ? \App\Services\SeoService::team($match->awayTeam) : ['@type' => 'SportsTeam', 'name' => $match->displayAwayTeam()],
+    'superEvent' => $match->displayLeague() ? array_filter([
+        '@type' => 'SportsEvent',
+        'name' => $match->displayLeague(),
+        'url' => \App\Services\SeoService::league($match->getRelationValue('league'))['url'] ?? null,
+    ]) : null,
+])) !!}</script>
 
 @if($miniStandings)
 <style>
@@ -58,13 +46,7 @@
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
     {{-- Breadcrumb --}}
-    <nav class="flex items-center gap-2 text-sm text-slate-500 mb-4">
-        <a href="{{ route('home', ['locale' => app()->getLocale()]) }}" class="hover:text-red-400 transition-colors"><i class="fa-solid fa-house"></i></a>
-        <i class="fa-solid fa-chevron-right text-[10px] text-slate-600"></i>
-        <a href="{{ route('matches.index', ['locale' => app()->getLocale()]) }}" class="hover:text-red-400 transition-colors">{{ __('Matches') }}</a>
-        <i class="fa-solid fa-chevron-right text-[10px] text-slate-600"></i>
-        <span class="text-slate-300 truncate">{{ $match->displayHomeTeam() }} vs {{ $match->displayAwayTeam() }}</span>
-    </nav>
+    <x-breadcrumbs :items="[[__('Matches'), route('matches.index', ['locale' => app()->getLocale()])], [$match->displayHomeTeam().' vs '.$match->displayAwayTeam(), null]]" class="mb-4" />
 
     {{-- Match Header --}}
     {{-- Jamoa nomlari ikki ustunda, shuning uchun sahifaning yagona sarlavhasi alohida --}}
@@ -78,7 +60,7 @@
             <span class="text-sm text-slate-500">• {{ $match->displayLeague() }}</span>
             @endif
             @if($match->venue)
-            <span class="text-sm text-slate-600 hidden sm:inline">• <i class="fa-solid fa-location-dot mr-0.5"></i> {{ $match->venue }}</span>
+            <span class="text-sm text-slate-500 hidden sm:inline">• <i class="fa-solid fa-location-dot mr-0.5"></i> {{ $match->venue }}</span>
             @endif
 
             @php $badge = $match->status_badge; @endphp
@@ -95,7 +77,7 @@
         <div dir="ltr" class="flex items-center justify-center gap-6 sm:gap-10">
             <div class="flex-1 text-center">
                 @if($match->home_team_logo_url)
-                <img src="{{ $match->home_team_logo_url }}" alt="{{ $match->displayHomeTeam() }}" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain mb-3" loading="eager">
+                <x-logo :src="$match->home_team_logo_url" size="80" eager class="w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain mb-3" />
                 @else
                 <div class="w-16 h-16 sm:w-20 sm:h-20 mx-auto bg-slate-800 rounded-xl flex items-center justify-center mb-3">
                     <i class="fa-solid fa-shield text-2xl text-slate-600"></i>
@@ -122,14 +104,14 @@
                 <span class="text-xs text-slate-500">
                     <x-local-time :at="$match->kickoff_at" variant="date" />
                 </span>
-                <span class="text-xs text-slate-600">
+                <span class="text-xs text-slate-500">
                     <x-local-time :at="$match->kickoff_at" variant="time" />
                 </span>
             </div>
 
             <div class="flex-1 text-center">
                 @if($match->away_team_logo_url)
-                <img src="{{ $match->away_team_logo_url }}" alt="{{ $match->displayAwayTeam() }}" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain mb-3" loading="eager">
+                <x-logo :src="$match->away_team_logo_url" size="80" eager class="w-16 h-16 sm:w-20 sm:h-20 mx-auto object-contain mb-3" />
                 @else
                 <div class="w-16 h-16 sm:w-20 sm:h-20 mx-auto bg-slate-800 rounded-xl flex items-center justify-center mb-3">
                     <i class="fa-solid fa-shield text-2xl text-slate-600"></i>
@@ -197,9 +179,9 @@
             {{-- Match Description --}}
             @if($match->description)
             <div class="p-6 bg-slate-900/60 border border-slate-800 rounded-2xl">
-                <h3 class="font-semibold mb-2 flex items-center gap-2">
+                <h2 class="font-semibold mb-2 flex items-center gap-2">
                     <i class="fa-solid fa-circle-info text-red-400"></i> {{ __('Match Info') }}
-                </h3>
+                </h2>
                 <p class="text-slate-400 leading-relaxed">{{ $match->description }}</p>
             </div>
             @endif
@@ -214,9 +196,9 @@
                          if (name && playing.includes(name)) { row.dataset.playing = '1'; }
                      }))">
                 <div class="flex items-center justify-between gap-3 mb-4">
-                    <h3 class="font-semibold flex items-center gap-2">
+                    <h2 class="font-semibold flex items-center gap-2">
                         <i class="fa-solid fa-list-ol text-red-400"></i> {{ __('League Standings') }}
-                    </h3>
+                    </h2>
                     <a href="{{ route('standings.show', ['locale' => app()->getLocale(), 'league' => $standingsLeague->slug]) }}"
                        class="text-xs font-medium text-red-400 hover:text-red-300 transition-colors whitespace-nowrap">
                         {{ __('Full table') }} <i class="fa-solid fa-arrow-right text-[10px]"></i>
@@ -272,9 +254,9 @@
 
             {{-- Match Details Card --}}
             <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
-                <h3 class="font-bold text-sm uppercase tracking-wide text-slate-400 mb-4">
+                <h2 class="font-bold text-sm uppercase tracking-wide text-slate-400 mb-4">
                     <i class="fa-solid fa-info-circle mr-1.5"></i> {{ __('Match Details') }}
-                </h3>
+                </h2>
                 <dl class="space-y-3 text-sm">
                     @if($match->sport)
                     <div class="flex justify-between">
@@ -318,9 +300,9 @@
             {{-- Related Matches --}}
             @if($relatedMatches->count())
             <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
-                <h3 class="font-bold text-sm uppercase tracking-wide text-slate-400 mb-4">
+                <h2 class="font-bold text-sm uppercase tracking-wide text-slate-400 mb-4">
                     <i class="fa-solid fa-futbol mr-1.5"></i> {{ __('Related Matches') }}
-                </h3>
+                </h2>
                 <div class="space-y-2">
                     @foreach($relatedMatches as $related)
                     <a href="{{ route('matches.show', ['locale' => app()->getLocale(), 'match' => $related->slug]) }}"

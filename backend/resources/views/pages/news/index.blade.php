@@ -54,6 +54,7 @@
 {{-- Content --}}
 <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
     @if($news->count())
+    <h2 class="sr-only">{{ __('Latest News') }}</h2>
     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         @foreach($news as $newsItem)
             @php $tr = $newsItem->translations->first(); @endphp
@@ -75,13 +76,13 @@
         <div class="w-16 h-16 rounded-2xl bg-slate-800/50 flex items-center justify-center mx-auto mb-4">
             <i class="fa-solid fa-newspaper text-2xl text-slate-600"></i>
         </div>
-        <h3 class="text-lg font-bold text-slate-400 mb-1">
+        <h2 class="text-lg font-bold text-slate-400 mb-1">
             @if($activeSport ?? false)
                 {{ __('No :sport News', ['sport' => $activeSport->name]) }}
             @else
                 {{ __('No News Yet') }}
             @endif
-        </h3>
+        </h2>
         <p class="text-slate-500 text-sm max-w-sm mx-auto">
             @if($activeSport ?? false)
                 {{ __('No :sport news at the moment.', ['sport' => $activeSport->name]) }}

@@ -41,6 +41,8 @@ class NewsController extends Controller
         }
 
         $news = $query->paginate(18)->withQueryString();
+        // Oxirgi sahifadan keyingisi bo'sh ro'yxatni 200 bilan qaytarardi — cheksiz sahifalar
+        abort_if($news->currentPage() > $news->lastPage(), 404);
 
         $sportsCategories = SportsCategory::active()
             ->hasNews()
@@ -53,10 +55,16 @@ class NewsController extends Controller
             $activeSport
                 ? __('Latest :sport news on SPORTTV.PRO', ['sport' => $activeSport->name])
                 : __('Latest sports news on SPORTTV.PRO'),
+            query: $news->onFirstPage() ? [] : ['page' => $news->currentPage()],
+            noindex: $news->isEmpty(),
         );
-        $hreflangs = $activeSport
-            ? $this->seoService->hreflangsForRoute('news.bySport', ['sport' => $activeSport->slug])
-            : $this->seoService->hreflangsForRoute('news.index');
+        // Keyingi sahifalarda hreflang yo'q: tarjimalar soni tilga qarab farq
+        // qiladi, boshqa tilda shu raqamli sahifa bo'lmasligi mumkin.
+        $hreflangs = match (true) {
+            ! $news->onFirstPage() => [],
+            $activeSport !== null => $this->seoService->hreflangsForRoute('news.bySport', ['sport' => $activeSport->slug]),
+            default => $this->seoService->hreflangsForRoute('news.index'),
+        };
 
         return view('pages.news.index', compact('news', 'sportsCategories', 'activeSport', 'seo', 'hreflangs'));
     }
@@ -76,6 +84,7 @@ class NewsController extends Controller
             ->latest('published_at')
             ->paginate(18)
             ->withQueryString();
+        abort_if($news->currentPage() > $news->lastPage(), 404);
 
         $sportsCategories = SportsCategory::active()
             ->hasNews()
@@ -86,8 +95,13 @@ class NewsController extends Controller
         $seo = $this->seoService->meta(
             __('#:tag — News', ['tag' => $tag->name]),
             __('News tagged with #:tag on SPORTTV.PRO', ['tag' => $tag->name]),
+            query: $news->onFirstPage() ? [] : ['page' => $news->currentPage()],
+            // Bitta maqolali teg sahifasi shu maqolaning nusxasi, xolos
+            noindex: $news->total() < 2,
         );
-        $hreflangs = $this->seoService->hreflangsForRoute('news.byTag', ['tag' => $tag->slug]);
+        $hreflangs = $news->onFirstPage()
+            ? $this->seoService->hreflangsForRoute('news.byTag', ['tag' => $tag->slug])
+            : [];
 
         $activeTag = $tag;
 
@@ -159,7 +173,8 @@ class NewsController extends Controller
             $tr->meta_description ?? ($tr->excerpt ?? ''),
             $news->image_url,
             $news->published_at?->toIso8601String(),
-            $news->updated_at?->toIso8601String(),
+            // Shu tildagi MATN qachon o'zgargani: kategoriya yoki belgini almashtirish yangilash emas
+            $tr->updated_at?->max($news->published_at)->toIso8601String(),
             'SPORTTV.PRO',
             $news->category?->name,
             $news->tags->pluck('name')->toArray(),

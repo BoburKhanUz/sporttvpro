@@ -94,12 +94,26 @@ class SecurityHeaders
             return null;
         }
 
+        $reportOnly = (bool) config('security.csp_report_only', true);
+        $strict = $reportOnly || config('security.csp_strict', false)
+            ? config('security.csp_strict_directives', [])
+            : [];
+
         $parts = [];
 
         foreach ($directives as $name => $sources) {
             // null/false — direktivani butunlay o'tkazib yuborish.
             if ($sources === null || $sources === false) {
                 continue;
+            }
+
+            // Kuzatuv rejimida brauzer buni bajarmaydi, faqat konsolga xato yozadi
+            if ($reportOnly && $name === 'upgrade-insecure-requests') {
+                continue;
+            }
+
+            if (is_array($sources) && in_array($name, $strict, true)) {
+                $sources = array_diff($sources, ['https:']);
             }
 
             // Bo'sh massiv — qiymatsiz direktiva (upgrade-insecure-requests).

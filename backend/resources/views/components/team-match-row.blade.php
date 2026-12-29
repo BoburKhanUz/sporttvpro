@@ -31,14 +31,13 @@
         <x-local-time :at="$match->kickoff_at" variant="date-numeric" />
     </span>
 
-    <span class="text-[10px] uppercase text-slate-600 shrink-0 w-8" title="{{ $isHome ? __('match.home') : __('match.away') }}">
+    <span class="text-[10px] uppercase text-slate-500 shrink-0 w-8" title="{{ $isHome ? __('match.home') : __('match.away') }}">
         {{ $isHome ? __('H') : __('A') }}
     </span>
 
     <div class="flex items-center gap-2 min-w-0 flex-1">
         @if($opponent?->logo_url)
-            <img src="{{ $opponent->logo_url }}" alt="{{ $opponentName }}"
-                 class="w-5 h-5 object-contain shrink-0" loading="lazy" width="20" height="20">
+            <x-logo :src="$opponent->logo_url" size="24" class="w-5 h-5 object-contain shrink-0" />
         @endif
 
         @if($opponentSlug)

@@ -219,6 +219,9 @@ ixtiyoriy tashqi skript olib keladi — hostlarni oldindan sanab bo'lmaydi.
 `data:` va `blob:` esa **olib tashlandi** — sayt ulardan skript yuklamaydi,
 `script-src data:` esa XSS ni chetlab o'tishning ma'lum yo'li.
 
+Kuzatuv rejimida `https:` olib tashlanadi va buzilishlar `csp_violations` ga tushadi
+(`php artisan csp:report`); majburiy rejimda buni `CSP_STRICT=true` yoqadi.
+
 Haqiqiy himoya uchun reklama hostlarini `CSP_EXTRA_SCRIPT_SRC` ga sanab chiqish
 va bitta qolgan inline blokni faylga chiqarish kifoya — keyin `https:` va
 `'unsafe-inline'` ni olib tashlash mumkin. Qadamlar `config/security.php`

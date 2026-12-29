@@ -4,6 +4,8 @@
     'groups',
     'league' => null,
     'compact' => false,
+    // Guruh nomi darajasi: jadval sahifasida h1 dan keyin h2, bo'lim ichida h3
+    'heading' => 'h3',
 ])
 
 @php
@@ -55,7 +57,7 @@
         @if(filled($groupName))
         <div class="flex items-center gap-2 mb-3">
             <i class="fa-solid fa-layer-group text-[10px] text-red-500/60"></i>
-            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">{{ $groupName }}</h3>
+            <{{ $heading }} class="text-xs font-bold text-slate-400 uppercase tracking-wider">{{ $groupName }}</{{ $heading }}>
         </div>
         @endif
 
@@ -63,7 +65,7 @@
             {{-- MOBIL: gorizontal scroll + jamoa ustuni yopishqoq --}}
             {{-- relative: ichidagi sr-only (absolute) yozuvlar busiz sahifaga nisbatan
                  joylashib, telefonda butun sahifani kengaytirardi --}}
-            <div class="relative overflow-x-auto">
+            <div class="relative overflow-x-auto" tabindex="0" role="region" aria-label="{{ trim(($league?->name ?? __('Standings')).' '.$groupName) }}">
                 <table class="w-full text-sm {{ $compact ? '' : 'min-w-[620px]' }}">
                     <thead>
                         <tr class="{{ $stickyHeadBg }} border-b border-white/[0.06]">
@@ -159,16 +161,19 @@
                             <td style="left: {{ $posWidth }};" class="sticky z-10 {{ $stickyBg }} px-3 py-2.5 transition-colors">
                                 <div class="flex items-center gap-2.5 min-w-0">
                                     @if($teamLogo)
-                                    <img src="{{ $teamLogo }}"
-                                         alt="{{ $teamName }}"
-                                         loading="lazy"
-                                         class="w-5 h-5 object-contain flex-shrink-0">
+                                    <x-logo :src="$teamLogo" size="20" class="w-5 h-5 object-contain flex-shrink-0" />
                                     @else
                                     <div class="w-5 h-5 rounded bg-white/[0.04] flex items-center justify-center flex-shrink-0" aria-hidden="true">
                                         <i class="fa-solid fa-shield text-slate-700 text-[8px]"></i>
                                     </div>
                                     @endif
+                                    @if($team?->slug)
+                                    <a href="{{ route('team.show', ['locale' => app()->getLocale(), 'team' => $team->slug]) }}" class="min-w-0 text-white hover:text-red-400 transition-colors">
+                                        <span class="block text-sm font-medium truncate max-w-[9rem] sm:max-w-none">{{ $teamName }}</span>
+                                    </a>
+                                    @else
                                     <span class="text-sm font-medium text-white truncate max-w-[9rem] sm:max-w-none">{{ $teamName }}</span>
+                                    @endif
                                 </div>
                             </td>
 

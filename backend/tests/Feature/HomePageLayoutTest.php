@@ -6,8 +6,10 @@ use App\Models\League;
 use App\Models\SportMatch;
 use App\Models\SportsCategory;
 use App\Models\Team;
+use App\Services\Live\LiveScoreboard;
 use Database\Seeders\LanguageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -79,10 +81,27 @@ class HomePageLayoutTest extends TestCase
         preg_match('/data-widget="live-scoreboard".*?<\/ul>/s', $html, $board);
         $rows = strip_tags(substr($board[0], strpos($board[0], '<ul')));
 
-        // Yaqin o'yin skorbord ma'lumotidan (JS) chiqadi, serverda takrorlanmaydi
-        $this->assertStringNotContainsString('Soon Home', $rows);
+        // Yaqin o'yin ham skorbordda, ham keyingi o'yinlar ro'yxatida bor: ikkilanmasin
+        foreach (['Hero Home', 'Soon Home', 'Late Home'] as $team) {
+            $this->assertSame(1, substr_count($rows, $team), $team);
+        }
+    }
+
+    /** Hali boshlanmagan o'yin katta kartada turgan bo'lsa, yonidagi ro'yxatda takrorlanmaydi. */
+    public function test_katta_kartadagi_oyin_royxatda_takrorlanmaydi(): void
+    {
+        $hero = $this->match('Hero Home', 'Hero Away', ['status' => 'scheduled', 'kickoff_at' => now()->addHour()]);
+        $this->match('Soon Home', 'Soon Away', ['status' => 'scheduled', 'kickoff_at' => now()->addHours(2)]);
+        app()->setLocale('en');
+
+        $html = Blade::render('<x-live-scoreboard :initial="$initial" :hide="$hide" />', [
+            'initial' => app(LiveScoreboard::class)->payload(),
+            'hide' => $hero->id,
+        ]);
+        $rows = strip_tags(substr($html, strpos($html, '<ul')));
+
         $this->assertStringNotContainsString('Hero Home', $rows);
-        $this->assertSame(1, substr_count($rows, 'Late Home'));
+        $this->assertSame(1, substr_count($rows, 'Soon Home'));
     }
 
     /** Hisobi kelmay qolgan kechagi o'yin sahifaning eng tepasida turardi. */

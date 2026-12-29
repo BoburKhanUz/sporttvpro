@@ -24,6 +24,13 @@
     bekorga so'rov yuborib turardi.
 --}}
 
+@php
+    $live = $initial['live'] ?? [];
+    $hasLive = $live !== [];
+    // live-scoreboard.js dagi `rows` bilan bir xil qoida
+    $serverRows = [...$live, ...array_filter($initial['upcoming'] ?? [], fn (array $m) => $m['id'] !== $hide)];
+@endphp
+
 <section
     x-data="liveScoreboard(@js($initial), @js($hide))"
     x-init="start()"
@@ -31,14 +38,14 @@
     data-widget="live-scoreboard"
 >
     <header class="px-5 py-4 border-b border-slate-700/30 flex items-center gap-2">
-        <span x-show="live.length > 0" x-cloak class="relative flex h-2 w-2" aria-hidden="true">
+        <span x-show="live.length > 0" @if(! $hasLive) x-cloak @endif class="relative flex h-2 w-2" aria-hidden="true">
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span>
             <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
         </span>
 
         <h2 class="text-sm font-semibold text-white uppercase tracking-wider">
-            <span x-show="live.length > 0" x-cloak>{{ __('Live Scores') }}</span>
-            <span x-show="live.length === 0">{{ __('Upcoming') }}</span>
+            <span x-show="live.length > 0" @if(! $hasLive) x-cloak @endif>{{ __('Live Scores') }}</span>
+            <span x-show="live.length === 0" @if($hasLive) x-cloak @endif>{{ __('Upcoming') }}</span>
         </h2>
 
         <a href="{{ route('matches.index', ['locale' => app()->getLocale()]) }}" class="ms-auto text-xs text-slate-400 hover:text-red-400 transition-colors">{{ __('View All') }}</a>
@@ -58,7 +65,7 @@
     </template>
 
     <ul class="divide-y divide-slate-700/20 max-h-[26rem] overflow-y-auto">
-        <template x-for="m in rows" :key="m.id">
+        <template x-for="m in (fresh ? rows : [])" :key="m.id">
             <li>
                 <a :href="matchUrl(m.slug)"
                    class="flex items-center gap-3 px-5 py-3 hover:bg-slate-800/40 transition-colors">
@@ -80,7 +87,7 @@
                     <div class="min-w-0 flex-1 space-y-1">
                         <div class="flex items-center justify-between gap-2">
                             <span class="flex items-center gap-2 min-w-0">
-                                <img x-show="m.home_logo" :src="m.home_logo" class="w-4 h-4 object-contain shrink-0" alt="">
+                                <img x-show="m.home_logo" :src="m.home_logo" class="w-4 h-4 object-contain shrink-0" width="16" height="16" alt="">
                                 <span class="text-sm text-slate-200 truncate" x-text="m.home"></span>
                             </span>
                             <span class="text-sm font-bold text-white tabular-nums shrink-0"
@@ -89,18 +96,50 @@
                         </div>
                         <div class="flex items-center justify-between gap-2">
                             <span class="flex items-center gap-2 min-w-0">
-                                <img x-show="m.away_logo" :src="m.away_logo" class="w-4 h-4 object-contain shrink-0" alt="">
+                                <img x-show="m.away_logo" :src="m.away_logo" class="w-4 h-4 object-contain shrink-0" width="16" height="16" alt="">
                                 <span class="text-sm text-slate-200 truncate" x-text="m.away"></span>
                             </span>
                             <span class="text-sm font-bold text-white tabular-nums shrink-0"
                                   x-show="m.is_live"
                                   x-text="m.away_score ?? '–'"></span>
                         </div>
-                        <p class="text-[10px] text-slate-600 truncate" x-text="m.league"></p>
+                        <p class="text-[10px] text-slate-500 truncate" x-text="m.league"></p>
                     </div>
                 </a>
             </li>
         </template>
+        {{-- Birinchi chizish: qidiruv boti va JS'siz brauzer uchun yagona matn. Birinchi
+             yangilanish kelguncha turadi, keyin o'rnini Alpine qatorlari egallaydi; ularsiz
+             ro'yxat kech paydo bo'lib, pastdagi hamma narsani surib yuborardi. --}}
+        @foreach($serverRows as $m)
+        <li x-effect="fresh && $el.remove()">
+            <a href="{{ route('matches.show', ['locale' => app()->getLocale(), 'match' => $m['slug']]) }}" class="flex items-center gap-3 px-5 py-3 hover:bg-slate-800/40 transition-colors">
+                <span class="shrink-0 w-14 text-center">
+                    @if($m['is_live'])
+                    <span class="text-[11px] font-bold text-red-400 tabular-nums">{{ $m['minute'] ? $m['minute']."'" : __('LIVE') }}</span>
+                    @elseif($m['kickoff_at'])
+                    <x-local-time :at="\Illuminate\Support\Carbon::parse($m['kickoff_at'])" class="text-[11px] text-slate-500 tabular-nums" />
+                    @endif
+                </span>
+                <div class="min-w-0 flex-1 space-y-1">
+                    @foreach(['home', 'away'] as $side)
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="flex items-center gap-2 min-w-0">
+                            @if($m[$side.'_logo'])
+                            <img src="{{ $m[$side.'_logo'] }}" class="w-4 h-4 object-contain shrink-0" width="16" height="16" alt="">
+                            @endif
+                            <span class="text-sm text-slate-200 truncate">{{ $m[$side] }}</span>
+                        </span>
+                        @if($m['is_live'])
+                        <span class="text-sm font-bold text-white tabular-nums shrink-0">{{ $m[$side.'_score'] ?? '–' }}</span>
+                        @endif
+                    </div>
+                    @endforeach
+                    <p class="text-[10px] text-slate-500 truncate">{{ $m['league'] }}</p>
+                </div>
+            </a>
+        </li>
+        @endforeach
         {{ $slot }}
     </ul>
 </section>

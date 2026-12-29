@@ -41,7 +41,8 @@ class SitemapController extends Controller
             foreach ($sitemaps as $loc) {
                 $xml .= "  <sitemap>\n";
                 $xml .= "    <loc>{$loc}</loc>\n";
-                $xml .= '    <lastmod>'.now()->toDateString()."</lastmod>\n";
+                // lastmod YO'Q: ilgari har doim "bugun" yozilardi, qidiruv tizimi yolg'on
+                // sanani payqasa shu saytning hamma lastmod'iga ishonmay qo'yadi.
                 $xml .= "  </sitemap>\n";
             }
 
@@ -94,7 +95,13 @@ class SitemapController extends Controller
             }
 
             // Category pages
-            $categories = SportsCategory::active()->orderBy('sort_order')->get();
+            $categories = SportsCategory::active()
+                // Bo'sh sport sahifasi `noindex` — sitemap uni taklif qilmasin
+                ->where(fn ($q) => $q
+                    ->whereHas('channels', fn ($c) => $c->active()->whereHas('activeStreams'))
+                    ->orWhereHas('matches', fn ($m) => $m->active())
+                    ->orWhereHas('news', fn ($n) => $n->published()))
+                ->orderBy('sort_order')->get();
             foreach ($categories as $category) {
                 foreach ($languages as $lang) {
                     $loc = route('category.show', ['locale' => $lang->code, 'category' => $category->slug]);
@@ -127,7 +134,7 @@ class SitemapController extends Controller
     {
         $xml = Cache::remember('sitemap.channels', $this->cacheTtl, function () {
             $languages = $this->languageService->getEnabled();
-            $channels = Channel::active()->orderBy('priority')->cursor();
+            $channels = Channel::active()->whereHas('activeStreams')->orderBy('priority')->cursor(); // oqimsiz kanal 404
 
             $xml = $this->openUrlset(true);
 
@@ -223,7 +230,7 @@ class SitemapController extends Controller
 
                     $xml .= "  <url>\n";
                     $xml .= '    <loc>'.htmlspecialchars($loc)."</loc>\n";
-                    $xml .= '    <lastmod>'.($news->updated_at?->toDateString() ?? $news->published_at->toDateString())."</lastmod>\n";
+                    $xml .= '    <lastmod>'.($tr->updated_at?->max($news->published_at) ?? $news->published_at)->toDateString()."</lastmod>\n";
                     $xml .= "    <changefreq>weekly</changefreq>\n";
                     $xml .= '    <priority>'.($news->is_featured ? '0.8' : '0.6')."</priority>\n";
 
@@ -299,7 +306,7 @@ class SitemapController extends Controller
     /**
      * Jamoa sahifalari.
      *
-     * FAQAT o'yini bor jamoalar kiritiladi: backfill natijasida `teams` da
+     * FAQAT o'yini yoki jadvalda o'rni bor jamoalar kiritiladi: backfill natijasida `teams` da
      * nomi bir marta uchragan "yetim" yozuvlar ham bo'lishi mumkin — ularning
      * sahifasi bo'sh bo'ladi va sitemap'ga tushmasligi kerak.
      */
@@ -309,7 +316,7 @@ class SitemapController extends Controller
             $languages = $this->languageService->getEnabled();
 
             $teams = Team::query()
-                ->where(fn ($q) => $q->whereHas('homeMatches')->orWhereHas('awayMatches'))
+                ->where(fn ($q) => $q->whereHas('homeMatches')->orWhereHas('awayMatches')->orWhereHas('standings'))
                 ->orderBy('name')
                 ->cursor();
 

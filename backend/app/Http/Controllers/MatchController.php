@@ -80,6 +80,8 @@ class MatchController extends Controller
             $activeSport
                 ? __('Watch live :sport matches on SPORTTV.PRO', ['sport' => $activeSport->name])
                 : __('Watch live sports matches streaming now on SPORTTV.PRO'),
+            // Umumiy ro'yxat hech qachon yopilmaydi; bo'sh sport sahifasi esa hech narsa bermaydi
+            noindex: $activeSport !== null && $liveMatches->isEmpty() && $upcomingMatches->isEmpty(),
         );
         $hreflangs = $this->seoService->hreflangsForRoute(
             'matches.index',
@@ -102,9 +104,10 @@ class MatchController extends Controller
             ->when($activeSport, fn ($q) => $q->where('sports_category_id', $activeSport->id));
 
         $asked = $request->query('date');
+        $latest = Carbon::parse($finished()->max('kickoff_at') ?? now())->startOfDay();
         $day = is_string($asked) && Carbon::hasFormat($asked, 'Y-m-d')
             ? Carbon::createFromFormat('!Y-m-d', $asked)
-            : Carbon::parse($finished()->max('kickoff_at') ?? now())->startOfDay();
+            : $latest;
         $nextDay = $day->copy()->addDay();
 
         $matches = $finished()
@@ -117,9 +120,17 @@ class MatchController extends Controller
         $previous = $finished()->where('kickoff_at', '<', $day)->max('kickoff_at');
         $next = $finished()->where('kickoff_at', '>=', $nextDay)->min('kickoff_at');
 
+        // Oxirgi kun manzilsiz sahifaning o'zi — ikkita bir xil sahifa bo'lmasin
+        $query = $day->equalTo($latest) ? [] : ['date' => $day->toDateString()];
+
         $seo = $this->seoService->meta(
             $activeSport ? __(':sport Results', ['sport' => $activeSport->name]) : __('Match Results'),
-            __('Final scores of finished matches, day by day, on SPORTTV.PRO'),
+            $activeSport
+                ? __('Final scores of finished :sport matches, day by day, on SPORTTV.PRO', ['sport' => $activeSport->name])
+                : __('Final scores of finished matches, day by day, on SPORTTV.PRO'),
+            query: $query,
+            // Istalgan sana ochiladi — o'yinsiz kunlar cheksiz bo'sh sahifa
+            noindex: $matches->isEmpty(),
         );
 
         return view('pages.match.results', [
@@ -132,7 +143,7 @@ class MatchController extends Controller
                 ->whereHas('matches', fn ($q) => $q->where('status', 'finished'))
                 ->orderBy('sort_order')->get(),
             'seo' => $seo,
-            'hreflangs' => $this->seoService->hreflangsForRoute('matches.results', $activeSport ? ['sport' => $activeSport->slug] : []),
+            'hreflangs' => $this->seoService->hreflangsForRoute('matches.results', ($activeSport ? ['sport' => $activeSport->slug] : []) + $query),
         ]);
     }
 
@@ -220,16 +231,49 @@ class MatchController extends Controller
         // null = cron hali tafsilot saqlamagan yoki hamma blok bo'sh.
         $detail = $this->matchDetail($match);
 
-        $title = $match->meta_title ?? __(':home vs :away Live Stream', ['home' => $match->displayHomeTeam(), 'away' => $match->displayAwayTeam()]);
-        $description = $match->meta_description ?? __('Watch :home vs :away live stream on SPORTTV.PRO', ['home' => $match->displayHomeTeam(), 'away' => $match->displayAwayTeam()]);
+        [$title, $description] = $this->seoTexts($match, $streams->isNotEmpty() || $youtubeLive !== null);
 
-        $seo = $this->seoService->meta($title, $description);
+        $seo = $this->seoService->meta($match->meta_title ?? $title, $match->meta_description ?? $description);
         $hreflangs = $this->seoService->hreflangsForRoute('matches.show', ['match' => $match->slug]);
 
         return view('pages.match.show', compact(
             'match', 'streams', 'watchChannel', 'relatedMatches', 'seo', 'hreflangs',
             'miniStandings', 'miniStandingsTeams', 'standingsLeague', 'detail', 'watchGuide', 'openChannels', 'youtubeLive',
         ));
+    }
+
+    /**
+     * Sarlavha va tavsif sahifada BOR narsani aytsin: "jonli translyatsiya"
+     * oqimsiz o'yinda ham yozilardi va qidiruvdan kelgan odam aldanib chiqib ketardi.
+     *
+     * @return array{string, string}
+     */
+    protected function seoTexts(SportMatch $match, bool $watchable): array
+    {
+        $names = ['home' => $match->displayHomeTeam(), 'away' => $match->displayAwayTeam()];
+        $facts = $names + [
+            'league' => $match->displayLeague() ?: ($match->sport?->name ?? __('Matches')),
+            'date' => $match->kickoff_at->isoFormat('LL'),
+        ];
+
+        if ($match->status === 'finished') {
+            return [
+                $match->score_display
+                    ? __(':home :score :away — Final Score', $names + ['score' => $match->score_display])
+                    : __(':home vs :away — Match Result', $names),
+                __(':home vs :away, :league, :date: final score and match details.', $facts),
+            ];
+        }
+
+        return $watchable
+            ? [
+                __(':home vs :away Live Stream', $names),
+                __('Watch :home vs :away live: :league, :date. Free stream, kickoff time and score.', $facts),
+            ]
+            : [
+                __(':home vs :away — Kickoff Time and Score', $names),
+                __(':home vs :away, :league, :date: kickoff time, live score and where to watch.', $facts),
+            ];
     }
 
     /* ──────────────────── O'yin tafsiloti ──────────────────── */

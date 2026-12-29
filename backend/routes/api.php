@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\BrowserReportController;
 use App\Http\Controllers\Api\ChannelController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\LiveScoreController;
@@ -18,6 +19,13 @@ Route::get('/health', [HealthController::class, 'index']);
 Route::get('/live/scores', LiveScoreController::class)
     ->middleware('throttle:60,1,live-scores')
     ->name('api.live.scores');
+
+// Brauzer hisobotlari. `/api/analytics` ostida emas: reklama bloklagichlar "analytics"
+// so'zli manzilni to'sadi va o'lchov bir tomonlama bo'lib qoladi.
+Route::post('/vitals', [BrowserReportController::class, 'vitals'])
+    ->middleware('throttle:60,1,vitals')->name('api.vitals');
+Route::post('/csp-report', [BrowserReportController::class, 'csp'])
+    ->middleware('throttle:60,1,csp-report')->name('api.csp-report');
 
 Route::middleware('api.token')->group(function () {
     Route::prefix('v1')->name('api.v1.')->group(function () {
