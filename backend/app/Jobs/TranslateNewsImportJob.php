@@ -6,6 +6,7 @@ use App\Models\NewsImport;
 use App\Services\LanguageService;
 use App\Services\Monitoring\AlertService;
 use App\Services\Translation\Contracts\Translator;
+use App\Services\Translation\DailyLimit;
 use App\Services\Translation\DTO\TranslationRequest;
 use App\Services\Translation\Exceptions\TranslationException;
 use App\Services\Translation\TranslationWriter;
@@ -82,6 +83,8 @@ class TranslateNewsImportJob implements ShouldQueue
         if (config('translation.driver') === 'local') {
             $this->onConnection('translation');
             $this->timeout = (int) config('translation.local.job_timeout', 7200);
+        } elseif (config('translation.driver') === 'openrouter') {
+            $this->timeout = (int) config('translation.openrouter.job_timeout', 300);
         }
     }
 
@@ -167,6 +170,16 @@ class TranslateNewsImportJob implements ShouldQueue
         // paydo bo'ladi. Bo'lsa — Claude'ga umuman chiqmaymiz, chunki bu
         // tarjima uchun PUL ALLAQACHON TO'LANGAN.
         $article = $writer->recallTranslation($import, $request);
+
+        // Saqlangan tarjima tekin, shuning uchun chegara faqat yangi so'rovga qo'yiladi.
+        // Da'vodan KEYIN tekshiriladi: hisobga shu qatorning o'zi ham kiradi va
+        // parallel worker'lar chegaradan birga oshib keta olmaydi.
+        if ($article === null && DailyLimit::max() !== null && DailyLimit::used() > DailyLimit::max()) {
+            Log::info('TranslateNewsImportJob: kunlik chegara tugadi, import ertaga qoldi', ['import_id' => $import->id]);
+            $this->resetToPending();
+
+            return;
+        }
 
         if ($article === null) {
             try {

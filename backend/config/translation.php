@@ -29,7 +29,7 @@ return [
     'enabled' => (bool) env('TRANSLATION_ENABLED', true),
 
     /*
-    | Qaysi driver ishlatiladi: 'claude' yoki 'local' (o'z serverimizdagi
+    | Qaysi driver ishlatiladi: 'claude', 'openrouter' yoki 'local' (o'z serverimizdagi
     | ochiq model, pastdagi `local` bo'limi).
     | SportsData qatlamidagi `leagues.provider` bilan bir xil naqsh.
     */
@@ -67,15 +67,51 @@ return [
     ],
 
     /*
-    | Model ID. HARDCODE QILINMAYDI — SDK enum'ida yangiroq ID'lar ham bor
-    | (claude-opus-5-6, claude-sonnet-5-5 ...), lekin ularning narxi va
-    | tarjima sifati bu loyihada tasdiqlanmagan. Sukut 'claude-opus-4-8'.
-    |
-    | MODELNI ALMASHTIRSANGIZ 2 TA NARSA O'ZGARADI:
-    |  1) prompt keshi butunlay bekor bo'ladi (kesh model bo'yicha ajratilgan);
-    |  2) keshlanadigan minimal prefiks chegarasi boshqacha (pastga qarang).
+    | 'openrouter' driver — bitta kalit (OPENROUTER_API_KEY) bilan ko'p model.
+    | Modellar TARTIB BILAN sinaladi: bepuli ishlamasa keyingisi.
     */
-    'model' => env('TRANSLATION_MODEL', 'claude-opus-4-8'),
+    'openrouter' => [
+        'base_url' => env('TRANSLATION_OPENROUTER_URL', 'https://openrouter.ai/api/v1'),
+
+        // Model JSON sxemani (structured outputs) qo'llashi shart.
+        // Ro'yxat: https://openrouter.ai/models — bepullari `:free` bilan tugaydi.
+        'models' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+            'TRANSLATION_OPENROUTER_MODELS',
+            'z-ai/glm-5.3:free,deepseek/deepseek-v4.1-flash,anthropic/claude-haiku-5.5',
+        ))))),
+
+        // 1 million token uchun eng yuqori narx ($). Bundan qimmat provayder yoki model
+        // umuman chaqirilmaydi — ro'yxatga adashib qimmat model yozilsa ham pul ketmaydi.
+        'max_price' => ['prompt' => 0.5, 'completion' => 1.5],
+
+        // O'ylash tokenlari ham shu ichida, shuning uchun umumiy max_tokens dan katta.
+        'max_tokens' => 24000,
+
+        // Bitta model / hamma model birga (s). job_timeout total_timeout dan katta,
+        // navbatning retry_after (config/queue.php, 360) idan KICHIK bo'lsin: aks holda
+        // ishlayotgan maqolani ikkinchi worker ham boshlab, ikki marta pul ketadi.
+        'timeout' => 140,
+        'total_timeout' => 285,
+        'job_timeout' => 300,
+    ],
+
+    /*
+    | Bir kunda (UTC) ko'pi bilan nechta maqola tarjima qilinadi. 0 — cheklanmagan.
+    |
+    | Xarajatning qat'iy chegarasi: manbalar birdan ko'p yangilik bersa ham pul shundan
+    | oshmaydi. Navbat kun bo'yi teng taqsimlanadi va eng yangi maqola birinchi olinadi.
+    | Bepul OpenRouter modellari kuniga 50 so'rov beradi. Lokal modelga taalluqli emas.
+    */
+    'daily_limit' => (int) env('TRANSLATION_DAILY_LIMIT', 30),
+
+    /*
+    | 'claude' driverining modeli. Sukut — Haiku: 5 tilga bitta maqola ~$0.004.
+    | Opus'da ~$0.20 chiqardi, buni reklama daromadi qoplamaydi.
+    |
+    | MODELNI ALMASHTIRSANGIZ prompt keshi butunlay bekor bo'ladi (kesh model bo'yicha
+    | ajratilgan) va keshlanadigan minimal prefiks chegarasi boshqacha bo'ladi.
+    */
+    'model' => env('TRANSLATION_MODEL', 'claude-haiku-5-5'),
 
     /*
     | Bitta javobdagi maksimal token. BITTA so'rovda BARCHA tillarga tarjima

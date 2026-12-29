@@ -268,7 +268,8 @@ ketishi mumkin.
 | Tutqich | Qayerda | Ta'siri |
 |---|---|---|
 | `TRANSLATION_DISPATCH_LIMIT` | `.env` | **Asosiy cheklovchi.** Bitta yugurishda nechta maqola navbatga tushadi. Dispatcher har 10 daqiqada ishlaydi → sutkalik yuqori chegara = limit × 144. |
-| `TRANSLATION_MODEL` | `.env` | Opus → Sonnet o'tish narxni sezilarli tushiradi. Sifatni avval `--sync` bilan solishtiring. |
+| `TRANSLATION_DAILY_LIMIT` | `.env` | **Qat'iy chegara:** bir kunda (UTC) shuncha maqoladan ortig'i tarjima qilinmaydi (sukut 30, 0 — cheklanmagan). Kun bo'yi teng taqsimlanadi, eng yangi maqola birinchi olinadi. |
+| `TRANSLATION_MODEL` | `.env` | `claude` driverining modeli. Sukut `claude-haiku-5-5` (~$0.004 maqolaga); Opus ~$0.20 — reklama qoplamaydi. |
 | `TRANSLATION_TARGET_LANGUAGES` | `.env` | Tillar sonini kamaytirish output tokenlarni to'g'ridan-to'g'ri kamaytiradi. |
 | `TRANSLATION_SKIP_SOURCE_LANGUAGE` | `.env` | `true` — inglizcha maqolani yana inglizchaga o'girmaydi. |
 | `TRANSLATION_MAX_TOKENS` | `.env` | Yuqori chegara, narx emas. **Pasaytirmang** — kesilgan javob = to'langan, lekin yaroqsiz so'rov. |
@@ -524,3 +525,36 @@ modelda (Tencent Hy-MT3 7B, Apache 2.0) bajariladi.
 - **Uzilsa davom etadi:** har bo'lak 3 kun keshda turadi.
 - `imports:reap` lokal rejimda 150 daqiqadan keyin "qotgan" deydi (odatda 30).
 - `--batch` ishlamaydi, u faqat Claude'da bor.
+
+---
+
+## 8. OpenRouter — avval bepul model
+
+```
+TRANSLATION_DRIVER=openrouter
+OPENROUTER_API_KEY=...        # https://openrouter.ai/keys
+```
+
+Bitta kalit bilan modellar **tartib bilan** sinaladi (`TRANSLATION_OPENROUTER_MODELS`,
+vergul bilan). Sukut: `z-ai/glm-5.3:free` → `deepseek/deepseek-v4.1-flash` →
+`anthropic/claude-haiku-5.5`. Limit tugasa, model yo'qolsa, JSON buzuq yoki til chala
+kelsa — keyingisiga o'tiladi. Kalit rad etilsa (401) darhol to'xtaydi.
+
+- **Bepul limit:** kuniga 50 so'rov; hisobga kamida 10 kredit olingan bo'lsa 1000.
+- **Pullik zaxira** faqat hisobda mablag' bo'lsa ishlaydi. Faqat bepulini xohlasangiz
+  ro'yxatda `:free` modellarni qoldiring.
+- **Narx to'sig'i** `max_price` (config): bundan qimmat model umuman chaqirilmaydi.
+- Bepul modellar matnni o'qitish uchun saqlashi mumkin. Ochiq yangilik uchun zarari
+  yo'q, lekin OpenRouter hisobidagi maxfiylik sozlamasi buni taqiqlasa bepul model
+  404 beradi va pulligi ishlaydi.
+- Batch API yo'q (`--batch` rad etiladi).
+
+**Sifatni solishtirish** — bazaga yozmaydi, har model uchun vaqt va narxni chiqaradi:
+
+```bash
+php artisan translation:compare                 # eng yangi maqola, o'zbekchaga
+php artisan translation:compare --import=12 --lang=ar --models=z-ai/glm-5.3:free,deepseek/deepseek-v4.1-flash
+```
+
+**Vaqt:** `total_timeout` (285) < `job_timeout` (300) < navbat `retry_after` (360) —
+buzilsa bitta maqolaga ikki marta pul ketadi.

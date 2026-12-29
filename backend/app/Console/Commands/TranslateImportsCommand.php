@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Jobs\TranslateNewsImportJob;
 use App\Models\NewsImport;
 use App\Services\Translation\BatchTranslationService;
+use App\Services\Translation\DailyLimit;
+use App\Services\Translation\TranslationSetup;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -106,22 +108,32 @@ class TranslateImportsCommand extends Command
             return self::SUCCESS;
         }
 
-        if (config('translation.driver') === 'claude' && blank(config('services.anthropic.key')) && ! $this->option('dry-run')) {
+        if (($missing = TranslationSetup::missing()) !== null && ! $this->option('dry-run')) {
             // Kalitsiz yuborilsa har maqola 401 oladi va `failed` bo'lib qoladi —
             // kalit qo'yilgandan keyin ham o'zi qayta tarjima qilinmasdi.
-            $this->error("ANTHROPIC_API_KEY qo'yilmagan — maqolalar 'pending' da kutib turadi.");
+            $this->error("{$missing} qo'yilmagan — maqolalar 'pending' da kutib turadi.");
 
             return self::FAILURE;
         }
 
-        if ($this->isLocal() && $this->option('batch')) {
+        if (! $this->isClaude() && $this->option('batch')) {
             // Batch faqat Claude'da bor: jimgina yuborilsa "tekin" rejimda pul ketardi.
             $this->error('--batch faqat TRANSLATION_DRIVER=claude bilan ishlaydi.');
 
             return self::FAILURE;
         }
 
-        $imports = $this->resolveImports();
+        // Qo'lda (--import, --sync) chaqirilganda butun kunlik qoldiq ochiq, cron esa
+        // uni kun bo'yi taqsimlaydi.
+        $remaining = DailyLimit::remaining(spread: ! $this->option('import') && ! $this->option('sync'));
+
+        if ($remaining === 0) {
+            $this->warn('Tarjima chegarasi: bugun '.DailyLimit::used().'/'.DailyLimit::max().' maqola olindi (TRANSLATION_DAILY_LIMIT). Qolganlari navbatda kutadi.');
+
+            return self::SUCCESS;
+        }
+
+        $imports = $this->resolveImports($remaining);
 
         if ($imports === null) {
             return self::FAILURE;
@@ -174,8 +186,13 @@ class TranslateImportsCommand extends Command
      */
     private function batchRequested(): bool
     {
-        return ! $this->isLocal()
+        return $this->isClaude()
             && ((bool) $this->option('batch') || (bool) config('translation.batch.enabled', false));
+    }
+
+    private function isClaude(): bool
+    {
+        return config('translation.driver', 'claude') === 'claude';
     }
 
     private function isLocal(): bool
@@ -246,7 +263,7 @@ class TranslateImportsCommand extends Command
      *
      * @return Collection<int, NewsImport>|null null — --import topilmadi yoki yaroqsiz
      */
-    private function resolveImports(): ?Collection
+    private function resolveImports(?int $remaining): ?Collection
     {
         // Ustunlar ro'yxatiga TEGMASDAN yangi maydon o'qimang: strict rejimda
         // tanlanmagan atribut MissingAttributeException beradi.
@@ -313,8 +330,11 @@ class TranslateImportsCommand extends Command
         return NewsImport::query()
             ->select($columns)
             ->where('status', 'pending')
-            ->orderBy('created_at')   // eng eski maqola birinchi — lenta tartibi buzilmasin
-            ->limit($limit)
+            // Chegarasiz: eng eskisi birinchi, lenta tartibi buzilmasin. Chegara bilan hammasiga
+            // yetmaydi — eskisidan boshlansa sayt har kuni ko'proq kechikkan xabar chiqarardi.
+            ->orderBy('created_at', $remaining === null ? 'asc' : 'desc')
+            ->orderBy('id', $remaining === null ? 'asc' : 'desc')
+            ->limit($remaining === null ? $limit : min($limit, $remaining))
             ->get();
     }
 

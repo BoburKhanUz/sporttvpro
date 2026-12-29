@@ -10,6 +10,8 @@ use App\Models\NewsImport;
 use App\Models\SportMatch;
 use App\Models\SportsCategory;
 use App\Models\Stream;
+use App\Services\Translation\DailyLimit;
+use App\Services\Translation\TranslationSetup;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -60,16 +62,14 @@ class DashboardController extends Controller
      */
     private function translationStatus(): array
     {
-        $driver = config('translation.driver');
-        $ready = $driver === 'local' ? filled(config('translation.local.base_url')) : filled(config('services.anthropic.key'));
-
         return [
             'state' => match (true) {
                 ! config('translation.enabled') => 'off',
-                ! $ready => 'unconfigured',
+                TranslationSetup::missing() !== null => 'unconfigured',
                 default => 'on',
             },
-            'driver' => $driver === 'local' ? 'Hy-MT3' : 'Claude',
+            'driver' => TranslationSetup::label(),
+            'today' => DailyLimit::used().(DailyLimit::max() === null ? '' : ' / '.DailyLimit::max()),
             'counts' => NewsImport::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
             'last' => NewsImport::where('status', 'completed')->latest('updated_at')->value('updated_at'),
             'errors' => NewsImport::where('status', 'failed')->latest('updated_at')->limit(3)->get(['id', 'source_title', 'error_message']),

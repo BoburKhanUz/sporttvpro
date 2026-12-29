@@ -153,11 +153,16 @@ class TranslationException extends RuntimeException
     }
 
     /** Javob sig'masligi oldindan ko'rinib turibdi — so'rov YUBORILMAGAN, pul ketmagan. */
+    public static function openRouter(string $model, string $detail, string $reason, bool $retryable = false, ?Throwable $previous = null): static
+    {
+        return (new static("OpenRouter ({$model}): {$detail}", ['model' => $model, 'reason' => $reason], 0, $previous))->markRetryable($retryable);
+    }
+
     public static function tooLong(int $length, int $limit, int $languages, int $maxTokens): static
     {
         return new static(
             "Maqola juda uzun: {$length} belgi, {$languages} ta tilga ko'pi bilan {$limit} belgi sig'adi "
-            ."(max_tokens = {$maxTokens}). Claude'ga yuborilmadi, pul sarflanmadi.",
+            ."(max_tokens = {$maxTokens}). Modelga yuborilmadi, pul sarflanmadi.",
             [
                 'source_length' => $length,
                 'limit' => $limit,
@@ -240,7 +245,7 @@ class TranslationException extends RuntimeException
     public static function incompleteResponse(string $model, array $missing, array $extra = []): static
     {
         return new static(
-            'Claude javobi to\'liq emas ('.$model.'): yetishmayotgan/yaroqsiz tillar — '
+            'Model javobi to\'liq emas ('.$model.'): yetishmayotgan/yaroqsiz tillar — '
             .implode(', ', $missing),
             array_merge([
                 'model' => $model,

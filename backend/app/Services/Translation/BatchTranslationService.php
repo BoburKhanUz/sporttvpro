@@ -111,7 +111,7 @@ class BatchTranslationService
             return null;
         }
 
-        $model = (string) config('translation.model', 'claude-opus-4-8');
+        $model = (string) config('translation.model', 'claude-haiku-5-5');
 
         try {
             $batch = $this->client->messages->batches->create(requests: $requests);

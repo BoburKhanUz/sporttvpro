@@ -137,9 +137,11 @@ class TranslationWriter
             (string) $request->sportContext,
             (string) $request->sourceName,
             implode(',', $languages),
-            config('translation.driver') === 'local'
-                ? 'local:'.config('translation.local.model')
-                : (string) config('translation.model', ''),
+            match (config('translation.driver')) {
+                'local' => 'local:'.config('translation.local.model'),
+                'openrouter' => 'openrouter:'.implode(',', (array) config('translation.openrouter.models')),
+                default => (string) config('translation.model', ''),
+            },
         ]));
     }
 

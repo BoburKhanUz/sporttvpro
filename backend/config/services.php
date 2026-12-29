@@ -24,6 +24,11 @@ return [
     | tarjima 401 bilan yiqilardi. Kalit config orqali o'qilsa, u kesh ichiga
     | tushadi va bu xato yo'qoladi.
     */
+    // Tarjima: TRANSLATION_DRIVER=openrouter
+    'openrouter' => [
+        'key' => env('OPENROUTER_API_KEY'),
+    ],
+
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
     ],
