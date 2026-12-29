@@ -11,6 +11,7 @@ use App\Services\Translation\DTO\TranslationRequest;
 use App\Services\Translation\Exceptions\TranslationException;
 use App\Services\Translation\OpenRouterTranslator;
 use App\Services\Translation\TranslationBenchmark;
+use App\Services\Translation\TranslationSetup;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
@@ -48,7 +49,7 @@ class CompareTranslatorsCommand extends Command
         $models = $this->listOption('models') ?: $this->availableModels();
 
         if ($models === []) {
-            $this->error('Kalit yo\'q: .env ga ANTHROPIC_API_KEY yoki OPENROUTER_API_KEY qo\'ying.');
+            $this->error('Kalit yo\'q: .env ga ANTHROPIC_API_KEY, OPENROUTER_API_KEY yoki GEMINI_API_KEY qo\'ying.');
 
             return self::FAILURE;
         }
@@ -103,7 +104,7 @@ class CompareTranslatorsCommand extends Command
         $ids = $benchmark->importIds((int) $this->option('count'));
 
         if ($models === [] || $ids === []) {
-            $this->error($ids === [] ? 'Import topilmadi. Avval: php artisan news:parse' : 'Kalit yo\'q: ANTHROPIC_API_KEY yoki OPENROUTER_API_KEY.');
+            $this->error($ids === [] ? 'Import topilmadi. Avval: php artisan news:parse' : 'Kalit yo\'q: ANTHROPIC_API_KEY, OPENROUTER_API_KEY yoki GEMINI_API_KEY.');
 
             return self::FAILURE;
         }
@@ -175,10 +176,10 @@ class CompareTranslatorsCommand extends Command
     /** @return list<string> */
     private function availableModels(): array
     {
-        return [
-            ...(filled(config('services.anthropic.key')) ? [self::DIRECT.config('translation.model')] : []),
-            ...(filled(config('services.openrouter.key')) ? (array) config('translation.openrouter.models') : []),
-        ];
+        return array_values(array_unique(TranslationSetup::usable([
+            self::DIRECT.config('translation.model'),
+            ...(array) config('translation.openrouter.models'),
+        ])));
     }
 
     private function translator(string $model): Translator
@@ -193,7 +194,7 @@ class CompareTranslatorsCommand extends Command
 
         $config['openrouter']['models'] = [$model];
 
-        return new OpenRouterTranslator($config, (string) config('services.openrouter.key'));
+        return new OpenRouterTranslator($config);
     }
 
     /** @return list<string> */

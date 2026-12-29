@@ -155,7 +155,7 @@ class TranslationException extends RuntimeException
     /** Javob sig'masligi oldindan ko'rinib turibdi — so'rov YUBORILMAGAN, pul ketmagan. */
     public static function openRouter(string $model, string $detail, string $reason, bool $retryable = false, ?Throwable $previous = null): static
     {
-        return (new static("OpenRouter ({$model}): {$detail}", ['model' => $model, 'reason' => $reason], 0, $previous))->markRetryable($retryable);
+        return (new static("{$model}: {$detail}", ['model' => $model, 'reason' => $reason], 0, $previous))->markRetryable($retryable);
     }
 
     public static function tooLong(int $length, int $limit, int $languages, int $maxTokens): static

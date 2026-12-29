@@ -11,6 +11,7 @@ use App\Services\Translation\Contracts\Translator;
 use App\Services\Translation\DTO\TranslatedArticle;
 use App\Services\Translation\DTO\TranslationRequest;
 use App\Services\Translation\Exceptions\TranslationException;
+use App\Services\Translation\TranslationSetup;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -38,6 +39,83 @@ class OpenRouterTranslatorTest extends TestCase
             'translation.driver' => 'openrouter',
             'translation.openrouter.models' => ['bepul:free', 'arzon'],
         ]);
+    }
+
+    /** Uchala xizmat bitta zanjirda: bepul → Gemini → o'z kalitimizdagi Haiku. */
+    public function test_zanjir_gemini_va_oz_claude_kalitiga_otadi(): void
+    {
+        config(['translation.openrouter.models' => ['bepul:free', 'gemini:gemini-4-hydrogen', 'gemini:gemini-helium', 'claude:claude-haiku-5-5'], 'translation.timeout' => null]);
+        $sent = $this->fakeClaude();
+        Http::fake([
+            'openrouter.ai/*' => Http::response(['error' => ['message' => 'limit']], 429),
+            // Haqiqiy javob shakli: ro'yxat ichida va 401 emas, 400.
+            'generativelanguage.googleapis.com/*' => Http::response([['error' => ['code' => 400, 'message' => 'Please pass a valid API key']]], 400),
+        ]);
+
+        $this->assertSame('Matn uz', $this->translate()->forLanguage('uz')['body']);
+
+        // Kaliti rad etilgan Gemini'ning ikkinchi modeli so'ralmaydi, Claude esa ishlaydi.
+        $this->assertSame(['bepul:free', 'gemini-4-hydrogen'], $this->askedModels());
+        $this->assertSame(['claude-haiku-5-5'], $sent->getArrayCopy());
+    }
+
+    public function test_gemini_oz_manzili_kaliti_va_formati_bilan_chaqiriladi(): void
+    {
+        config(['translation.openrouter.models' => ['gemini:gemini-4-hydrogen']]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(self::answer())]);
+
+        $this->assertSame('gemini', $this->translate()->meta['driver']);
+
+        Http::assertSent(fn (Request $r) => $r->url() === 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
+            && $r->hasHeader('Authorization', 'Bearer soxta-gemini')
+            && $r['reasoning_effort'] === 'low'
+            && ! isset($r['provider']) && ! isset($r['reasoning']));
+    }
+
+    public function test_gemini_xatosi_xom_json_emas_oqiladigan_matn(): void
+    {
+        config(['translation.openrouter.models' => ['gemini:gemini-4-hydrogen']]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response([['error' => ['code' => 429, 'message' => 'Quota exceeded']]], 429)]);
+
+        $this->expectExceptionMessage('gemini:gemini-4-hydrogen: 429 — Quota exceeded');
+        $this->translate();
+    }
+
+    public function test_kaliti_yoq_xizmat_otkazib_yuboriladi(): void
+    {
+        config(['services.openrouter.key' => '', 'translation.openrouter.models' => ['bepul:free', 'gemini:gemini-4-hydrogen']]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(self::answer())]);
+
+        $this->translate();
+        $this->assertSame(['gemini-4-hydrogen'], $this->askedModels());
+        $this->assertNull(TranslationSetup::missing());
+
+        config(['services.gemini.key' => '']);
+        $this->assertSame('OPENROUTER_API_KEY', TranslationSetup::missing());
+    }
+
+    /** Claude SDK Http::fake dan o'tmaydi, shuning uchun soxta transport; so'ralgan modellarni qaytaradi. */
+    private function fakeClaude(): \ArrayObject
+    {
+        $sent = new \ArrayObject;
+        $transport = new class($sent, self::answer()['choices'][0]['message']['content']) implements ClientInterface
+        {
+            public function __construct(private \ArrayObject $sent, private string $text) {}
+
+            public function sendRequest(RequestInterface $request): ResponseInterface
+            {
+                $this->sent[] = json_decode((string) $request->getBody(), true)['model'];
+
+                return new Response(200, ['content-type' => 'application/json'], (string) json_encode([
+                    'id' => 'msg_1', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-haiku-5-5',
+                    'content' => [['type' => 'text', 'text' => $this->text]], 'stop_reason' => 'end_turn', 'stop_sequence' => null,
+                    'usage' => ['input_tokens' => 7, 'output_tokens' => 9, 'cache_creation_input_tokens' => 5000, 'cache_read_input_tokens' => 0],
+                ]));
+            }
+        };
+        $this->app->bind(AnthropicClient::class, fn () => new AnthropicClient(apiKey: 'soxta', requestOptions: ['transporter' => $transport]));
+
+        return $sent;
     }
 
     /** @param list<string> $languages */
@@ -288,29 +366,13 @@ class OpenRouterTranslatorTest extends TestCase
     {
         $this->import('bir');
         File::shouldReceive('put')->once();
-        config(['services.openrouter.key' => '']);
-        $sent = [];
-        $transport = new class($sent, self::answer()['choices'][0]['message']['content']) implements ClientInterface
-        {
-            public function __construct(private array &$sent, private string $text) {}
-
-            public function sendRequest(RequestInterface $request): ResponseInterface
-            {
-                $this->sent[] = json_decode((string) $request->getBody(), true)['model'];
-
-                return new Response(200, ['content-type' => 'application/json'], (string) json_encode([
-                    'id' => 'msg_1', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-haiku-5-5',
-                    'content' => [['type' => 'text', 'text' => $this->text]], 'stop_reason' => 'end_turn', 'stop_sequence' => null,
-                    'usage' => ['input_tokens' => 7, 'output_tokens' => 9, 'cache_creation_input_tokens' => 5000, 'cache_read_input_tokens' => 0],
-                ]));
-            }
-        };
+        config(['services.openrouter.key' => '', 'services.gemini.key' => '']);
+        $sent = $this->fakeClaude();
         config(['translation.timeout' => null]);
-        $this->app->bind(AnthropicClient::class, fn () => new AnthropicClient(apiKey: 'soxta', requestOptions: ['transporter' => $transport]));
 
         $this->artisan('translation:compare --lang=uz,ru')->expectsOutputToContain('kirish 5007 / chiqish 9 token')->assertSuccessful();
 
-        $this->assertSame(['claude-haiku-5-5'], $sent);
+        $this->assertSame(['claude-haiku-5-5'], $sent->getArrayCopy());
         Http::assertNothingSent();
     }
 }

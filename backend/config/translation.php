@@ -67,17 +67,20 @@ return [
     ],
 
     /*
-    | 'openrouter' driver — bitta kalit (OPENROUTER_API_KEY) bilan ko'p model.
+    | 'openrouter' driver — modellar zanjiri. Prefikssiz nom OpenRouter'dan, `gemini:` Google
+    | AI Studio'dan, `claude:` o'z Anthropic kalitimizdan ishlaydi; kaliti yo'g'i o'tkazib yuboriladi.
     | Modellar TARTIB BILAN sinaladi: bepuli ishlamasa keyingisi.
     */
     'openrouter' => [
         'base_url' => env('TRANSLATION_OPENROUTER_URL', 'https://openrouter.ai/api/v1'),
 
+        'gemini_url' => 'https://generativelanguage.googleapis.com/v1beta/openai',
+
         // Model JSON sxemani (structured outputs) qo'llashi shart.
         // Ro'yxat: https://openrouter.ai/models — bepullari `:free` bilan tugaydi.
         'models' => array_values(array_filter(array_map('trim', explode(',', (string) env(
             'TRANSLATION_OPENROUTER_MODELS',
-            'z-ai/glm-5.3:free,deepseek/deepseek-v4.1-flash,anthropic/claude-haiku-5.5',
+            'z-ai/glm-5.3:free,gemini:gemini-4-hydrogen,deepseek/deepseek-v4.1-flash,claude:claude-haiku-5-5',
         ))))),
 
         // 1 million token uchun eng yuqori narx ($). Bundan qimmat provayder yoki model
