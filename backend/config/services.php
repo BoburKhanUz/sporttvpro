@@ -33,7 +33,7 @@ return [
     | Tashrif hisoboti va qidiruv tizimlari kabineti
     |--------------------------------------------------------------------------
     | Bo'sh bo'lsa sahifaga HECH NARSA qo'shilmaydi. Qayerdan olish:
-    | docs/seo/SEO_IMPLEMENTATION.md. GTM ishlatilsa GA4 ni GTM ichida sozlang,
+    | docs/SPORTTV_PRO_AUDIT.md. GTM ishlatilsa GA4 ni GTM ichida sozlang,
     | ikkalasini birga yozsangiz har bir tashrif ikki marta sanaladi.
     */
     'analytics' => [

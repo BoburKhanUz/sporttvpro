@@ -168,7 +168,7 @@ Cloudflare panelida:
 
 ## 5. Deploy'dan keyingi tekshirish ro'yxati
 
-Qidiruv tizimlari, previewlar va kuzatuv: [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).
+Qidiruv tizimlari, previewlar va kuzatuv: [SPORTTV_PRO_AUDIT.md](SPORTTV_PRO_AUDIT.md), 9-bo'lim.
 
 ```bash
 # 1) Health endpoint (bootstrap/app.php: health: '/up')

@@ -429,7 +429,7 @@ render qiladi. Sitemaplar tur bo'yicha bo'lingan: `sitemap-pages.xml`,
 `sitemap-channels.xml`, `sitemap-matches.xml`, `sitemap-news.xml`,
 `sitemap-standings.xml`.
 
-Batafsil: `docs/seo/SEO_IMPLEMENTATION.md`. To'rtta qoida:
+Batafsil: `docs/SPORTTV_PRO_AUDIT.md`, 10-bo'lim. To'rtta qoida:
 - `page`/`date` kabi sahifani ajratadigan parametr `meta(query: …)` ga, bo'sh sahifa
   `meta(noindex: …)` ga beriladi.
 - JSON-LD'da faqat bazada bor narsa; Blade'da `'@@context'` yozing (`@context` — Laravel buyrug'i).

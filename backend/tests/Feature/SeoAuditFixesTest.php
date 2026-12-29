@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** docs/seo/WEBSITE_AUDIT.md dagi topilmalar qaytib kelmasin. */
+/** docs/SPORTTV_PRO_AUDIT.md dagi topilmalar qaytib kelmasin. */
 class SeoAuditFixesTest extends TestCase
 {
     use RefreshDatabase;
