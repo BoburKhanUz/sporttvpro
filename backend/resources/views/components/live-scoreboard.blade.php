@@ -74,7 +74,7 @@
                     <span class="shrink-0 w-14 text-center">
                         <template x-if="m.is_live">
                             <span class="text-[11px] font-bold text-red-400 tabular-nums"
-                                  x-text="m.minute ? m.minute + &quot;'&quot; : {{ Js::from(__('LIVE')) }}"></span>
+                                  dir="ltr" x-text="m.minute ? m.minute + &quot;'&quot; : {{ Js::from(__('LIVE')) }}"></span>
                         </template>
                         <template x-if="!m.is_live">
                             {{-- Vaqt tashrifchining O'Z mintaqasida: `localTime()`
@@ -88,7 +88,7 @@
                         <div class="flex items-center justify-between gap-2">
                             <span class="flex items-center gap-2 min-w-0">
                                 <img x-show="m.home_logo" :src="m.home_logo" class="w-4 h-4 object-contain shrink-0" width="16" height="16" alt="">
-                                <span class="text-sm text-slate-200 truncate" x-text="m.home"></span>
+                                <span dir="auto" class="text-sm text-slate-200 truncate" x-text="m.home"></span>
                             </span>
                             <span class="text-sm font-bold text-white tabular-nums shrink-0"
                                   x-show="m.is_live"
@@ -97,7 +97,7 @@
                         <div class="flex items-center justify-between gap-2">
                             <span class="flex items-center gap-2 min-w-0">
                                 <img x-show="m.away_logo" :src="m.away_logo" class="w-4 h-4 object-contain shrink-0" width="16" height="16" alt="">
-                                <span class="text-sm text-slate-200 truncate" x-text="m.away"></span>
+                                <span dir="auto" class="text-sm text-slate-200 truncate" x-text="m.away"></span>
                             </span>
                             <span class="text-sm font-bold text-white tabular-nums shrink-0"
                                   x-show="m.is_live"
@@ -116,7 +116,7 @@
             <a href="{{ route('matches.show', ['locale' => app()->getLocale(), 'match' => $m['slug']]) }}" class="flex items-center gap-3 px-5 py-3 hover:bg-slate-800/40 transition-colors">
                 <span class="shrink-0 w-14 text-center">
                     @if($m['is_live'])
-                    <span class="text-[11px] font-bold text-red-400 tabular-nums">{{ $m['minute'] ? $m['minute']."'" : __('LIVE') }}</span>
+                    <span dir="ltr" class="text-[11px] font-bold text-red-400 tabular-nums">{{ $m['minute'] ? $m['minute']."'" : __('LIVE') }}</span>
                     @elseif($m['kickoff_at'])
                     <x-local-time :at="\Illuminate\Support\Carbon::parse($m['kickoff_at'])" class="text-[11px] text-slate-500 tabular-nums" />
                     @endif
@@ -128,7 +128,7 @@
                             @if($m[$side.'_logo'])
                             <img src="{{ $m[$side.'_logo'] }}" class="w-4 h-4 object-contain shrink-0" width="16" height="16" alt="">
                             @endif
-                            <span class="text-sm text-slate-200 truncate">{{ $m[$side] }}</span>
+                            <span dir="auto" class="text-sm text-slate-200 truncate">{{ $m[$side] }}</span>
                         </span>
                         @if($m['is_live'])
                         <span class="text-sm font-bold text-white tabular-nums shrink-0">{{ $m[$side.'_score'] ?? '–' }}</span>

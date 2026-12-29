@@ -93,7 +93,7 @@
         @if($activeSport ?? false)
         <a href="{{ route('news.index', ['locale' => app()->getLocale()]) }}"
            class="inline-flex items-center gap-2 mt-5 px-4 py-2 text-sm font-medium text-red-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.06] rounded-lg transition-colors">
-            <i class="fa-solid fa-arrow-left text-xs"></i> {{ __('View all news') }}
+            <i class="fa-solid fa-arrow-left rtl:rotate-180 text-xs"></i> {{ __('View all news') }}
         </a>
         @endif
     </div>

@@ -124,6 +124,10 @@ Route::prefix('{locale}')
         Route::get('/help', [StaticPageController::class, 'help'])->name('help');
         Route::get('/contact', [StaticPageController::class, 'contact'])->name('contact');
         Route::post('/contact', [ContactController::class, 'send'])->middleware('throttle:5,10,contact')->name('contact.send');
+
+        // Yo'q manzil ham shu guruhdan o'tsin: aks holda 404 sahifasi
+        // /ru/... da ham inglizcha chiqib, tillar ro'yxati bo'sh qolardi.
+        Route::fallback(fn () => abort(404));
     });
 
 /*

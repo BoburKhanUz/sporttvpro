@@ -31,16 +31,16 @@
         @endif
 
         <div class="min-w-0">
-            <h1 class="text-2xl font-bold truncate">{{ $team->name }}</h1>
+            <h1 dir="auto" class="text-xl sm:text-2xl font-bold break-words">{{ $team->name }}</h1>
             <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
                 @if($team->sport)
-                    <span><i class="fa-solid fa-futbol mr-1"></i>{{ __($team->sport->name) }}</span>
+                    <span><i class="fa-solid fa-futbol me-1"></i>{{ __($team->sport->name) }}</span>
                 @endif
                 @if($team->country_code)
                     <span class="uppercase">{{ $team->country_code }}</span>
                 @endif
                 @if($team->venue)
-                    <span><i class="fa-solid fa-location-dot mr-1"></i>{{ $team->venue }}</span>
+                    <span><i class="fa-solid fa-location-dot me-1"></i>{{ $team->venue }}</span>
                 @endif
                 @if($team->founded)
                     <span>{{ __('Founded') }}: {{ $team->founded }}</span>
@@ -89,7 +89,7 @@
                     @if($standingsLeague)
                         <a href="{{ route('standings.show', ['locale' => app()->getLocale(), 'league' => $standingsLeague->slug]) }}"
                            class="text-xs font-medium text-red-400 hover:text-red-300 whitespace-nowrap">
-                            {{ __('Full table') }} <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                            {{ __('Full table') }} <i class="fa-solid fa-arrow-right rtl:rotate-180 text-[10px]"></i>
                         </a>
                     @endif
                 </div>
@@ -129,8 +129,8 @@
                 </dl>
 
                 <p class="mt-3 text-xs text-slate-400 tabular-nums">
-                    {{ __('Goals') }}: {{ $standing->goals_for }}–{{ $standing->goals_against }}
-                    <span class="ml-1 {{ $standing->goal_diff > 0 ? 'text-emerald-400' : ($standing->goal_diff < 0 ? 'text-red-400' : '') }}">
+                    {{ __('Goals') }}: <bdi dir="ltr">{{ $standing->goals_for }}–{{ $standing->goals_against }}</bdi>
+                    <span dir="ltr" class="ms-1 {{ $standing->goal_diff > 0 ? 'text-emerald-400' : ($standing->goal_diff < 0 ? 'text-red-400' : '') }}">
                         ({{ $standing->goal_diff > 0 ? '+' : '' }}{{ $standing->goal_diff }})
                     </span>
                 </p>
@@ -138,7 +138,7 @@
                 {{-- Forma — `standings:compute` to'ldiradi (ESPN bermaydi) --}}
                 @if($standing->form)
                     <div class="mt-3 flex items-center gap-1.5">
-                        <span class="text-xs text-slate-500 mr-1">{{ __('Form') }}:</span>
+                        <span class="text-xs text-slate-500 me-1">{{ __('Form') }}:</span>
                         @foreach($standing->form_array as $result)
                             <span @class([
                                 'w-5 h-5 inline-flex items-center justify-center rounded border text-[10px] font-bold',

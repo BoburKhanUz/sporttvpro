@@ -75,12 +75,12 @@
                 </div>
 
                 {{-- Languages --}}
+                @if(isset($enabledLanguages))
                 <div class="lg:col-span-4">
                     <h2 class="text-sm font-semibold text-white mb-4 uppercase tracking-wider flex items-center gap-2">
                         <i class="fa-solid fa-globe text-[10px]"></i> {{ __('Languages') }}
                     </h2>
                     <div class="flex flex-wrap gap-2">
-                        @if(isset($enabledLanguages))
                             @foreach($enabledLanguages as $lang)
                             <a href="/{{ $lang->code }}"
                                class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200
@@ -90,9 +90,9 @@
                                 {{ $lang->native_name ?? $lang->name }}
                             </a>
                             @endforeach
-                        @endif
                     </div>
                 </div>
+                @endif
             </div>
         </div>
 

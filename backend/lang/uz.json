@@ -612,5 +612,13 @@
     "Stream :channel live online for free on SPORTTV.PRO. No sign-up needed.": ":channel ni SPORTTV.PRO da bepul jonli tomosha qiling. Ro'yxatdan o'tish shart emas.",
     "Skip to content": "Kontentga o'tish",
     "Breadcrumb": "Sahifa yo'li",
-    "Main menu": "Asosiy menyu"
+    "Main menu": "Asosiy menyu",
+    "Goal": "Gol",
+    "Own goal": "O'z darvozasiga gol",
+    "Red card": "Qizil kartochka",
+    "Yellow card": "Sariq kartochka",
+    "Penalty missed": "Penalti urilmadi",
+    "Substitution": "Almashtirish",
+    "Half-time": "Tanaffus",
+    "Second half": "Ikkinchi bo'lim"
 }

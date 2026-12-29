@@ -25,7 +25,7 @@
         @foreach([['prev', $previousDay, 'fa-chevron-left', __('Previous day')], ['next', $nextDay, 'fa-chevron-right', __('Next day')]] as [$rel, $target, $icon, $label])
             @if($rel === 'next')
             <form method="GET" action="{{ route('matches.results', array_filter(['locale' => $locale, 'sport' => $activeSport?->slug])) }}" class="text-center">
-                <p class="text-sm font-bold text-white mb-1">{{ $day->translatedFormat('l') }}, {{ $day->isoFormat('LL') }}</p>
+                <p class="text-xs sm:text-sm font-bold text-white mb-1">{{ $day->translatedFormat('l') }}, {{ $day->isoFormat('LL') }}</p>
                 <input type="date" name="date" value="{{ $day->toDateString() }}" max="{{ now()->toDateString() }}"
                        aria-label="{{ __('Date') }}" onchange="this.value && this.form.submit()"
                        class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-300 [color-scheme:dark]">
@@ -60,19 +60,24 @@
                dir="ltr" {{-- arabchada ham mezbon hisobning o'z tomonida tursin --}}
                class="flex items-center gap-3 px-4 py-3 hover:bg-white/[0.03] transition-colors">
                 <span class="hidden sm:block w-24 flex-shrink-0 text-xs text-slate-500 tabular-nums"><x-local-time :at="$match->kickoff_at" variant="datetime-short" /></span>
-                <span class="flex-1 flex items-center gap-2 justify-end min-w-0">
-                    <span class="text-sm truncate {{ $homeWon ? 'font-bold text-white' : 'text-slate-400' }}">{{ $match->displayHomeTeam() }}</span>
+                {{-- Telefonda jamoalar ustma-ust, har birining hisobi o'z qatorida --}}
+                <span class="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+                <span class="sm:flex-1 flex flex-row-reverse sm:flex-row items-center gap-2 justify-end min-w-0">
+                    <span class="sm:hidden text-sm font-bold tabular-nums {{ $homeWon ? 'text-white' : 'text-slate-400' }}">{{ $match->home_score ?? '—' }}</span>
+                    <span class="flex-1 sm:flex-none text-sm truncate {{ $homeWon ? 'font-bold text-white' : 'text-slate-400' }}">{{ $match->displayHomeTeam() }}</span>
                     @if($match->home_team_logo_url)
                     <x-logo :src="$match->home_team_logo_url" size="20" class="w-5 h-5 object-contain flex-shrink-0" />
                     @endif
                 </span>
                 {{-- Hisob kelmagan tugagan o'yin ham bor (`matches:finish`) --}}
-                <span class="flex-shrink-0 min-w-14 text-center px-2 py-0.5 rounded bg-slate-800 text-sm font-bold text-white tabular-nums">{{ $match->score_display ?: '—' }}</span>
-                <span class="flex-1 flex items-center gap-2 min-w-0">
+                <span class="hidden sm:block flex-shrink-0 min-w-14 text-center px-2 py-0.5 rounded bg-slate-800 text-sm font-bold text-white tabular-nums">{{ $match->score_display ?: '—' }}</span>
+                <span class="sm:flex-1 flex items-center gap-2 min-w-0">
                     @if($match->away_team_logo_url)
                     <x-logo :src="$match->away_team_logo_url" size="20" class="w-5 h-5 object-contain flex-shrink-0" />
                     @endif
-                    <span class="text-sm truncate {{ $awayWon ? 'font-bold text-white' : 'text-slate-400' }}">{{ $match->displayAwayTeam() }}</span>
+                    <span class="flex-1 sm:flex-none text-sm truncate {{ $awayWon ? 'font-bold text-white' : 'text-slate-400' }}">{{ $match->displayAwayTeam() }}</span>
+                    <span class="sm:hidden text-sm font-bold tabular-nums {{ $awayWon ? 'text-white' : 'text-slate-400' }}">{{ $match->away_score ?? '—' }}</span>
+                </span>
                 </span>
             </a>
             @endforeach

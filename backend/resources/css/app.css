@@ -32,6 +32,8 @@
     @media (prefers-reduced-motion: reduce) {
         *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
     }
+    /* dir="auto" lotin nomni to'g'ri tomondan qisqartiradi, lekin arabcha sahifada chapga surib ham qo'yadi */
+    html[dir="rtl"] [dir="auto"] { text-align: right; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
@@ -80,8 +82,9 @@
         background: rgba(30, 41, 59, 0.4); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
         border: 1px solid rgba(255, 255, 255, 0.06);
     }
+    /* 0.85 da aylantirilgan matn menyu yozuvlari orasidan ko'rinib turardi */
     .glass-strong {
-        background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+        background: rgba(15, 23, 42, 0.97); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
         border: 1px solid rgba(255, 255, 255, 0.1);
     }
     .glow-red { box-shadow: 0 0 20px rgba(225,29,72,0.15), 0 0 60px rgba(225,29,72,0.05); }

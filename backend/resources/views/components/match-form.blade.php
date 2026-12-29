@@ -61,10 +61,10 @@
                     @if($teamLogo)
                         <x-logo :src="$teamLogo" size="24" class="w-6 h-6 object-contain" />
                     @endif
-                    <span class="font-semibold text-sm truncate">{{ $teamName }}</span>
+                    <span dir="auto" class="font-semibold text-sm truncate">{{ $teamName }}</span>
 
                     {{-- Eng yangisi birinchi: ESPN eskisidan boshlab beradi --}}
-                    <span class="ml-auto flex items-center gap-1 shrink-0">
+                    <span class="ms-auto flex items-center gap-1 shrink-0">
                         @foreach($events as $event)
                             <span class="w-5 h-5 inline-flex items-center justify-center rounded border text-[10px] font-bold {{ $resultClass(data_get($event, 'gameResult')) }}"
                                   title="{{ data_get($event, 'opponent.displayName') }} — {{ $ownScore($event) }}">
@@ -84,8 +84,8 @@
                             <span class="w-4 h-4 inline-flex items-center justify-center rounded border text-[9px] font-bold shrink-0 {{ $resultClass(data_get($event, 'gameResult')) }}">
                                 {{ $resultLetter(data_get($event, 'gameResult')) }}
                             </span>
-                            <span class="truncate">{{ $opponent ?: '—' }}</span>
-                            <span class="ml-auto tabular-nums text-slate-300 shrink-0">{{ $ownScore($event) ?: '—' }}</span>
+                            <span dir="auto" class="truncate">{{ $opponent ?: '—' }}</span>
+                            <span class="ms-auto tabular-nums text-slate-300 shrink-0">{{ $ownScore($event) ?: '—' }}</span>
                             @if($date)
                                 <span class="tabular-nums text-slate-500 shrink-0 hidden sm:inline">
                                     {{ \Illuminate\Support\Carbon::parse($date)->format('d.m') }}

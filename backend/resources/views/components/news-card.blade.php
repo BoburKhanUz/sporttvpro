@@ -13,14 +13,14 @@
 
             {{-- Category badge --}}
             @if($news->category)
-            <span class="absolute top-3 left-3 px-3 py-1 bg-red-600/90 backdrop-blur-sm text-white text-[11px] font-bold rounded-lg uppercase tracking-wider">
+            <span class="absolute top-3 start-3 px-3 py-1 bg-red-600/90 backdrop-blur-sm text-white text-[11px] font-bold rounded-lg uppercase tracking-wider">
                 {{ $news->category->name }}
             </span>
             @endif
 
             {{-- Featured badge --}}
             @if($news->is_featured)
-            <span class="absolute top-3 right-3 px-2.5 py-1 bg-amber-500/90 backdrop-blur-sm text-black text-[11px] font-bold rounded-lg flex items-center gap-1">
+            <span class="absolute top-3 end-3 px-2.5 py-1 bg-amber-500/90 backdrop-blur-sm text-black text-[11px] font-bold rounded-lg flex items-center gap-1">
                 <i class="fa-solid fa-star text-[9px]"></i> {{ __('Featured') }}
             </span>
             @endif

@@ -57,7 +57,7 @@
     @if($counted > 0 && $homeName)
         {{-- O'zimiz hisoblagan ko'rsatkich — tilga bog'liq emas --}}
         <div class="flex items-center gap-2 mb-4 text-sm">
-            <span class="text-slate-400 truncate">{{ $homeName }}:</span>
+            <span dir="auto" class="text-slate-400 truncate">{{ $homeName }}:</span>
             <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-xs font-bold tabular-nums">
                 {{ $won }} {{ __('W') }}
             </span>

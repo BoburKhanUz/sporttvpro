@@ -60,7 +60,7 @@
                         <i class="fa-solid fa-trophy text-slate-600" aria-hidden="true"></i>
                         @endif
                     </div>
-                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white truncate">
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white min-w-0 break-words">
                         {{ __(':league Standings', ['league' => $league->name]) }}
                     </h1>
                 </div>
@@ -90,7 +90,7 @@
                 </select>
                 <button type="submit"
                         class="px-3 py-2 rounded-lg text-sm font-medium text-slate-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.06] transition-colors">
-                    <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
+                    <i class="fa-solid fa-arrow-right rtl:rotate-180 text-xs" aria-hidden="true"></i>
                     <span class="sr-only">{{ __('Season') }}</span>
                 </button>
             </form>
@@ -116,7 +116,7 @@
         <p class="text-slate-500 text-sm">{{ __('Standings will appear here once the data is synced.') }}</p>
         <a href="{{ route('standings.index', ['locale' => $locale]) }}"
            class="inline-flex items-center gap-2 mt-5 px-4 py-2 text-sm font-medium text-red-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.06] rounded-lg transition-colors">
-            <i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i> {{ __('All Standings') }}
+            <i class="fa-solid fa-arrow-left rtl:rotate-180 text-xs" aria-hidden="true"></i> {{ __('All Standings') }}
         </a>
     </div>
     @endif

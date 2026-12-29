@@ -54,7 +54,7 @@
                     @if($teamLogo)
                         <x-logo :src="$teamLogo" size="24" class="w-6 h-6 object-contain" />
                     @endif
-                    <span class="font-semibold text-sm truncate">{{ $teamName }}</span>
+                    <span dir="auto" class="font-semibold text-sm truncate">{{ $teamName }}</span>
                 </div>
 
                 <ul class="space-y-1">
@@ -67,7 +67,7 @@
                                 {{ data_get($player, 'athlete.displayName') ?: data_get($player, 'displayName') ?: '—' }}
                             </span>
                             @if($position = data_get($player, 'position.abbreviation'))
-                                <span class="ml-auto shrink-0 px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px]">
+                                <span class="ms-auto shrink-0 px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px]">
                                     {{ $position }}
                                 </span>
                             @endif

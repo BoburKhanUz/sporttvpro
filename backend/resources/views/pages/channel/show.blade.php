@@ -13,7 +13,7 @@
         @endif
         <div>
             <h1 class="text-2xl md:text-3xl font-extrabold flex items-center gap-3">
-                {{ $channel->name }}
+                <span dir="auto">{{ $channel->name }}</span>
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-red-600/20 text-red-400 text-xs font-semibold rounded-full">
                     <span class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
                     {{ __('LIVE') }}
@@ -21,13 +21,13 @@
             </h1>
             <div class="flex items-center gap-3 mt-1.5">
                 @if($channel->sport)
-                <span class="text-slate-400 text-sm"><i class="fa-solid {{ $channel->sport->icon ?? 'fa-medal' }} mr-1 text-red-400"></i> {{ $channel->sport->name }}</span>
+                <span class="text-slate-400 text-sm"><i class="fa-solid {{ $channel->sport->icon ?? 'fa-medal' }} me-1 text-red-400"></i> {{ $channel->sport->name }}</span>
                 @endif
                 @if($channel->country_name)
-                <span class="text-slate-500 text-sm"><i class="fa-solid fa-globe mr-1"></i> {{ __($channel->country_name) }}</span>
+                <span class="text-slate-500 text-sm"><i class="fa-solid fa-globe me-1"></i> {{ __($channel->country_name) }}</span>
                 @endif
                 @if($channel->broadcast_language)
-                <span class="text-slate-500 text-sm"><i class="fa-solid fa-language mr-1"></i> {{ __($channel->broadcast_language) }}</span>
+                <span class="text-slate-500 text-sm"><i class="fa-solid fa-language me-1"></i> {{ __($channel->broadcast_language) }}</span>
                 @endif
             </div>
         </div>
@@ -113,7 +113,7 @@
             {{-- Channel Info Card --}}
             <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
                 <h2 class="font-bold text-sm uppercase tracking-wide text-slate-400 mb-4">
-                    <i class="fa-solid fa-tv mr-1.5"></i> {{ __('Channel Info') }}
+                    <i class="fa-solid fa-tv me-1.5"></i> {{ __('Channel Info') }}
                 </h2>
                 <div class="space-y-3 text-sm">
                     @if($channel->sport)
@@ -156,7 +156,7 @@
             @if($relatedChannels->count())
             <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
                 <h2 class="font-bold text-sm uppercase tracking-wide text-slate-400 mb-4">
-                    <i class="fa-solid fa-tower-broadcast mr-1.5"></i> {{ __('Related Channels') }}
+                    <i class="fa-solid fa-tower-broadcast me-1.5"></i> {{ __('Related Channels') }}
                 </h2>
                 <div class="space-y-2">
                     @foreach($relatedChannels as $related)
@@ -170,7 +170,7 @@
                         </div>
                         @endif
                         <div class="flex-1 min-w-0">
-                            <p class="text-sm font-medium truncate hover:text-red-400 transition-colors">{{ $related->name }}</p>
+                            <p dir="auto" class="text-sm font-medium truncate hover:text-red-400 transition-colors">{{ $related->name }}</p>
                             @if($related->sport)
                             <p class="text-xs text-slate-500">{{ $related->sport->name }}</p>
                             @endif
@@ -185,7 +185,7 @@
             {{-- Back to Live TV --}}
             <a href="{{ route('live.index', ['locale' => app()->getLocale()]) }}"
                class="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-red-600/10 border border-red-500/20 text-red-400 text-sm font-medium rounded-xl hover:bg-red-600 hover:text-white hover:border-red-600 transition-all">
-                <i class="fa-solid fa-arrow-left text-xs"></i> {{ __('All channels') }}
+                <i class="fa-solid fa-arrow-left rtl:rotate-180 text-xs"></i> {{ __('All channels') }}
             </a>
         </aside>
     </div>
